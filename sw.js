@@ -8,6 +8,7 @@ self.addEventListener('fetch', (e) => {
   const page = e.request.mode === 'navigate', key = page ? self.registration.scope : e.request;
   e.respondWith(fetch(e.request, page ? undefined : { cache: 'no-cache' }).then((r) => {
     if (r.ok) { const copy = r.clone(); e.waitUntil(caches.open(CACHE).then((c) => c.put(key, copy))); }
+    if (r.status >= 500) return caches.match(key, { ignoreSearch: true }).then((c) => c || r); // 서버가 잠깐 아프면 저장해 둔 파일로
     return r;
   }).catch(() => caches.match(key, { ignoreSearch: true }).then((r) => r || Response.error())));
 });
