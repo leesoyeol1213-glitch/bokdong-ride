@@ -2,12 +2,12 @@
 import { B, DT } from './config.js';
 
 export const ITEMS = {
-  apple: { name: '충주 사과', tip: '바로 가속!' }, dog: { name: '고등어', tip: '누룽지가 앞사람을 쫓아가요' }, jar: { name: '장독', tip: '내 뒤에 내려놓기' },
+  apple: { name: '충주 사과', tip: '바로 가속!' }, fish: { name: '고등어 미사일', tip: '앞사람에게 날아가요' }, dog: { name: '누룽지', tip: '가까운 자전거를 물어요' }, jar: { name: '장독', tip: '내 뒤에 내려놓기' },
   banner: { name: '현수막', tip: '뒤쪽 세 줄 막기' }, cloud: { name: '먹구름', tip: '앞선 모두가 느려져요' }, basket: { name: '소쿠리', tip: '한 번 막아 줘요' }, gayageum: { name: '가야금', tip: '주변 모두 휘청!' },
 };
 const WEIGHT = [ // 등수가 낮을수록 센 아이템
-  { jar: 38, basket: 27, banner: 20, apple: 15 }, { apple: 22, jar: 20, dog: 20, banner: 18, basket: 20 },
-  { apple: 30, dog: 28, gayageum: 13, banner: 12, cloud: 14 }, { apple: 42, dog: 20, cloud: 20, gayageum: 13 },
+  { jar: 34, basket: 25, banner: 18, apple: 15, dog: 8 }, { apple: 21, jar: 17, fish: 22, dog: 8, banner: 15, basket: 17 },
+  { apple: 29, fish: 24, dog: 10, gayageum: 12, banner: 10, cloud: 14 }, { apple: 40, fish: 20, dog: 8, cloud: 20, gayageum: 12 },
 ];
 export const PRIZE = [120, 90, 75, 60, 50, 40, 30, 20];
 export const laneX = (l) => (l - (B.lanes - 1) / 2) * B.laneW;
@@ -20,7 +20,7 @@ export function createBattle(course, { ids, humans = [0], seed = 1, level = 0.6 
   const grid = ids.map((_, i) => i); for (let i = grid.length - 1; i > 0; i--) { const j = Math.floor(rand(w) * (i + 1)); [grid[i], grid[j]] = [grid[j], grid[i]]; } // 출발 자리는 뽑기
   ids.forEach((id, i) => { const g = grid[i], front = g < 4, lane = front ? [0, 1, 3, 4][g] : [0, 2, 3, 4][g - 4], s = front ? 6 : 2.4;
     w.riders.push({ i, id, human: humans.includes(i), s, lane, x: laneX(lane), v: 0, y: course.height(s), vy: 0, grounded: true, buf: 0, stun: 0, safe: 0, boost: 0, slow: 0, shield: 0, slip: 0, rest: 0, kick: 0, mean: 0.08 + rand(w) * 0.3, item: null, roll: 0, apples: 0, time: 0, rank: i + 1, hits: 0, lastBy: -1, skill: clamp(level + (rand(w) - 0.5) * 0.3, 0.15, 1), think: rand(w) * 0.3, hold: 0, jumpAt: -1 }); });
-  for (let s = 95; s < course.finish - 60; s += B.boxEvery) if (!course.def.ramps.some((r) => s > r.s - 14 && s < r.s + 26)) { const skip = Math.floor(rand(w) * B.lanes); for (let l = 0; l < B.lanes; l++) if (l !== skip) w.boxes.push({ s, lane: l, x: laneX(l), back: 0 }); }
+  for (let s = 95; s < course.finish - 60; s += B.boxEvery) if (!course.def.ramps.some((r) => s > r.s - 14 && s < r.s + 26)) for (let l = 0; l < B.lanes; l++) w.boxes.push({ s, lane: l, x: laneX(l), back: 0 }); // 다섯 줄 모두
   for (let s = 45; s < course.finish - 40; s += 39) { const l = Math.floor(rand(w) * B.lanes); for (let k = 0; k < 5; k++) { const q = s + k * 2.4; if (!w.boxes.some((b) => Math.abs(b.s - q) < 5)) w.apples.push({ s: q, lane: l, x: laneX(l), back: 0 }); } }
   rank(w); return w;
 }
@@ -43,7 +43,8 @@ function use(w, r) {
   else if (k === 'banner') { const a = clamp(r.lane - 1, 0, B.lanes - 3); w.things.push({ id: w.nid++, type: 'banner', s: r.s - 3.2, x: laneX(a + 1), lane: a + 1, by: r.i, life: B.bannerLife, age: 0 }); }
   else if (k === 'cloud') { for (const o of w.riders) if (o.rank < r.rank && racing(o)) { if (o.shield > 0) { o.shield = 0; emit(w, 'block', o, { by: r.i, kind: 'cloud' }); } else { o.slow = B.slowT; emit(w, 'rain', o, { by: r.i }); } } }
   else if (k === 'gayageum') w.things.push({ id: w.nid++, type: 'wave', s: r.s, x: r.x, by: r.i, life: B.waveT });
-  else if (k === 'dog') { if (ahead && racing(ahead)) { w.things.push({ id: w.nid++, type: 'dog', s: r.s + 1.6, x: r.x, by: r.i, to: ahead.i, life: B.dogT, v: r.v + 4 }); emit(w, 'chased', ahead, { by: r.i }); } else r.boost = Math.max(r.boost, 0.9); } // 1등이면 누룽지가 끌어 준다
+  else if (k === 'fish') { if (ahead && racing(ahead)) { w.things.push({ id: w.nid++, type: 'fish', s: r.s + 1.4, x: r.x, by: r.i, to: ahead.i, life: B.fishT, v: r.v + 6 }); emit(w, 'chased', ahead, { by: r.i, kind: 'fish' }); } else r.boost = Math.max(r.boost, 0.9); } // 1등이면 고등어가 끌어 준다
+  else if (k === 'dog') w.things.push({ id: w.nid++, type: 'dog', s: r.s + 1, x: clamp(r.x + (r.lane < 2 ? 0.9 : -0.9), laneX(0), laneX(B.lanes - 1)), by: r.i, to: -1, life: B.dogT, bites: B.dogBites, wait: 0.35 });
 }
 const taken = (w, r, lane, gap = 1.75) => w.riders.find((o) => o !== r && racing(o) && o.lane === lane && Math.abs(o.s - r.s) < gap);
 // 옆줄로. 누가 있으면 어깨로 밀어낸다. 밀린 사람이 또 옆 사람을 밀고(도미노), 길가에 몰려 갈 곳이 없으면 자리는 지키지만 크게 느려진다
@@ -74,14 +75,14 @@ function brain(w, r, dt) {
   if (r.jumpAt >= 0 && (r.jumpAt -= dt) < 0) { out.jump = true; r.jumpAt = -1; }
   for (const t of w.things) if (seen(r, t) && r.jumpAt < 0 && r.grounded && r.saw !== t.id) {
     if (t.type === 'jar' && t.lane === r.lane && t.s > r.s && t.s - r.s < r.v * 0.24 + 0.6) { r.saw = t.id; out.jump = true; }
-    if (t.type === 'dog' && t.to === r.i && r.s - t.s < 3.2) { r.saw = t.id; if (rand(w) < 0.3 + r.skill * 0.35) r.jumpAt = (1 - r.skill) * 0.25 * rand(w); }
+    if ((t.type === 'dog' && t.to === r.i && Math.abs(r.s - t.s) < 2.6) || (t.type === 'fish' && t.to === r.i && r.s - t.s < 4)) { r.saw = t.id; if (rand(w) < (t.type === 'dog' ? 0.45 + r.skill * 0.35 : 0.15 + r.skill * 0.3)) r.jumpAt = (1 - r.skill) * 0.2 * rand(w); }
     if (t.type === 'wave' && t.by !== r.i && Math.abs(t.s - r.s) < B.waveR && t.life < 0.42) { r.saw = t.id; if (rand(w) < 0.4 + r.skill * 0.4) r.jumpAt = (1 - r.skill) * 0.5 * rand(w); }
   }
   if ((r.think -= dt) > 0) return out; r.think = 0.16 + (1 - r.skill) * 0.3 * rand(w);
   let best = danger(w, r, r.lane) - 0.4, dir = 0; for (const d of rand(w) < 0.5 ? [-1, 1] : [1, -1]) { const l = r.lane + d; if (l < 0 || l >= B.lanes) continue; const c = danger(w, r, l) + (taken(w, r, l, B.reach) ? (w.t > 3 && rand(w) < r.mean * (0.5 + r.skill * 0.5) ? -3 : 2.5) : 0); /* 성깔(mean)에 따라 일부러 밀친다 */ if (c < best) { best = c; dir = d; } } out.move = dir;
   if (r.item && r.roll <= 0) { // 쓸 만한 때를 조금 기다린다
     r.hold += 0.25; const near = (f, a, b) => w.riders.some((o) => o !== r && racing(o) && f(o) && Math.abs(o.s - r.s) > a && Math.abs(o.s - r.s) < b);
-    const good = r.item === 'jar' ? near((o) => o.s < r.s && o.lane === r.lane, 2, 14) : r.item === 'banner' ? near((o) => o.s < r.s, 3, 20) : r.item === 'gayageum' ? near(() => true, 0, 16) : r.item === 'dog' ? r.rank > 1 && w.order[r.rank - 2].s - r.s < 45 : r.item === 'apple' ? r.slow > 0 || r.hold > 0.8 : r.item === 'basket' ? w.things.some((t) => t.type === 'dog' && t.to === r.i) || r.hold > 2 : true;
+    const good = r.item === 'jar' ? near((o) => o.s < r.s && o.lane === r.lane, 2, 14) : r.item === 'banner' ? near((o) => o.s < r.s, 3, 20) : r.item === 'gayageum' ? near(() => true, 0, 16) : r.item === 'fish' ? r.rank > 1 && w.order[r.rank - 2].s - r.s < 40 : r.item === 'dog' ? near(() => true, 0, B.dogR - 3) : r.item === 'apple' ? r.slow > 0 || r.hold > 0.8 : r.item === 'basket' ? w.things.some((t) => (t.type === 'dog' || t.type === 'fish') && t.to === r.i) || r.hold > 2 : true;
     if ((good && r.hold > 0.5 + (1 - r.skill)) || r.hold > 5) { out.item = true; r.hold = 0; }
   }
   return out;
@@ -126,8 +127,13 @@ export function stepBattle(w, inputs = {}, dt = DT) {
     if (t.type === 'jar') for (const r of w.riders) if (t.life > 0 && racing(r) && Math.abs(r.s - t.s) < 0.75 && Math.abs(r.x - t.x) < 0.62 && up(w, r) < 0.85) { t.life = 0; emit(w, 'break', r, { s: t.s, x: t.x, kind: 'jar' }); hurt(w, r, t.by, 'jar'); }
     if (t.type === 'banner') { t.age += dt; if (t.age > 0.25) for (const r of w.riders) if (t.life > 0 && racing(r) && Math.abs(r.s - t.s) < 0.7 && Math.abs(r.x - t.x) < B.laneW * 1.45 && up(w, r) < B.bannerH) { t.life = 0; emit(w, 'break', r, { s: t.s, x: t.x, kind: 'banner' }); hurt(w, r, t.by, 'banner'); } }
     if (t.type === 'wave') { const o = w.riders[t.by]; t.s = o.s; t.x = o.x; if (t.life <= 0) { emit(w, 'wave', o); for (const r of w.riders) if (r !== o && racing(r) && Math.abs(r.s - o.s) < B.waveR) { if (up(w, r) > 0.35) emit(w, 'dodge', r, { by: t.by, kind: 'wave' }); else hurt(w, r, t.by, 'wave'); } } }
-    if (t.type === 'dog') { const r = w.riders[t.to]; t.v += (r.v + B.dogV - t.v) * Math.min(1, dt * 3); t.s += t.v * dt; t.x += clamp(r.x - t.x, -B.dogX * dt, B.dogX * dt); if (r.time) t.life = 0;
-      if (t.life > 0 && t.s >= r.s - 0.7) { t.life = 0; if (Math.abs(t.x - r.x) > 0.75 || up(w, r) > 0.45) emit(w, 'dodge', r, { by: t.by, kind: 'dog' }); else { hurt(w, r, t.by, 'dog'); } } }
+    if (t.type === 'fish') { const r = w.riders[t.to]; t.v += (r.v + B.fishV - t.v) * Math.min(1, dt * 4); t.s += t.v * dt; t.x += clamp(r.x - t.x, -B.fishX * dt, B.fishX * dt); if (r.time) t.life = 0; // 천천히 휘므로 막판에 줄을 바꾸거나 뛰면 피한다
+      if (t.life > 0 && t.s >= r.s - 0.6) { t.life = 0; if (Math.abs(t.x - r.x) > 0.65 || up(w, r) > B.fishH) emit(w, 'dodge', r, { by: t.by, kind: 'fish' }); else hurt(w, r, t.by, 'fish'); } }
+    if (t.type === 'dog') { // 주인 곁을 달리다가 가까운 자전거를 문다. 두 번 물거나 시간이 지나면 돌아간다
+      const own = w.riders[t.by]; t.wait = Math.max(0, t.wait - dt); let r = t.to >= 0 ? w.riders[t.to] : null; if (r && (r.time || r.safe > 0 || Math.abs(r.s - t.s) > B.dogR * 1.4)) { r = null; t.to = -1; }
+      if (!r && t.wait <= 0) { for (const o of w.riders) if (o !== own && racing(o) && o.safe <= 0 && Math.abs(o.s - t.s) < B.dogR && (!r || Math.abs(o.s - t.s) < Math.abs(r.s - t.s))) r = o; if (r) { t.to = r.i; emit(w, 'chased', r, { by: t.by, kind: 'dog' }); } }
+      const g = r || own, ds = g.s + (r ? 0 : 1) - t.s, x = r ? r.x : clamp(own.x + (own.lane < 2 ? 0.9 : -0.9), laneX(0), laneX(B.lanes - 1)); t.s += (g.v + clamp(ds * 5, -B.dogV, B.dogV)) * dt; t.x += clamp(x - t.x, -B.dogX * dt, B.dogX * dt);
+      if (r && Math.abs(r.s - t.s) < 0.75 && Math.abs(r.x - t.x) < 0.5) { if (up(w, r) > 0.45) { emit(w, 'dodge', r, { by: t.by, kind: 'dog' }); r.safe = Math.max(r.safe, 0.8); } else hurt(w, r, t.by, 'dog'); t.to = -1; t.wait = 0.5; if (--t.bites <= 0) t.life = 0; } }
   }
   w.things = w.things.filter((t) => t.life > 0); return w;
 }

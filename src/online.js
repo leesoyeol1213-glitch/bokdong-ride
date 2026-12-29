@@ -20,6 +20,6 @@ export async function leave() { const r = await call('/leave', { key: save.me?.k
 export async function send(stage) { // 내 최고 주행을 올린다
   const run = save.ghost(stage); if (!online || !save.me || !run) return null;
   const r = await call('/run', { key: save.me.key, stage, rules: RULES, bike: run.bike, parts: run.parts, log: run.log });
-  if (!r.error || r.error === 'cheat') save.sent(stage); return r; // 거절된 기록을 계속 보내지 않는다
+  if (!r.error || ['cheat', 'week', 'rig'].includes(r.error)) save.sent(stage); return r; // 거절된 기록을 계속 보내지 않는다
 }
 export async function sendRest(stages) { for (const id of stages) { const g = save.ghost(id); if (g && !g.sent) { const r = await send(id); if (r?.error === 'offline' || r?.error === 'who') return; await new Promise((k) => setTimeout(k, 2100)); } } } // 못 올린 기록을 나중에 하나씩

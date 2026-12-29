@@ -603,3 +603,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #bfe3ee; ove
 .btl.learn .bpad::after { content: attr(data-t); position: absolute; left: 50%; bottom: -.35em; transform: translateX(-50%); padding: 0 .55em .1em; border-radius: .8em; background: var(--paper); box-shadow: 0 0 0 2px var(--ink); font-size: max(13px, .9em); font-weight: 700; color: var(--ink); white-space: nowrap; } .btl .pi { position: relative; }
 .btl .itip small { display: block; font-size: max(12px, .78em); font-weight: 700; }
 .bui.touch .titlebox.two > .controls { bottom: calc(var(--b) + 48px + 1em); }
+/* 주간 대결 */
+.bui .rlist li.why { padding: .5em .9em .6em; background: none; font-size: .95em; } .bui .rlist li.why b { display: block; }
+.bui .modes .btn.week { background: var(--paper); font-size: 1.15em; }
+@media (orientation: portrait) { .bui .modes { flex-wrap: wrap; justify-content: center; } .bui .modes .btn.week { font-size: 1.1em; min-height: 48px; } }
+.bui .ranking .mfoot > .btn.main { margin-bottom: .55em; }
+@media (orientation: landscape) and (max-height: 480px) { .bui .ranking.wk .mfoot .rform:last-of-type { display: none; } }

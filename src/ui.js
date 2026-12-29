@@ -1,7 +1,7 @@
 // 화면 표시, 메뉴, 입력. 게임 상태 g는 읽기만 한다.
 import { KAKAO, openOutside, copyText } from './inapp.js';
 import { T } from './config.js';
-import { clock2, cleanName } from './ghost.js';
+import { clock2, cleanName, weekStage, weekLeft } from './ghost.js';
 import { BIKES, PARTS, COST, BARS, bikeOf } from './garage.js';
 
 const svg = (box, body) => `<svg viewBox="${box}" aria-hidden="true" focusable="false">${body}</svg>`;
@@ -468,8 +468,9 @@ export function createUI(root) {
 
   // 랭킹: 스테이지별 가장 빠른 기록. '대결'을 누르면 그 주행이 고스트로 함께 달린다
   const ERR = { offline: '인터넷 연결을 확인해 주세요', taken: '이미 있는 별명이에요', name: '한글, 영어, 숫자로 8자까지 쓸 수 있어요', full: '자리가 다 찼어요', rules: '새 버전이 나왔어요. 새로고침해 주세요', none: '기록이 사라졌어요. 새로 열어 주세요' };
-  let R0 = null, rs = 0, naming = false, bye = false;
-  const rTabs = NODES.map((_, i) => { const b = h('button', 'pick', String(i + 1)); b.type = 'button'; b.addEventListener('click', () => { rs = i; sound('select', { i }); paintRank(); }); return b; });
+  let R0 = null, rs = 0, wk = false, weekId = null, naming = false, bye = false;
+  const rTabs = NODES.map((_, i) => { const b = h('button', 'pick', String(i + 1)); b.type = 'button'; b.addEventListener('click', () => { wk = false; rs = i; sound('select', { i }); paintRank(); }); return b; }), wTab = h('button', 'pick', '주간'); wTab.type = 'button'; wTab.addEventListener('click', () => { wk = true; sound('select', { i: 5 }); paintRank(); });
+  const rGo = button('이번 주 코스 달리기', 'main', () => { closeModal(); emit('week'); }), rTabRow = h('div', 'row five', ...rTabs, wTab);
   const rName = h('b', 'rstage'), rList = h('ol', 'rlist'), rMsg = h('p', 'told'), rIn = h('input', 'say1'), rForm = h('div', 'rform'), rMe = h('div', 'rform'); rMsg.setAttribute('role', 'status');
   rIn.maxLength = 8; rIn.placeholder = '별명 (8자까지)'; rIn.setAttribute('aria-label', '랭킹 별명'); rIn.autocomplete = 'off'; rIn.enterKeyHint = 'done';
   const rJoin = button('참가하기', 'main', async () => {
@@ -479,20 +480,21 @@ export function createUI(root) {
   rIn.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); rJoin.click(); } });
   const rWho = h('b'), rBye = button('나가기', 'sub', () => { if (!bye) { bye = true; text(rBye, '정말요?'); text(rMsg, '서버에서 내 별명과 기록을 지워요'); return; } emit('leave', { done: (r) => { if (r.error) text(rMsg, ERR[r.error] || '잠시 뒤 다시 해 주세요'); else { naming = false; loadRank(); } } }); });
   rForm.append(rIn, rJoin); rMe.append(rWho, button('별명 바꾸기', 'sub', () => { naming = true; rIn.value = R0?.me?.name || ''; paintRank(); }), rBye);
-  const rankBox = sheet('ranking', '랭킹', h('div', 'mbody', h('div', 'row five', ...rTabs), rName, rList), h('div', 'mfoot', rMsg, rForm, rMe, button('닫기', 'sub', () => closeModal())));
-  const row = (n, sw, name, time, key, me) => { const b = h('button', 'btn sub duel', '대결'); b.type = 'button'; b.setAttribute('aria-label', `${name} 고스트와 대결`); b.disabled = !stages[rs]?.unlocked; b.addEventListener('click', () => { sound('tap'); text(rMsg, '고스트를 부르는 중…'); emit('duel', { stage: stages[rs].def.id, id: key, done: (e) => { if (e) text(rMsg, ERR[e] || '잠시 뒤 다시 해 주세요'); else closeModal(); } }); }); const s = h('span', 'rsw'); s.style.background = css(bikeOf(sw).look.main); return h('li', me ? 'me' : '', h('b', 'rn', n), s, h('span', 'rname', name), h('b', 'rtime', time), b); };
+  const rankBox = sheet('ranking', '랭킹', h('div', 'mbody', rTabRow, rName, rList), h('div', 'mfoot', rGo, rMsg, rForm, rMe, button('닫기', 'sub', () => closeModal())));
+  const row = (n, sw, name, time, key, me) => { const b = h('button', 'btn sub duel', '대결'); b.type = 'button'; b.setAttribute('aria-label', `${name} 고스트와 대결`); b.disabled = !wk && !stages[rs]?.unlocked; b.addEventListener('click', () => { sound('tap'); text(rMsg, '고스트를 부르는 중…'); emit('duel', { stage: wk ? R0.week : stages[rs].def.id, id: key, done: (e) => { if (e) text(rMsg, ERR[e] || '잠시 뒤 다시 해 주세요'); else closeModal(); } }); }); const s = h('span', 'rsw'); s.style.background = css(bikeOf(sw).look.main); return h('li', me ? 'me' : '', h('b', 'rn', n), s, h('span', 'rname', name), h('b', 'rtime', time), b); };
   function paintRank() {
-    const d = R0, q = stages[rs]; if (!d || !q) return; const own = d.mine[q.def.id], list = d.stages?.[q.def.id], my = d.me?.id;
-    rTabs.forEach((b, i) => { cls(b, 'on', i === rs); b.setAttribute('aria-pressed', i === rs); b.setAttribute('aria-label', `${i + 1} ${stages[i]?.def.name || ''}`); }); text(rName, q.def.name);
+    const d = R0, q = stages[rs]; if (!d || (!wk && !q)) return; const id = wk ? d.week : q.def.id, own = d.mine[id], list = d.stages?.[id], my = d.me?.id; rTabRow.hidden = !stages.length; rGo.hidden = !wk; cls(rankBox, 'wk', wk); cls(wTab, 'on', wk); wTab.setAttribute('aria-pressed', wk);
+    rTabs.forEach((b, i) => { const on = !wk && i === rs; cls(b, 'on', on); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', `${i + 1} ${stages[i]?.def.name || ''}`); }); text(rName, wk ? `${weekStage(id).name} · ${weekLeft(id, Date.now())}` : q.def.name);
     const items = []; if (own && !(list || []).some((r) => r.id === my && r.steps <= own.steps)) items.push(row('나', own.bike, d.me?.name || '내 기록 (별명 없음)', clock2(own.steps), 'mine', true)); // 서버에 아직 없거나 더 빠른 내 기록
     (list || []).forEach((r, i) => items.push(row(String(i + 1), r.bike, r.name, clock2(r.steps), r.id, r.id === my)));
-    if (!items.length) items.push(h('li', 'none', !d.online || list ? '아직 기록이 없어요. 이어하기 없이 완주하면 올라가요!' : d.error ? '' : '불러오는 중…'));
+    if (wk) items.unshift(h('li', 'none why', '모두 강화 없는 첫바람으로 달려요. 월요일마다 코스가 바뀌어요', d.last ? h('b', '', `지난주 1위 ${d.last.name} ${clock2(d.last.steps)}`) : null));
+    if (items.length === (wk ? 1 : 0)) items.push(h('li', 'none', !d.online || list ? '아직 기록이 없어요. 이어하기 없이 완주하면 올라가요!' : d.error ? '' : '불러오는 중…'));
     rList.replaceChildren(...items);
     rForm.hidden = !d.online || (!!d.me && !naming); rMe.hidden = !d.online || !d.me || naming; text(rJoin, d.me ? '바꾸기' : '참가하기'); text(rWho, d.me?.name || ''); bye = false; text(rBye, '나가기');
     text(rMsg, !d.online ? '친구 랭킹은 곧 열려요! 내 고스트와는 지금도 달릴 수 있어요' : d.error ? ERR[d.error] || '랭킹을 불러오지 못했어요' : !d.me || naming ? '별명과 주행 기록만 서버에 저장돼요' : '');
   }
   const loadRank = () => emit('board', (d) => { R0 = d; if (modal === rankBox) paintRank(); });
-  function openRank() { naming = false; const i = stages.findIndex((q) => q.def.id === (screen === 'map' ? stages[sel]?.def.id : def?.id)); rs = Math.max(0, i); openModal(rankBox); loadRank(); }
+  function openRank(week) { naming = false; wk = week ?? (screen !== 'map' && !!weekId); const i = stages.findIndex((q) => q.def.id === (screen === 'map' ? stages[sel]?.def.id : def?.id)); rs = Math.max(0, i); openModal(rankBox); loadRank(); }
 
   // 홈 화면에 추가: 함수면 그 함수를 부르고, 'ios'면 그림으로 안내한다
   let install = null;
@@ -556,7 +558,7 @@ export function createUI(root) {
   const screens = {
     title: panel('title', '복동 라이드',
       h('div', 'titlebox' + (inapp ? ' two' : ''), h('h1', 'ol', '복동 ', h('span', '', '라이드')), h('p', 'sub', '충주 — 탄금대 가는 길'),
-        h('div', 'modes', button('스토리 모드', 'main big', () => emit('start')), button('아이템 배틀', 'sub big2', () => emit('battle'))), installBtn, controls, inapp)),
+        h('div', 'modes', button('스토리 모드', 'main big', () => emit('start')), button('아이템 배틀', 'sub big2', () => emit('battle')), button('주간 대결', 'sub week', () => openRank(true))), installBtn, controls, inapp)),
     pause: panel('pause', '일시정지', h('div', 'card', h('h2', '', '잠깐 쉬어가기'),
       button('계속 달리기', 'main', resume), h('div', 'pair', restartBtn(), mapBtn(), talkBtn()), h('div', 'pair', soundSet, vibeSet))),
     over: panel('over', '게임 오버', h('div', 'card', h('h2', '', '아이고, 넘어졌다!'), overLeft, overPurse.el,
@@ -713,7 +715,7 @@ export function createUI(root) {
   function openFinish(d) {
     const name = def?.name || '', stars = d.stars ?? 1; lastEnd = { id: def?.id, stars, time: d.time ?? 0 };
     text(stampName, name.length > 7 ? name.split(' ').pop() : name); text(rankN, d.rank ?? 'C');
-    text(finTitle, `${name} 완주!`); text(finLine, RANK_LINE[d.rank] || RANK_LINE.C);
+    text(finTitle, d.weekly ? '주간 대결 완주!' : `${name} 완주!`); text(finLine, RANK_LINE[d.rank] || RANK_LINE.C);
     text(finScore, (d.score ?? 0).toLocaleString('ko-KR') + '점');
     text(finBest, d.isBest ? '최고 기록!' : `최고 ${(d.best ?? d.score ?? 0).toLocaleString('ko-KR')}점`); cls(finBest, 'new', d.isBest);
     text(finTime, d.steps ? clock2(d.steps) : clock(d.time ?? 0)); finDuel.hidden = !d.duel && !(d.better === null);
@@ -748,5 +750,5 @@ export function createUI(root) {
     if (name === 'story') openStory(d);
   }
 
-  return { input, update, onEvent, show, on, setCourse, setInfo, setInstall, setRank, setTop: () => loadTop(finTop, () => def?.id), setGhost, setGarage(d) { if (!G || fresh || d.bike !== G.bike) look = d.bike; fresh = false; setGarage(d); }, get trying() { return look; } };
+  return { input, update, onEvent, show, on, setCourse, setInfo, setInstall, setRank, setTop: () => loadTop(finTop, () => weekId || def?.id), setWeek(id) { weekId = id; }, setGhost, setGarage(d) { if (!G || fresh || d.bike !== G.bike) look = d.bike; fresh = false; setGarage(d); }, get trying() { return look; } };
 }

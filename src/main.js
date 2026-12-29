@@ -12,7 +12,7 @@ import { createAudio } from './audio.js';
 import { createPortraits } from './portraits.js';
 import { save } from './save.js';
 import { tune, reward } from './garage.js';
-import { createLog, createGhost, bitsOf, levels, splits } from './ghost.js';
+import { createLog, createGhost, bitsOf, levels, splits, weekOf, weekStage, isWeek } from './ghost.js';
 import { online, board, ghostOf, join, leave, send as upload, sendRest } from './online.js';
 import { createBattleMode } from './battlemode.js';
 import { CODE } from './net.js';
@@ -27,6 +27,7 @@ scene.add(rider.group, dog.group); dog.group.visible = false;
 const ui = createUI(document.getElementById('ui')), audio = createAudio(), portraits = createPortraits(THREE, renderer, createPerson);
 
 const mobile = setupMobile({ ui, canvas, touch: low }), VERSION = document.title.split(' v')[1];
+let weekly = null; // 주간 대결 중이면 그 주의 번호(w2968)
 let stage = -1, course, world, g;
 let mode = 'title', acc = 0, last = 0, time = 0, freeze = 0, prevS = 0, prevY = 0, overAt = 0, replay = null, manual = false;
 let cine = null, cineSeen = false, lineNo = 0, afterStory = null, paid = 0; // paid: 이번 판에서 이미 지갑에 넣은 사과
@@ -64,7 +65,7 @@ function warm() {
   dog.group.visible = show; undo?.(); undoRider?.(); vis.cine = undefined; rider.update({ ...g, cine: undefined }, 0, 0); view.cut();
 }
 function reset(from, keep = null) {
-  const { bike, parts } = save.garage; rider.setBike(bike);
+  const { bike, parts } = weekly ? { bike: 'first', parts: {} } : save.garage; rider.setBike(bike); // 주간 대결은 모두 같은 자전거
   g = createState(course, from, tune(bike, parts)); if (!keep) paid = 0;
   rig = { bike, parts: levels(parts) }; const fresh = from === 0 && !keep; log = fresh ? createLog() : null; ghost = fresh && rival ? createGhost(course, rival) : null; prevGS = prevGY = 0; ui.setGhost(ghost ? { name: rival.name, at: rival.at ||= splits(course, rival) } : null);
   if (keep) { g.got.set(keep.got); for (const f of ['apples', 't', 'hits', 'perfects', 'bestCombo', 'smashes', 'near', 'topSpeed']) g[f] = keep[f]; }
@@ -87,29 +88,30 @@ function readyGhost() { // 첫 대결 때만 만들고, 달리기 전에 한 번
   if (!ghostRider) { ghostRider = createRider(THREE); ghostRider.ghostly(); scene.add(ghostRider.group); }
   ghostRider.setBike(rival.bike); ghostRider.group.visible = true; const p = course.pose(0, 0); ghostRider.group.position.set(p.x, course.height(0), p.z); ghostRider.update(g, 0, 0); renderer.render(scene, view.camera);
 }
-function enter(k, run = null) {
-  if (!STAGES[k] || !unlocked(k)) return; rival = run;
+function enter(k, run = null, week = null) {
+  if (!STAGES[k] || (!week && !unlocked(k))) return; rival = run; weekly = week; ui.setWeek(week);
   const id = STAGES[k].id;
-  prepare(() => { load(k); if (rival) readyGhost(); cineSeen = false; lineNo = 0; }, () => { if (save.seen(id)) play(); else talk(STORY.stages[id].intro, () => { save.mark(id); play(); }); });
+  prepare(() => { load(k); if (rival) readyGhost(); cineSeen = false; lineNo = 0; }, () => { if (weekly || save.seen(id)) play(); else talk(STORY.stages[id].intro, () => { save.mark(id); play(); }); });
 }
 function finished() {
-  const def = STAGES[stage], r = grade(g, course), rec = save.record(def.id, r);
+  const def = STAGES[stage], r = grade(g, course), key = weekly || def.id, rec = weekly ? { best: r.score, isBest: false, first: false, newStars: 0 } : save.record(def.id, r); if (weekly) save.dropWeeks(weekly);
   const pay = reward({ apples: g.apples, first: rec.first, newStars: rec.newStars }) - paid, purse = save.earn(pay);
   // 처음부터 이어하기 없이 달린 주행만 기록이 된다
-  const run = log && { steps: log.steps, ...rig, log: log.text() }, better = run && save.keepGhost(def.id, run);
+  const run = log && { steps: log.steps, ...rig, log: log.text() }, better = run && save.keepGhost(key, run);
   const duel = run && rival && ghost ? { name: rival.name, diff: run.steps - rival.steps } : null;
-  ui.setRank(null); ui.setTop(); if (better && online && save.me) upload(def.id).then((r) => { ui.setRank(r && !r.error ? { ...r, name: save.me?.name } : null); ui.setTop(); });
+  ui.setRank(null); ui.setTop(); if (better && online && save.me) upload(key).then((r) => { ui.setRank(r && !r.error ? { ...r, name: save.me?.name } : null); ui.setTop(); });
   const end = def.id + '-end', seenEnd = () => save.mark(end); // 끝 대화를 다 봤을 때만 표시한다. 중간에 닫으면 다음 완주 때 다시 나온다
-  const result = () => { audio.setScene(def.id); setMode('finish', { ...r, time: g.t, steps: run?.steps, better, duel, joined: !!save.me, online, best: rec.best, isBest: rec.isBest, pay, purse, bonus: (rec.first ? 100 : 0) + rec.newStars * 50, missionText: def.mission.text, hasNext: stage < STAGES.length - 1 }); };
+  const result = () => { audio.setScene(def.id); setMode('finish', { ...r, weekly: !!weekly, time: g.t, steps: run?.steps, better, duel, joined: !!save.me, online, best: rec.best, isBest: rec.isBest, pay, purse, bonus: (rec.first ? 100 : 0) + rec.newStars * 50, missionText: def.mission.text, hasNext: !weekly && stage < STAGES.length - 1 }); };
   overAt = 0; mode = 'coast'; coast = 1.6; coastThen = () => {
-    if (save.seen(end)) return result();
+    if (weekly || save.seen(end)) return result();
     talk(STORY.stages[def.id].outro, () => stage === STAGES.length - 1 ? talk(STORY.epilogue, () => { seenEnd(); result(); }) : (seenEnd(), result()));
   };
 }
 let coast = 0, coastThen = null;
 const tap = (name, fn) => ui.on(name, (d) => { audio.unlock(); fn(d); });
 tap('start', () => { mobile.fullscreen(); if (save.seen('prologue')) map(); else talk(STORY.prologue, () => { save.mark('prologue'); map(); }); });
-tap('stage', enter); tap('map', () => { reset(0); map(); });
+tap('stage', (k) => enter(k)); tap('map', () => { const home = weekly && !save.seen('prologue'); weekly = null; ui.setWeek(null); reset(0); if (home) setMode('title'); else map(); });
+tap('week', () => { const id = weekOf(Date.now()); enter(STAGES.indexOf(weekStage(id)), null, id); });
 tap('restart', () => { cineSeen = false; play(); }); tap('retry', () => play(g.cp, g));
 tap('next', () => enter(stage + 1));
 // 자전거 가게: 뒤에 서 있는 복동이가 고른 자전거를 바로 타 본다
@@ -117,11 +119,11 @@ const shop = (d) => ui.setGarage({ ...save.garage, ...d });
 tap('garage', () => { reset(0); audio.setScene('map'); setMode('garage'); shop(); });
 // 랭킹과 대결. ui는 그리기만 하고 서버 일은 여기서 한다
 let sending = false;
-ui.on('board', async (done) => { const mine = Object.fromEntries(STAGES.map((d) => [d.id, save.ghost(d.id)])), base = { online, me: save.me, mine }; done(base); if (!online) return;
-  if (save.me && !sending && Object.values(mine).some((q) => q && !q.sent)) { sending = true; await sendRest(STAGES.map((d) => d.id)); sending = false; }
+ui.on('board', async (done) => { const wk = weekOf(Date.now()), ids = [...STAGES.map((d) => d.id), wk], mine = Object.fromEntries(ids.map((q) => [q, save.ghost(q)])), base = { online, week: wk, me: save.me, mine }; done(base); if (!online) return;
+  if (save.me && !sending && Object.values(mine).some((q) => q && !q.sent)) { sending = true; await sendRest(ids); sending = false; }
   const r = await board(); done({ ...base, me: save.me, ...r }); });
 ui.on('join', async (d) => d.done(await join(d.name))); ui.on('leave', async (d) => d.done(await leave()));
-tap('duel', async (d) => { const k = STAGES.findIndex((q) => q.id === d.stage), own = save.ghost(d.stage), r = d.id === 'mine' ? own && { ...own, name: '내 최고 기록' } : await ghostOf(d.stage, d.id); if (!r || r.error) return d.done(r?.error || 'none'); d.done(null); enter(k, { name: r.name, steps: r.steps, bike: r.bike, parts: r.parts, log: r.log }); });
+tap('duel', async (d) => { const wk = isWeek(d.stage) ? d.stage : null, k = wk ? STAGES.indexOf(weekStage(wk)) : STAGES.findIndex((q) => q.id === d.stage), own = save.ghost(d.stage), r = d.id === 'mine' ? own && { ...own, name: '내 최고 기록' } : await ghostOf(d.stage, d.id); if (!r || r.error) return d.done(r?.error || 'none'); d.done(null); enter(k, { name: r.name, steps: r.steps, bike: r.bike, parts: r.parts, log: r.log }, wk); });
 tap('tryBike', (id) => rider.setBike(id));
 for (const [name, fn] of [['equip', 'equip'], ['buyBike', 'buyBike'], ['buyPart', 'buyPart']]) tap(name, (id) => { if (save[fn](id)) audio.onEvent({ type: name === 'equip' ? 'equip' : 'buy' }, g); rider.setBike(name === 'buyPart' ? ui.trying || save.garage.bike : save.garage.bike); shop(); });
 ui.on('backup', (d) => d(save.code())); ui.on('restore', (d) => { const ok = save.restore(d.code); d.done(ok); if (ok) { reset(0); map(); } });

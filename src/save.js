@@ -13,6 +13,7 @@ export const save = {
   ghost: (id) => ghosts[id] || null,
   keepGhost(id, run) { const o = ghosts[id], better = !o || run.steps < o.steps; if (better) { ghosts[id] = run; writeGhosts(); } return better; }, // run: { steps, bike, parts, log }
   sent(id) { if (ghosts[id]) { ghosts[id].sent = 1; writeGhosts(); } },
+  dropWeeks(id) { for (const k in ghosts) if (/^w\d+$/.test(k) && k !== id) delete ghosts[k]; writeGhosts(); },
   unsend() { for (const k in ghosts) delete ghosts[k].sent; writeGhosts(); },
   get me() { return data.me || null; },
   setMe(me) { if (me) data.me = me; else delete data.me; write(); },

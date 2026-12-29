@@ -91,8 +91,8 @@ export function createBattleMode({ THREE, scene, view, audio, portraits, save, l
     if (e.type === 'apple') { snd('apple', { i: 0 }); view.burst(at(e.s, e.x, course.height(e.s) + 0.8), 5, { colors: ['#ff5a4d', '#ffd84d'], spread: 2, up: 3, size: 0.08, life: 0.4, fwd: r.v * 0.8 }); }
     if (e.type === 'box') { if (mine) snd('npc'); if (near) view.burst(at(e.s, e.x, course.height(e.s) + 0.8), 12, { colors: ['#dca258', '#ffd84d', '#ff5a4d'], spread: 3, up: 4, size: 0.12, life: 0.5, fwd: r.v * 0.7 }); }
     if (e.type === 'got' && mine) snd('equip');
-    if (e.type === 'use') { if (mine) ui.used(); if (e.item === 'apple' && near) { if (mine) { snd('boost'); shake = 0.4; } view.burst(P, 18, { colors: ['#ff7a2f', '#ffd84d', '#ffffff'], spread: 5, up: 4, size: 0.14, life: 0.5 }); } else if (e.item === 'gayageum' && near) snd('gayageum'); else if (mine) snd(e.item === 'dog' ? 'dogStart' : 'select'); if (!mine && ['cloud', 'gayageum'].includes(e.item) && near) ui.toast(`${other(e.who)}: ${e.item === 'cloud' ? '먹구름' : '가야금'}!`); }
-    if (e.type === 'chased' && mine) { snd('dogStart'); ui.toast(`${other(e.by)}${josa(other(e.by))} 누룽지를 보냈다!`, 'bad'); }
+    if (e.type === 'use') { if (mine) ui.used(); if (e.item === 'apple' && near) { if (mine) { snd('boost'); shake = 0.4; } view.burst(P, 18, { colors: ['#ff7a2f', '#ffd84d', '#ffffff'], spread: 5, up: 4, size: 0.14, life: 0.5 }); } else if (e.item === 'gayageum' && near) snd('gayageum'); else if (e.item === 'fish' && near) { snd('near'); view.burst(P, 10, { colors: ['#ffffff', '#ffb03a', '#d8e6f2'], spread: 3, up: 2, size: 0.14, life: 0.45 }); } else if (mine) snd(e.item === 'dog' ? 'dogStart' : 'select'); if (!mine && ['cloud', 'gayageum'].includes(e.item) && near) ui.toast(`${other(e.who)}: ${e.item === 'cloud' ? '먹구름' : '가야금'}!`); }
+    if (e.type === 'chased' && mine) { snd(e.kind === 'fish' ? 'near' : 'dogStart'); ui.toast(e.kind === 'fish' ? `${other(e.by)}${josa(other(e.by))} 고등어를 쐈다!` : `${other(e.by)}의 누룽지가 달려든다!`, 'bad'); }
     if (e.type === 'rain' && mine) { snd('splash'); ui.toast(`${other(e.by)}의 먹구름!`, 'bad'); }
     if (e.type === 'break' && near) { snd(mine ? 'hit' : 'smash'); view.burst(at(e.s, e.x, course.height(e.s) + 0.7), 22, { colors: e.kind === 'jar' ? ['#7a4a34', '#a86a48', '#4a2c22'] : ['#ffffff', '#d8362c', '#fff0d8'], spread: 5, up: 6, size: 0.17, life: 0.7, fwd: r.v * 0.5 }); }
     if (e.type === 'hurt') { if (near) view.burst(P, 14, { colors: ['#ffffff', '#ffb03a', '#e8503a'], spread: 4, up: 5, size: 0.13, life: 0.6 }); if (mine) { snd(e.kind === 'dog' ? 'dogBite' : 'hit'); shake = 1; freeze = net ? 0 : 0.07; ui.toast(HIT[e.kind](other(e.by)), 'bad'); } else if (e.by === me) { snd('star', { i: 2 }); ui.toast(`${label(r.i)} 명중!`, 'good'); } }
@@ -105,7 +105,7 @@ export function createBattleMode({ THREE, scene, view, audio, portraits, save, l
   let myRank = 0; function mineIn(rank) { if (paid) return; myRank = rank; endAt = time + 2.6; paid = w.riders[me].apples + PRIZE[rank - 1]; ui.done(rank); }
   const josa = (n) => { const c = n.charCodeAt(n.length - 1) - 0xac00; return c >= 0 && c < 11172 ? (c % 28 ? '이' : '가') : '이(가)'; };
   const eul = (n) => ({ 이: '을', 가: '를' }[josa(n)] || '을(를)');
-  const HIT = { jar: (n) => (n === '나' ? '내가 놓은 장독이었다…' : `${n}의 장독에 걸렸다!`), banner: (n) => (n === '나' ? '내 현수막에 감겼다…' : `${n}의 현수막에 감겼다!`), dog: () => '누룽지에게 붙잡혔다!', wave: (n) => `${n}의 가야금에 휘청!` };
+  const HIT = { jar: (n) => (n === '나' ? '내가 놓은 장독이었다…' : `${n}의 장독에 걸렸다!`), banner: (n) => (n === '나' ? '내 현수막에 감겼다…' : `${n}의 현수막에 감겼다!`), fish: (n) => `${n}의 고등어에 맞았다!`, dog: (n) => `${n}의 누룽지에게 물렸다!`, wave: (n) => `${n}의 가야금에 휘청!` };
 
   function camera(r, dt, snap) {
     const tall = cam.aspect < 1, back = tall ? 7.6 : 6.4, up = tall ? 3.9 : 3.1; if (snap) { camS = r.s; camY = r.y; camX = r.x; fov = tall ? 70 : 58; }
