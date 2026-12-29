@@ -406,6 +406,8 @@ export function createAudio() {
       case 'gayageum': gayageum(); break;
       case 'tap': hit(kit.wood, t, 0.3, 0.9); pluck(72, t, 0.2, { dur: 0.2 }); break;
       case 'select': pluck(deg((e.i || 0) + 1), t, 0.34, { dur: 0.45 }); hit(kit.wood, t, 0.14, 1.2); break;
+      case 'equip': hit(kit.wood, t, 0.35, 1.1); strum([72, 79], t, 0.06, 0.36, { dur: 0.4 }); break;
+      case 'buy': hit(kit.kung, t, 0.35); strum([67, 72, 76, 79, 84], t, 0.05, 0.42, { dur: 0.8 }); sparkle(91, t + 0.2, 0.6, 0.14); break;
       case 'star': { const i = e.i || 0; hit(kit.deok, t, 0.3, 1.2); strum([deg(i * 2), deg(i * 2 + 2), deg(i * 2 + 4)], t, 0.03, 0.44, { dur: 0.8 }); sparkle(deg(i * 2 + 5), t + 0.05, 0.5, 0.16); break; }
       case 'cineStart': // 음악이 숨을 멈춘다. 돌아오는 때는 boost가 정한다(오지 않으면 3초 뒤)
         duck(e.full ? 0.06 : 0.3, 3); if (!e.full) { hiss('bandpass', 400, 4200, t, 0.5, 0.45, { a: 0.35 }); hit(kit.kung, t, 0.5, 1.2); } break;

@@ -1,5 +1,6 @@
 // 화면 표시, 메뉴, 입력. 게임 상태 g는 읽기만 한다.
 import { T } from './config.js';
+import { BIKES, PARTS, COST, BARS, bikeOf } from './garage.js';
 
 const svg = (box, body) => `<svg viewBox="${box}" aria-hidden="true" focusable="false">${body}</svg>`;
 const INK = '#3a2417';
@@ -22,6 +23,7 @@ const ICON = {
   tapL: svg('0 0 44 28', `<rect x="2" y="2" width="40" height="24" rx="4" fill="#fff6e0" stroke="${INK}" stroke-width="3"/><path d="M22 3.500H7A3.500 3.500 0 0 0 3.500 7v14A3.500 3.500 0 0 0 7 24.500h15z" fill="#4c8b3b"/><circle cx="13" cy="14" r="4.500" fill="#fff"/>`),
   // 안내용 손가락. p는 닿은 자리의 물결
   hand: svg('0 0 48 58', `<circle class="p" cx="20.500" cy="14" r="12" fill="none" stroke="#fff" stroke-width="4"/><path d="M15 15a5.500 5.500 0 0 1 11 0v14l10 2.500c3 .8 4.500 3 4 6l-1.500 9c-.6 3.500-3 5.500-6.500 5.500H22c-3 0-5-1-6.800-3.500L7 36c-2-3 1.500-6.500 4.500-4.500L15 34z" fill="#ffe2bd" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`),
+  chev: svg('0 0 24 24', '<path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'),
   buzz: svg('0 0 24 24', '<rect x="7.500" y="3" width="9" height="18" rx="2.500" fill="currentColor"/><path d="M4 8v8M1 10v4M20 8v8M23 10v4" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>'),
   share: svg('0 0 24 24', '<path d="M8 9H5.500v12h13V9H16M12 15V2.500M8 6.500l4-4 4 4" fill="none" stroke="#1c6fa8" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>'),
   plus: svg('0 0 24 24', '<rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2.400"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/>'),
@@ -71,6 +73,7 @@ const HINTS = { // to: 안내를 띄워 두는 거리(m)
   boost: { act: 'boost', side: 'm', key: 'D', ic: 'bolt', t: '부스터 터뜨리기!', tt: '번개를 눌러 부스터!' },
   escape: { act: 'boost', side: 'm', key: 'D', ic: 'bolt', t: '부스터로 따돌려요!', tt: '번개를 눌러 따돌려요!' },
 };
+const css = (n) => '#' + n.toString(16).padStart(6, '0');
 const PACE = { tk: 1.7, hm: 1.25, rk: 1.2, at: 1.15, gu: 1.1, ky: 0.72 }; // 인물마다 말하는 빠르기(글자 간격 배수)
 const VIBE = 'bokdong-ride-vibe'; // '0'이면 진동 끔
 const FEEL = ['쉬움', '딱 좋음', '어려움'];
@@ -169,6 +172,7 @@ export function createUI(root) {
     }
     if (screen === 'story' && e.code === 'Escape') { e.preventDefault(); endStory(); return; }
     if (screen === 'story' && e.code === 'ArrowRight') { e.preventDefault(); advance(); return; }
+    if (screen === 'garage' && e.code === 'Escape') { e.preventDefault(); emit('map'); return; }
     if (e.code !== 'Space' && e.code !== 'Enter') return;
     const f = document.activeElement;
     if (f && f.tagName === 'BUTTON' && root.contains(f)) return; // 포커스된 버튼은 브라우저가 누른다
@@ -300,6 +304,10 @@ export function createUI(root) {
   const stampName = h('span', 'st1'), rankN = h('b', 'rank'), finStars = stars3();
   const finTitle = h('h2'), finLine = h('p', 'note'), finScore = h('b', 'score'), finBest = h('span', 'best'), finTime = h('b');
   const goals = [0, 1, 2].map(() => { const t = h('span'), y = icon('check', 'yes'), n = icon('cross', 'no'); return { t, el: h('li', '', y, n, t) }; });
+  // 사과 지갑: 이번에 번 것을 보여 주고, 누르면 가게로 간다
+  const won = (n) => (n || 0).toLocaleString('ko-KR');
+  const purseBtn = () => { const n = h('b'), sub = h('span'), b = button(icon('apple'), 'purse', () => emit('garage')); b.append(h('span', 'pt', n, sub), h('span', 'pgo', '자전거 가게', icon('chev'))); return { el: b, set(a, t) { text(n, a); text(sub, t); } }; };
+  const finPurse = purseBtn(), overPurse = purseBtn(), mapPurse = purseBtn();
   const nextBtn = button('다음 스테이지', 'main', () => emit('next')), finMap = mapBtn();
 
   // 지도
@@ -320,6 +328,7 @@ export function createUI(root) {
   function depart() { if (stages[sel]?.unlocked) emit('stage', sel); }
   function openMap(d) {
     stages = d.stages || []; text(mapTitle, `${d.chapter?.name || ''} 여행 지도`);
+    mapPurse.set(won(d.purse), '');
     text(mapStars, `${stages.reduce((n, q) => n + (q.stars || 0), 0)} / ${stages.length * 3}`);
     const next = d.next ?? -1, done = stages.length > 0 && stages.every((q) => q.stars);
     nodes = stages.map((q, i) => {
@@ -337,6 +346,30 @@ export function createUI(root) {
     went.setAttribute('d', roadPath(done ? 11 : stages.reduce((m, q, i) => (q.unlocked ? i : m), 0) * 2));
     select(next >= 0 && next < stages.length ? next : Math.min(sel, stages.length - 1), true);
   }
+
+  // ---------- 자전거 가게 ----------
+  let G = null, look = 'first', tab = 'bike', fresh = true;
+  const gPurse = h('b', 'num'), bikeRow = h('div', 'bikes'), gName = h('h3'), gText = h('p', 'gtext'), gBars = h('div', 'gbars'), gBuy = button('', 'main', () => { const b = bikeOf(look); emit(G.owned.includes(look) ? 'equip' : 'buyBike', b.id); });
+  const chips = BIKES.map((b) => { const L = b.look, e = h('button', 'chip', h('span', 'sw'), h('span', 'cname', b.name)); e.type = 'button'; e.firstChild.style.background = `linear-gradient(135deg, ${css(L.main)} 0 48%, ${css(L.fork)} 48% 62%, ${css(L.dark)} 62%)`; e.addEventListener('click', () => { look = b.id; sound('select', { i: BIKES.indexOf(b) }); emit('tryBike', b.id); paintGarage(); }); return e; });
+  bikeRow.append(...chips);
+  const bars = BARS.map((n) => { const p = [1, 2, 3, 4, 5].map(() => h('i')); gBars.append(h('span', '', n), h('span', 'pips', ...p)); return p; });
+  const partRows = PARTS.map((p) => { const pips = COST.map(() => h('i')), price = h('span', 'price'), b = button(price, 'sub up', () => emit('buyPart', p.id)); return { p, pips, price, b, el: h('li', '', h('div', 'pinfo', h('b', '', p.name), h('span', 'pips', ...pips), h('span', 'ptext', p.text)), b) }; });
+  const bikeTab = h('div', 'gpane', bikeRow, h('div', 'gabout', h('div', '', gName, gText), gBars)), partTab = h('ul', 'gpane parts', ...partRows.map((q) => q.el));
+  const tabs = [['bike', '자전거'], ['part', '부품 강화']].map(([id, n]) => { const b = h('button', 'tab', n); b.type = 'button'; b.setAttribute('role', 'tab'); b.addEventListener('click', () => { tab = id; sound('tap'); paintGarage(); }); return { id, b }; });
+  function paintGarage() {
+    if (!G) return; const b = bikeOf(look), have = G.owned.includes(look), short = b.price - G.apples;
+    text(gPurse, won(G.apples)); text(gName, b.name); text(gText, b.text);
+    chips.forEach((e, i) => { const q = BIKES[i]; cls(e, 'on', q.id === look); cls(e, 'own', G.owned.includes(q.id)); cls(e, 'ride', q.id === G.bike); e.setAttribute('aria-pressed', q.id === look); e.setAttribute('aria-label', `${q.name}, ${q.id === G.bike ? '타는 중' : G.owned.includes(q.id) ? '가지고 있음' : `사과 ${q.price}개`}`); });
+    bars.forEach((p, i) => p.forEach((e, k) => cls(e, 'on', k < b.bars[i])));
+    text(gBuy, look === G.bike ? '타는 중' : have ? '이 자전거 타기' : short > 0 ? `사과 ${won(short)}개 더 필요해요` : `사과 ${won(b.price)}개로 데려오기`); gBuy.disabled = look === G.bike || (!have && short > 0);
+    for (const q of partRows) {
+      const lv = G.parts[q.p.id] || 0, cost = COST[lv]; q.pips.forEach((e, k) => cls(e, 'on', k < lv));
+      text(q.price, cost ? won(cost) : '최고'); cls(q.b, 'max', !cost); q.b.disabled = !cost || G.apples < cost; q.b.setAttribute('aria-label', cost ? `${q.p.name} ${lv + 1}단계로 강화, 사과 ${cost}개` : `${q.p.name} 최고 단계`);
+    }
+    for (const t of tabs) { cls(t.b, 'on', t.id === tab); t.b.setAttribute('aria-selected', t.id === tab); }
+    bikeTab.hidden = tab !== 'bike'; partTab.hidden = tab !== 'part'; gBuy.hidden = tab !== 'bike';
+  }
+  const setGarage = (d) => { G = d; paintGarage(); };
 
   // ---------- 작은 창 ----------
   let modal = null, opener = null;
@@ -396,9 +429,9 @@ export function createUI(root) {
     else where = def ? stage(def.name, `${Math.floor(Math.min(1, (last?.s || 0) / END) * 100)}% 지점${screen === 'over' ? '에서 넘어짐' : ''}, 시간 ${clock(last?.t || 0)}`) : [];
     paintTalk(); openModal(talkBox); talkBox.querySelector('.mbody').scrollTop = 0;
   }
-  async function copy(t) {
+  async function copy(t, box = talkBox) {
     try { await navigator.clipboard.writeText(t); return true; } catch { /* 옛 방식으로 */ }
-    const e = h('textarea', 'ghost'); e.value = t; e.readOnly = true; talkBox.append(e); e.select(); e.setSelectionRange(0, t.length);
+    const e = h('textarea', 'ghost'); e.value = t; e.readOnly = true; box.append(e); e.select(); e.setSelectionRange(0, t.length);
     let ok = false; try { ok = document.execCommand('copy'); } catch { /* 막힌 브라우저 */ }
     e.remove(); return ok;
   }
@@ -409,6 +442,20 @@ export function createUI(root) {
       text(told, await copy(t) ? '복사됐어요! 카톡에 붙여넣어 주세요' : '위 글을 길게 눌러 복사해 주세요');
     } finally { busy = false; }
   }
+
+  // 백업: 브라우저를 바꾸거나 기록이 지워져도 코드로 되찾는다
+  const bCode = h('p', 'letter code'), bIn = h('textarea', 'say1'), bTold = h('p', 'told'); bTold.setAttribute('role', 'status'); bIn.rows = 2; bIn.placeholder = '가지고 있는 코드를 붙여넣어요'; bIn.setAttribute('aria-label', '백업 코드 입력'); bIn.autocomplete = 'off'; bIn.spellcheck = false;
+  let sure = false;
+  const bLoad = button('불러오기', 'sub', () => {
+    if (!bIn.value.trim()) { text(bTold, '코드를 먼저 붙여넣어 주세요'); return; }
+    if (!sure) { sure = true; text(bLoad, '한 번 더 누르면 불러와요'); text(bTold, '지금 기록은 사라지고 코드의 기록으로 바뀌어요'); return; }
+    emit('restore', { code: bIn.value, done: (ok) => { calmLoad(); if (!ok) text(bTold, '코드가 맞지 않아요. 끝까지 복사했는지 봐 주세요'); } });
+  });
+  const calmLoad = () => { sure = false; text(bLoad, '불러오기'); };
+  bIn.addEventListener('input', () => { calmLoad(); text(bTold, ''); });
+  const backBox = sheet('backup', '기록 백업', h('div', 'mbody', h('b', '', '내 기록 코드'), bCode, button('코드 복사', 'main', async () => text(bTold, await copy(bCode.textContent, backBox) ? '복사됐어요! 카톡 나에게 보내기에 붙여두세요' : '위 코드를 길게 눌러 복사해 주세요')), h('b', '', '기록 불러오기'), bIn, bLoad),
+    h('div', 'mfoot', bTold, button('닫기', 'sub', () => closeModal())));
+  function openBackup() { emit('backup', (c) => text(bCode, c)); bIn.value = ''; calmLoad(); text(bTold, ''); openModal(backBox); }
 
   // 홈 화면에 추가: 함수면 그 함수를 부르고, 'ios'면 그림으로 안내한다
   let install = null;
@@ -475,17 +522,19 @@ export function createUI(root) {
         button('달리기 시작', 'main big', () => emit('start')), controls, inapp)),
     pause: panel('pause', '일시정지', h('div', 'card', h('h2', '', '잠깐 쉬어가기'),
       button('계속 달리기', 'main', resume), h('div', 'pair', restartBtn(), mapBtn(), talkBtn()), h('div', 'pair', soundSet, vibeSet))),
-    over: panel('over', '게임 오버', h('div', 'card', h('h2', '', '아이고, 넘어졌다!'), overLeft,
+    over: panel('over', '게임 오버', h('div', 'card', h('h2', '', '아이고, 넘어졌다!'), overLeft, overPurse.el,
       retryBtn, h('div', 'pair', restartBtn(), mapBtn(), talkBtn()))),
     finish: panel('finish', '완주', h('div', 'card book',
       h('div', 'stampside', h('div', 'stamp', stampName, rankN, h('span', 'st2', '완주 인증')), h('div', 'bigstars', ...finStars)),
       h('div', 'stats', finTitle, finLine,
         h('div', 'scorebox', finScore, finBest, stat('시간', finTime)),
-        h('ul', 'goals', ...goals.map((q) => q.el)),
+        h('ul', 'goals', ...goals.map((q) => q.el)), finPurse.el,
         nextBtn, h('div', 'pair', button('다시', 'sub', () => emit('restart')), finMap, talkBtn())))),
     map: panel('map', '여행 지도', h('div', 'maparea', mapFit),
       h('div', 'maphead', mapTitle, h('span', 'total', icon('star', 'star on'), mapStars)),
-      h('div', 'stagecard', h('div', 'cardhead', cardNo, cardName, cardRec), h('ul', 'todo', ...cardGoals.map((q) => h('li', '', icon('star', 'star on'), q))), goBtn, h('div', 'pair', talkBtn(), installBtn))),
+      h('div', 'stagecard', h('div', 'cardhead', cardNo, cardName, cardRec), h('ul', 'todo', ...cardGoals.map((q) => h('li', '', icon('star', 'star on'), q))), goBtn, mapPurse.el, h('div', 'pair', button('백업', 'sub', openBackup), talkBtn(), installBtn))),
+    garage: panel('garage', '자전거 가게', h('div', 'maphead', h('h2', '', '자전거 가게'), h('span', 'total', icon('apple'), gPurse)),
+      h('div', 'gcard', h('div', 'tabs', ...tabs.map((t) => t.b)), bikeTab, partTab, h('div', 'gfoot', button('지도로', 'sub', () => emit('map')), gBuy))),
     story: panel('story', '대화', face, sayBox, button('건너뛰기', 'sub skip', () => endStory())),
     loading: panel('loading', '불러오는 중', h('div', 'wheelbox', icon('wheel', 'wheel'), h('p', 'ol', '가는 중…'))),
   };
@@ -493,7 +542,7 @@ export function createUI(root) {
   paintMute();
 
   root.classList.add('bui');
-  root.replaceChildren(hud, cineBox, ...Object.values(screens), soundBtn, talkBox, iosBox);
+  root.replaceChildren(hud, cineBox, ...Object.values(screens), soundBtn, talkBox, iosBox, backBox);
   setTouch(touch);
 
   // ---------- 짧은 연출 ----------
@@ -630,6 +679,7 @@ export function createUI(root) {
     const pct = d.pct ?? 0;
     [[true, '완주하기'], [pct >= 0.8, `사과 80% (${Math.floor(pct * 100 + 1e-6)}%)`], [!!d.mission, d.missionText || def?.mission?.text || '']]
       .forEach(([ok, t], i) => { text(goals[i].t, t); cls(goals[i].el, 'ok', ok); });
+    finPurse.set(`+${won(d.pay)}`, d.bonus ? `보너스 ${won(d.bonus)} 포함` : `모두 ${won(d.purse)}`);
     nextBtn.hidden = !d.hasNext; finMap.className = d.hasNext ? 'btn sub' : 'btn main';
     finStars.forEach((e, i) => { cls(e, 'on', false); if (i < stars) starTimers.push(setTimeout(() => { cls(e, 'on', true); sound('star', { i }); }, 650 + i * 330)); });
   }
@@ -645,6 +695,8 @@ export function createUI(root) {
       text(overLeft, `결승선까지 ${Math.max(0, Math.round(END - last.s)).toLocaleString('ko-KR')}m 남았어요`);
       text(retryFrom, last.cp > 0 ? '마지막 체크포인트부터' : '출발점부터');
     }
+    if (name === 'over') overPurse.set(`+${won(d.pay)}`, `모두 ${won(d.purse)}`);
+    if (name === 'garage') { tab = 'bike'; fresh = true; }
     if (name === 'finish') openFinish(d);
     if (name === 'map') openMap(d);
     for (const k in screens) screens[k].hidden = k !== name;
@@ -653,5 +705,5 @@ export function createUI(root) {
     if (name === 'story') openStory(d);
   }
 
-  return { input, update, onEvent, show, on, setCourse, setInfo, setInstall };
+  return { input, update, onEvent, show, on, setCourse, setInfo, setInstall, setGarage(d) { if (!G || fresh || d.bike !== G.bike) look = d.bike; fresh = false; setGarage(d); }, get trying() { return look; } };
 }

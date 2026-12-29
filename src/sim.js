@@ -1,8 +1,10 @@
 // 순수 게임 규칙. DOM, three.js, Math.random, 시계 사용 금지 → 같은 입력이면 항상 같은 결과.
 import { T } from './config.js';
 
-export function createState(c, from = 0) {
+// tune: 자전거와 부품을 합친 수치(garage.js). 없으면 기본 수치
+export function createState(c, from = 0, tune = T) {
   return {
+    T: tune,
     s: from, y: c.height(from), v: T.baseSpeed * 0.6, vy: 0, t: 0,
     grounded: true, jumps: 0, coyote: 0, buffer: 0, crouch: false, air: 0, flip: 0,
     held: false, boostHeld: false,
@@ -19,23 +21,23 @@ export function createState(c, from = 0) {
 export const cloneState = (g) => ({ ...g, got: g.got.slice(), done: g.done.slice(), npc: g.npc.slice(), dog: g.dog && { ...g.dog }, events: [] });
 
 function hurt(g, type, extra) {
-  g.hearts--; g.hits++; g.combo = 0; g.inv = T.invuln; g.boost = 0;
+  g.hearts--; g.hits++; g.combo = 0; g.inv = g.T.invuln; g.boost = 0;
   g.events.push({ type, ...extra });
   if (g.hearts <= 0) { g.status = 'over'; g.events.push({ type: 'gameover' }); }
 }
 
 // input: { jump: bool, crouch: bool, boost: bool } — 버튼이 눌려 있는지
 export function step(g, input, c, dt) {
-  g.events.length = 0;
+  const P = g.T; g.events.length = 0;
   if (g.status !== 'run') return g;
   g.t += dt;
   const press = input.jump && !g.held, release = !input.jump && g.held;
   g.held = input.jump; g.crouch = input.crouch;
-  if (press) g.buffer = T.buffer; else g.buffer = Math.max(0, g.buffer - dt);
+  if (press) g.buffer = P.buffer; else g.buffer = Math.max(0, g.buffer - dt);
   g.inv = Math.max(0, g.inv - dt);
 
   if (input.boost && !g.boostHeld && g.gauge >= 100 && g.boost <= 0) {
-    g.boost = T.boostTime; g.gauge = 0; g.v = Math.min(T.maxSpeed, g.v + 5); g.events.push({ type: 'boost' });
+    g.boost = P.boostTime; g.gauge = 0; g.v = Math.min(P.maxSpeed, g.v + 5); g.events.push({ type: 'boost' });
   }
   g.boostHeld = input.boost;
   if (g.boost > 0) { g.boost -= dt; if (g.boost <= 0) { g.boost = 0; g.inv = Math.max(g.inv, 0.5); g.events.push({ type: 'boostEnd' }); } }
@@ -43,61 +45,61 @@ export function step(g, input, c, dt) {
   // 속도
   const m = g.grounded || g.coyote > 0 ? c.slope(g.s) : 0; // 공중에서는 쓰지 않는다
   if (g.grounded) {
-    let target = T.baseSpeed - m * T.slopeGain;
-    if (g.crouch) target += m < -0.05 ? -m * T.tuckGain : -T.tuckFlatPenalty;
-    if (g.boost > 0) target += T.boostSpeed;
-    g.v += (target - g.v) * Math.min(1, T.accel * dt);
-  } else if (g.boost > 0) g.v += (T.baseSpeed + T.boostSpeed - g.v) * T.accel * dt * 0.5;
-  g.v = Math.max(T.minSpeed, Math.min(T.maxSpeed, g.v));
+    let target = P.baseSpeed - m * P.slopeGain;
+    if (g.crouch) target += m < -0.05 ? -m * P.tuckGain : -P.tuckFlatPenalty;
+    if (g.boost > 0) target += P.boostSpeed;
+    g.v += (target - g.v) * Math.min(1, P.accel * dt);
+  } else if (g.boost > 0) g.v += (P.baseSpeed + P.boostSpeed - g.v) * P.accel * dt * 0.5;
+  g.v = Math.max(P.minSpeed, Math.min(P.maxSpeed, g.v));
   g.topSpeed = Math.max(g.topSpeed, g.v);
 
   // 점프
-  if (g.grounded) { g.coyote = T.coyote; g.jumps = 0; } else g.coyote = Math.max(0, g.coyote - dt);
+  if (g.grounded) { g.coyote = P.coyote; g.jumps = 0; } else g.coyote = Math.max(0, g.coyote - dt);
   if (g.buffer > 0) {
     if (g.coyote > 0 && g.jumps === 0) {
-      g.vy = Math.max(0, m * g.v) * 0.5 + T.jumpV; g.grounded = false; g.jumps = 1; g.coyote = 0; g.buffer = 0; g.air = 0;
+      g.vy = Math.max(0, m * g.v) * 0.5 + P.jumpV; g.grounded = false; g.jumps = 1; g.coyote = 0; g.buffer = 0; g.air = 0;
       g.events.push({ type: 'jump' });
     } else if (!g.grounded && g.jumps < 2) {
-      g.vy = T.doubleV; g.jumps = 2; g.buffer = 0; g.flip = 1; g.events.push({ type: 'double' });
+      g.vy = P.doubleV; g.jumps = 2; g.buffer = 0; g.flip = 1; g.events.push({ type: 'double' });
     }
   }
-  if (release && !g.grounded && g.vy > 3 && g.jumps === 1) g.vy *= T.jumpCut;
+  if (release && !g.grounded && g.vy > 3 && g.jumps === 1) g.vy *= P.jumpCut;
 
   // 이동
   g.s += g.v * dt;
   const gap = c.gapAt(g.s), h = c.height(g.s);
   if (g.grounded) {
     const vyFollow = m * g.v; // 노면을 따라가는 수직 속도
-    const free = g.y + vyFollow * dt - 0.5 * T.gravity * dt * dt;
+    const free = g.y + vyFollow * dt - 0.5 * P.gravity * dt * dt;
     if (gap || h < free - 0.004) { g.grounded = false; g.vy = vyFollow; g.y = free; g.air = 0; g.jumps = 0; } // 언덕에서 뜸
     else { g.y = h; g.vy = vyFollow; }
   } else {
     g.air += dt;
     if (g.flip > 0) g.flip = Math.max(0, g.flip - dt / 0.55);
-    g.vy -= T.gravity * (g.crouch ? T.diveGravity : 1) * dt;
+    g.vy -= P.gravity * (g.crouch ? P.diveGravity : 1) * dt;
     g.y += g.vy * dt;
     if (!gap && g.y <= h) {
       if (g.y < h - 0.9) return fall(g, c);
       const m2 = c.slope(g.s), diff = Math.abs(Math.atan2(g.vy, g.v) - Math.atan(m2));
-      const perfect = g.air >= T.perfectMinAir && diff < T.perfectAngle && m2 < T.perfectSlope;
+      const perfect = g.air >= P.perfectMinAir && diff < P.perfectAngle && m2 < P.perfectSlope;
       g.y = h; g.grounded = true; g.flip = 0;
       if (perfect) {
         g.perfects++; g.combo++; g.bestCombo = Math.max(g.bestCombo, g.combo);
-        g.v = Math.min(T.maxSpeed, g.v + T.perfectSpeed); g.gauge = Math.min(100, g.gauge + T.gaugePerfect);
-      } else if (g.air > T.perfectMinAir) g.combo = 0;
+        g.v = Math.min(P.maxSpeed, g.v + P.perfectSpeed); g.gauge = Math.min(100, g.gauge + P.gaugePerfect);
+      } else if (g.air > P.perfectMinAir) g.combo = 0;
       g.events.push({ type: 'land', perfect, air: g.air, impact: Math.max(0, m2 * g.v - g.vy) });
       g.vy = m2 * g.v; g.air = 0; g.jumps = 0;
     } else if (g.y < c.base(g.s) - 5) return fall(g, c);
   }
 
   // 사과
-  const top = g.y + (g.crouch ? T.crouchH : T.standH);
+  const top = g.y + (g.crouch ? P.crouchH : P.standH);
   while (g.ai < c.apples.length && c.apples[g.ai].s < g.s - 2) g.ai++;
   for (let i = g.ai; i < c.apples.length; i++) {
     const p = c.apples[i];
     if (p.s > g.s + 2) break;
     if (!g.got[i] && Math.abs(p.s - g.s) < 1.1 && p.y > g.y - 0.7 && p.y < top + 0.7) {
-      g.got[i] = 1; g.apples++; if (g.boost <= 0) g.gauge = Math.min(100, g.gauge + T.gaugeApple);
+      g.got[i] = 1; g.apples++; if (g.boost <= 0) g.gauge = Math.min(100, g.gauge + P.gaugeApple);
       g.events.push({ type: 'apple', i });
     }
   }
@@ -106,23 +108,23 @@ export function step(g, input, c, dt) {
   while (g.oi < c.obstacles.length && g.done[g.oi]) g.oi++;
   for (let i = g.oi; i < c.obstacles.length; i++) {
     const o = c.obstacles[i]; if (g.done[i]) continue;
-    if (o.s - o.w / 2 - T.bodyHalf > g.s) break;
+    if (o.s - o.w / 2 - P.bodyHalf > g.s) break;
     const oh = c.base(g.s), dx = Math.abs(o.s - g.s);
-    if (dx < o.w / 2 + T.bodyHalf && g.y < oh + o.y1 && top > oh + o.y0) {
+    if (dx < o.w / 2 + P.bodyHalf && g.y < oh + o.y1 && top > oh + o.y0) {
       if (o.soft) { g.done[i] = 1; g.v *= 0.8; g.events.push({ type: 'splash', i }); }
       else if (g.boost > 0) { g.done[i] = 1; g.smashes++; g.events.push({ type: 'smash', i }); }
-      else if (g.inv <= 0) { g.done[i] = 1; g.v = Math.max(T.minSpeed, g.v * T.hitSpeed); hurt(g, 'hit', { i }); if (g.status !== 'run') return g; }
-    } else if (g.s > o.s + o.w / 2 + T.bodyHalf) {
+      else if (g.inv <= 0) { g.done[i] = 1; g.v = Math.max(P.minSpeed, g.v * P.hitSpeed); hurt(g, 'hit', { i }); if (g.status !== 'run') return g; }
+    } else if (g.s > o.s + o.w / 2 + P.bodyHalf) {
       g.done[i] = 2;
       const clear = o.y0 > 0 ? oh + o.y0 - top : g.y - (oh + o.y1);
-      if (!o.soft && g.inv <= 0 && clear >= 0 && clear < 0.45) { g.near++; g.gauge = Math.min(100, g.gauge + T.gaugeNear); g.events.push({ type: 'near', i }); }
+      if (!o.soft && g.inv <= 0 && clear >= 0 && clear < 0.45) { g.near++; g.gauge = Math.min(100, g.gauge + P.gaugeNear); g.events.push({ type: 'near', i }); }
     }
   }
   // 강아지 추격
   const D = c.def.dog;
   if (!g.dogDone && !g.dog && g.s >= D.s) { g.dog = { s: g.s - D.lead }; g.events.push({ type: 'dogStart' }); }
   if (g.dog) {
-    g.dog.s += T.dogBase * dt;
+    g.dog.s += P.dogBase * dt;
     if (g.s > D.end) { g.dog = null; g.dogDone = true; g.gauge = Math.min(100, g.gauge + 30); g.events.push({ type: 'dogEscape' }); }
     else if (g.dog.s > g.s - 1.2) { g.dog.s = g.s - D.lead; if (g.boost <= 0 && g.inv <= 0) { hurt(g, 'dogBite'); if (g.status !== 'run') return g; } }
   }
@@ -136,10 +138,11 @@ export function step(g, input, c, dt) {
 }
 
 function fall(g, c) {
+  const P = g.T;
   const gap = c.def.gaps.find((q) => g.s > q[0] - 1 && g.s < q[1] + 4);
   hurt(g, 'fall');
   if (g.status !== 'run') return g;
-  g.s = (gap ? gap[1] : g.s) + 2; g.y = c.height(g.s) + 2.5; g.vy = 0; g.v = T.baseSpeed * 0.7;
+  g.s = (gap ? gap[1] : g.s) + 2; g.y = c.height(g.s) + 2.5; g.vy = 0; g.v = P.baseSpeed * 0.7;
   g.grounded = false; g.jumps = 0; g.air = 0; g.flip = 0;
   if (g.dog) g.dog.s = g.s - c.def.dog.lead;
   g.events.push({ type: 'respawn' });

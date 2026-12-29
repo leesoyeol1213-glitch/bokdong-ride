@@ -11,6 +11,7 @@ import { createUI } from './ui.js';
 import { createAudio } from './audio.js';
 import { createPortraits } from './portraits.js';
 import { save } from './save.js';
+import { tune, reward } from './garage.js';
 import { setupMobile } from './mobile.js';
 
 const canvas = document.getElementById('cv');
@@ -24,7 +25,7 @@ const ui = createUI(document.getElementById('ui')), audio = createAudio(), portr
 const mobile = setupMobile({ ui, canvas, touch: low }), VERSION = document.title.split(' v')[1];
 let stage = -1, course, world, g;
 let mode = 'title', acc = 0, last = 0, time = 0, freeze = 0, prevS = 0, prevY = 0, overAt = 0, replay = null, manual = false;
-let cine = null, cineSeen = false, lineNo = 0, afterStory = null;
+let cine = null, cineSeen = false, lineNo = 0, afterStory = null, paid = 0; // paid: 이번 판에서 이미 지갑에 넣은 사과
 const NONE = { jump: false, crouch: false, boost: false }, vis = {}; // vis: 물리 스텝 사이를 보간한 화면용 상태
 
 let ratio = Math.min(devicePixelRatio || 1, low ? 1.5 : 2);
@@ -55,7 +56,8 @@ function warm() {
   dog.group.visible = show; undo?.(); undoRider?.(); vis.cine = undefined; rider.update({ ...g, cine: undefined }, 0, 0); view.cut();
 }
 function reset(from, keep = null) {
-  g = createState(course, from);
+  const { bike, parts } = save.garage; rider.setBike(bike);
+  g = createState(course, from, tune(bike, parts)); if (!keep) paid = 0;
   if (keep) { g.got.set(keep.got); for (const f of ['apples', 't', 'hits', 'perfects', 'bestCombo', 'smashes', 'near', 'topSpeed']) g[f] = keep[f]; }
   prevS = g.s; prevY = g.y; acc = freeze = overAt = 0; cine = null; dog.group.visible = false; world.reset(g); view.cut();
 }
@@ -69,7 +71,7 @@ const unlocked = (k) => k === 0 || !!save.stage(STAGES[k - 1].id);
 function map() {
   const list = STAGES.map((def, k) => ({ def, unlocked: unlocked(k), best: 0, rank: null, stars: 0, ...save.stage(def.id) }));
   const open = list.findIndex((q) => q.unlocked && !q.rank);
-  audio.setScene('map'); setMode('map', { chapter: CHAPTER, stages: list, next: open < 0 ? stage : open });
+  audio.setScene('map'); setMode('map', { purse: save.garage.apples, chapter: CHAPTER, stages: list, next: open < 0 ? stage : open });
 }
 function play(from = 0, keep = null) { reset(from, keep); audio.setScene(STAGES[stage].id); setMode('play'); }
 function enter(k) {
@@ -79,8 +81,9 @@ function enter(k) {
 }
 function finished() {
   const def = STAGES[stage], r = grade(g, course), rec = save.record(def.id, r);
+  const pay = reward({ apples: g.apples, first: rec.first, newStars: rec.newStars }) - paid, purse = save.earn(pay);
   const end = def.id + '-end', seenEnd = () => save.mark(end); // 끝 대화를 다 봤을 때만 표시한다. 중간에 닫으면 다음 완주 때 다시 나온다
-  const result = () => { audio.setScene(def.id); setMode('finish', { ...r, time: g.t, best: rec.best, isBest: rec.isBest, missionText: def.mission.text, hasNext: stage < STAGES.length - 1 }); };
+  const result = () => { audio.setScene(def.id); setMode('finish', { ...r, time: g.t, best: rec.best, isBest: rec.isBest, pay, purse, bonus: (rec.first ? 100 : 0) + rec.newStars * 50, missionText: def.mission.text, hasNext: stage < STAGES.length - 1 }); };
   overAt = 0; mode = 'coast'; coast = 1.6; coastThen = () => {
     if (save.seen(end)) return result();
     talk(STORY.stages[def.id].outro, () => stage === STAGES.length - 1 ? talk(STORY.epilogue, () => { seenEnd(); result(); }) : (seenEnd(), result()));
@@ -92,6 +95,12 @@ tap('start', () => { mobile.fullscreen(); if (save.seen('prologue')) map(); else
 tap('stage', enter); tap('map', () => { reset(0); map(); });
 tap('restart', () => { cineSeen = false; play(); }); tap('retry', () => play(g.cp, g));
 tap('next', () => enter(stage + 1));
+// 자전거 가게: 뒤에 서 있는 복동이가 고른 자전거를 바로 타 본다
+const shop = (d) => ui.setGarage({ ...save.garage, ...d });
+tap('garage', () => { reset(0); audio.setScene('map'); setMode('garage'); shop(); });
+tap('tryBike', (id) => rider.setBike(id));
+for (const [name, fn] of [['equip', 'equip'], ['buyBike', 'buyBike'], ['buyPart', 'buyPart']]) tap(name, (id) => { if (save[fn](id)) audio.onEvent({ type: name === 'equip' ? 'equip' : 'buy' }, g); rider.setBike(name === 'buyPart' ? ui.trying || save.garage.bike : save.garage.bike); shop(); });
+ui.on('backup', (d) => d(save.code())); ui.on('restore', (d) => { const ok = save.restore(d.code); d.done(ok); if (ok) { reset(0); map(); } });
 tap('storyDone', () => { const f = afterStory; afterStory = null; f?.(); });
 ui.on('skip', () => { if (cine && cine.t > 0.15) cine.t = cine.dur; });
 ui.on('sound', (e) => audio.onEvent(e, g));
@@ -130,7 +139,7 @@ function simulate(dt) {
 }
 function frame(dt, draw = true) {
   time += dt;
-  if (mode === 'play') { if (g.status === 'run') simulate(dt); else if (overAt && time > overAt) { overAt = 0; setMode('over'); } }
+  if (mode === 'play') { if (g.status === 'run') simulate(dt); else if (overAt && time > overAt) { overAt = 0; const half = Math.max(0, Math.floor(g.apples / 2) - paid); paid += half; setMode('over', { pay: half, purse: save.earn(half) }); } }
   if (g.status === 'finish') { // 결승선을 지나 천천히 멈춘다
     g.v = Math.max(0, g.v - 7 * dt); g.s = Math.min(course.finish + 60, g.s + g.v * dt); g.boost = 0;
     const h = course.height(g.s); g.y = g.y > h + 0.05 ? Math.max(h, g.y - 9 * dt) : h; g.grounded = g.y <= h; prevS = g.s; prevY = g.y;
@@ -146,6 +155,7 @@ function frame(dt, draw = true) {
   dog.group.visible = !!g.dog;
   if (g.dog) { const d = course.pose(g.dog.s, 0.5); dog.group.position.set(d.x, course.height(g.dog.s), d.z); dog.group.rotation.set(0, -d.ang, 0); dog.update(cine ? 0 : vdt); }
   view.update(vis, vdt, running ? 'play' : g.status === 'finish' ? 'finish' : g.status === 'over' || mode === 'pause' ? 'play' : 'title', time, calm, slope);
+  view.shift(mode === 'garage' ? 1 : 0);
   view.tick(running ? vis : NONE, cine ? 0 : vdt);
   world.update(vis, vdt, time, view.camera);
   ui.update(vis, dt); audio.update(vis, mode === 'pause' ? 0 : dt);

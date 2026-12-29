@@ -8,6 +8,12 @@ export function createView(THREE, scene) {
   const look = new THREE.Vector3();
   let camS = 0, camY = 0, chase = 0, front = 1, shake = 0, kick = 0, hunt = 0, snap = true;
 
+  // 가게에서는 카드에 가리지 않게 장면을 옆이나 위로 민다
+  let shifted = 0, W = 1, H = 1;
+  function shift(on) {
+    if (shifted === on) return; shifted = on;
+    if (!on) camera.clearViewOffset(); else if (W < H) camera.setViewOffset(W, H, 0, H * 0.27, W, H); else camera.setViewOffset(W, H, W * (W < 720 ? 0.32 : H < 480 ? 0.24 : 0.17), 0, W, H);
+  }
   function update(g, dt, mode, time, still, slope) {
     if (g.cine !== undefined) return cinema(g, slope);
     const portrait = camera.aspect < 1;
@@ -100,5 +106,5 @@ export function createView(THREE, scene) {
     if (g.boost > 0) burst(here(g.s - 0.9, g.y + 0.5), 3, { colors: ['#ff7a2f', '#ffd84d', '#ff4d3a'], spread: 1, up: 1, size: 0.17, life: 0.45, g: -1 });
     else if (g.grounded && g.v > 19) burst(here(g.s - 0.8, g.y + 0.05), 1, { colors: DUST, spread: 0.8, up: 1.4, size: 0.13, life: 0.5, fwd: 3 });
   }
-  return { camera, update, setCourse(c) { course = c; snap = true; }, onEvent, tick(g, dt) { trailUpdate(g, dt); particles(dt); }, cut() { snap = true; }, resize(w, h) { camera.aspect = w / h; camera.updateProjectionMatrix(); snap = true; } };
+  return { camera, update, setCourse(c) { course = c; snap = true; }, onEvent, tick(g, dt) { trailUpdate(g, dt); particles(dt); }, cut() { snap = true; }, shift, resize(w, h) { W = w; H = h; shifted = -1; camera.clearViewOffset(); camera.aspect = w / h; camera.updateProjectionMatrix(); snap = true; } };
 }
