@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#8fd0ee">
-<title>복동 라이드 v0.8</title>
+<title>복동 라이드 v0.8.1</title>
 <meta name="description" content="사과 한 입 물고 탄금대까지! 임복동의 3D 자전거 여행">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -20,11 +20,27 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="src/style.css">
-<style>html,body{margin:0;height:100%;overflow:hidden;background:#8fd0ee}#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}#ui{position:fixed;inset:0}</style>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#8fd0ee}#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}#ui{position:fixed;inset:0}#boot{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;background:#8fd0ee;color:#3a2417;font:700 17px/1.55 system-ui,sans-serif;word-break:keep-all}#boot b{font-size:30px}#boot p{margin:0;max-width:22em}#boot button{font:inherit;color:inherit;min-height:52px;padding:0 26px;border:3px solid #3a2417;border-radius:26px;background:#fff6e0}#boot button[hidden]{display:none}</style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
 </head>
 <body>
+<div id="boot" role="status"><b>복동 라이드</b><p id="bootp">자전거 꺼내는 중…</p><button id="bootr" type="button" hidden>다시 불러오기</button><button id="booto" type="button" hidden>다른 브라우저로 열기</button></div>
+<script>
+// 게임이 못 켜지면 빈 화면 대신 이유를 알려 준다. 아주 오래된 휴대폰에서도 돌도록 옛 문법만 쓴다
+(function () {
+  var box = document.getElementById('boot'), p = document.getElementById('bootp'), re = document.getElementById('bootr'), out = document.getElementById('booto'), kakao = /KAKAOTALK/i.test(navigator.userAgent), over = false, soft;
+  function say(m, final) { if (window.__booted || over) return; over = !!final; p.textContent = m; re.hidden = false; out.hidden = !kakao; }
+  re.onclick = function () { location.reload(); }; out.onclick = function () { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href); };
+  window.__boot = function () { window.__booted = true; clearTimeout(soft); box.parentNode.removeChild(box); };
+  var gl = null; try { gl = document.createElement('canvas').getContext('webgl2'); } catch (e) { /* 아래에서 안내 */ }
+  if (!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'))) say('이 브라우저는 오래돼서 게임을 켤 수 없어요. 아이폰은 iOS 16.4 이상, 안드로이드는 최신 크롬이 필요해요', true);
+  else if (!gl) say('이 브라우저에서는 3D 화면을 켤 수 없어요. 크롬이나 사파리로 열어 주세요', true);
+  else { var x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }
+  window.addEventListener('error', function (e) { if ((e.target && e.target.id === 'game') || /\/(src|vendor)\//.test(e.filename || '')) say('게임을 불러오지 못했어요. 인터넷을 확인하고 다시 해 주세요', false); }, true);
+  soft = setTimeout(function () { say('불러오는 데 오래 걸리고 있어요. 조금 더 기다리거나 다시 불러와 주세요', false); }, 15000);
+})();
+</script>
 <canvas id="cv"></canvas><div id="ui"></div>
-<script type="module" src="src/main.js"></script>
+<script id="game" type="module" src="src/main.js"></script>
 </body>
 </html>

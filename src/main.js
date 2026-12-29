@@ -212,7 +212,7 @@ function loop(now) {
 }
 load(0); resize(); setMode('title');
 const invited = new URLSearchParams(location.search).get('room'); if (online && CODE.test(invited || '')) openBattle(invited); // 카톡으로 받은 초대 링크
- requestAnimationFrame((t) => { last = t; loop(t); });
+ requestAnimationFrame((t) => { last = t; loop(t); window.__boot?.(); });
 
 // 자동 검사용 (tools/shot.mjs)
 window.__ride = {

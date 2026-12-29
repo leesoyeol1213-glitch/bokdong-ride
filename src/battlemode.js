@@ -14,6 +14,7 @@ import { openLink, makeRoom } from './link.js';
 import { createNetRace } from './netrace.js';
 import { cleanName } from './ghost.js';
 import { CODE } from './net.js';
+import { KAKAO, openOutside, copyText } from './inapp.js';
 import { base } from './online.js';
 
 const KEY = 'bokdong-ride-battle', mix = (a, b, t) => a + (b - a) * t, ease = (r, dt) => 1 - Math.exp(-r * dt);
@@ -29,7 +30,7 @@ export function createBattleMode({ THREE, scene, view, audio, portraits, save, l
   const queue = { move: [], jump: 0, item: 0 }, look = new THREE.Vector3(), cam = view.camera, idle = { v: 0, boost: 0, grounded: true };
   const ui = createBattleUI(host, {
     input(k, v) { audio.unlock(); if (phase !== 'race' || menu) return; if (net) { if (net.started && w.t > 0) net.input({ [k]: v }); return; } if (k === 'move') { if (queue.move.length < 2) queue.move.push(v); } else queue[k] = 1; },
-    start(d) { audio.unlock(); Object.assign(pick, d); keep(); begin(); }, again() { begin(); }, choose() { choose(); }, friends() { friends(); }, make: enterNew, enter: enterRoom, lobby() { lobby(); }, who(id) { pick.who = id; keep(); link?.say({ t: 'who', who: id }); }, level(v) { link?.say({ t: 'level', level: v }); }, go() { link?.say({ t: 'go' }); }, share, leaveRoom() { hangUp(); choose(); }, exit() { close(); }, secret, tap() { audio.onEvent({ type: 'tap' }, idle); },
+    start(d) { audio.unlock(); Object.assign(pick, d); keep(); begin(); }, again() { begin(); }, choose() { choose(); }, friends() { friends(); }, make: enterNew, enter: enterRoom, lobby() { lobby(); }, who(id) { pick.who = id; keep(); link?.say({ t: 'who', who: id }); }, level(v) { link?.say({ t: 'level', level: v }); }, go() { link?.say({ t: 'go' }); }, share, leaveRoom() { hangUp(); choose(); }, exit() { close(); }, secret, outside: openOutside, reload() { location.reload(); }, tap() { audio.onEvent({ type: 'tap' }, idle); },
     pause(why) { if (net) { if (phase === 'race' && why !== 'blur') { menu = true; ui.pause(true, true); } return; } if (phase === 'race') { phase = 'pause'; audio.music(false); ui.pause(true); } }, resume() { if (net) { menu = false; if (phase === 'race') ui.pause(false); return; } if (phase === 'pause') { phase = 'race'; audio.music(true); ui.pause(false); } },
   });
 
@@ -44,11 +45,11 @@ export function createBattleMode({ THREE, scene, view, audio, portraits, save, l
 
   // ── 친구와 함께: 방 만들기, 들어가기, 대기실 ──
   const address = (code) => { const u = new URL(location.href); if (code) u.searchParams.set('room', code); else u.searchParams.delete('room'); return u.href; }, mark = (code) => { try { history.replaceState(null, '', address(code)); } catch { /* 주소를 못 바꾸는 앱 */ } };
-  function friends(error = '') { phase = 'friends'; lobbyOK = false; ui.friends({ name: nick || save.me?.name || '', code: asked || '', invited: !!asked, error }); }
+  function friends(error = '') { phase = 'friends'; lobbyOK = false; ui.friends({ name: nick || save.me?.name || '', code: asked || '', invited: !!asked, error, old: error === WHY.old, kakao: KAKAO }); }
   async function enterNew(name) { audio.unlock(); if (!named(name)) return; ui.busy(true); const code = await makeRoom(); if (!on || phase !== 'friends') return; if (!code) return friends('방을 만들지 못했어요. 인터넷을 확인해 주세요'); connect(code); }
   function enterRoom(name, code) { audio.unlock(); if (!named(name)) return; if (!CODE.test(code)) return ui.oops('방 번호는 숫자 다섯 자리예요'); ui.busy(true); connect(code); }
   function named(name) { const n = cleanName(name); if (!n) { ui.oops('별명은 한글, 영어, 숫자로 8자까지예요'); return false; } nick = n; keep(); return true; }
-  function connect(code) { hangUp(); phase = 'enter'; asked = code; link = openLink(code, { name: nick, who: pick.who }, { msg: heard, state: (v) => { if (v === 'moved') { hangUp(); friends('다른 창에서 이 방에 들어와 있어요'); } else if (v === 'off') { hangUp(); friends('연결이 끊겼어요. 다시 들어와 주세요'); } else ui.link(v === 'on'); } }); }
+  function connect(code) { hangUp(); phase = 'enter'; asked = code; link = openLink(code, { name: nick, who: pick.who }, { msg: heard, state: (v) => { if (v === 'moved') { hangUp(); friends('다른 창에서 이 방에 들어와 있어요'); } else if (v === 'off') { const was = !!room; hangUp(); friends(was ? '연결이 끊겼어요. 다시 들어와 주세요' : '방에 연결하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요'); } else ui.link(v === 'on'); } }); }
   function hangUp() { link?.close(); link = room = net = null; names = []; menu = false; }
   const WHY = { gone: '없는 방이에요. 번호를 확인하거나 새로 만들어 주세요', full: '방이 꽉 찼어요 (8명)', old: '새 버전이 나왔어요. 화면을 새로고침해 주세요', name: '쓸 수 없는 별명이에요', bad: '들어가지 못했어요. 다시 해 주세요' };
   function heard(d) {
@@ -60,7 +61,7 @@ export function createBattleMode({ THREE, scene, view, audio, portraits, save, l
   }
   const clockNow = () => performance.now() / 1000;
   function lobby() { if (!room) return friends('방에서 나왔어요. 다시 들어와 주세요'); if (phase !== 'lobby') { phase = 'lobby'; menu = false; net = null; drop(); audio.setScene('map'); } ui.lobby({ list: portrait(), room, levels: LEVELS.map((q) => q[0]), track: TRACKS[0].name }); }
-  async function share() { const url = address(room.code), text = `복동 라이드 아이템 배틀! 방 번호 ${room.code}`; if (low && navigator.share) try { await navigator.share({ title: '복동 라이드', text, url }); return; } catch (e) { if (e?.name === 'AbortError') return; } try { await navigator.clipboard.writeText(`${text}\n${url}`); ui.shared('링크를 복사했어요. 카톡에 붙여 넣으세요'); } catch { ui.shared(`방 번호 ${room.code}를 알려 주세요`); } }
+  async function share() { const url = address(room.code), text = `복동 라이드 아이템 배틀! 방 번호 ${room.code}`; if (low && navigator.share) try { await navigator.share({ title: '복동 라이드', text, url }); return; } catch (e) { if (e?.name === 'AbortError') return; } if (await copyText(`${text}\n${url}`)) ui.shared('링크를 복사했어요. 카톡에 붙여 넣으세요'); else ui.shared(`방 번호 ${room.code}를 알려 주세요`); }
   document.addEventListener('visibilitychange', () => { link?.say({ t: 'away', v: +document.hidden }); });
 
   function choose(then) { hangUp(); phase = 'pick'; audio.setScene('map'); ui.loading(true); later(() => { drop(); portrait(); ui.loading(false); if (then) return then(); asked = null; mark(null); menuPick(); }); }

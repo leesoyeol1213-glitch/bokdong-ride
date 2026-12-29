@@ -597,3 +597,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #bfe3ee; ove
 .btl .bface .long { font-size: .84em; letter-spacing: -.06em; }
 /* 아주 낮은 세로 화면: 1위 기록 줄이 생겨도 지도 이름표가 겹치지 않게 카드를 줄인다 */
 @media (orientation: portrait) and (max-height: 640px) { .bui .stagecard .cardhead > :first-child { display: none; } .bui .stagecard { gap: .5em .7em; padding-top: .8em; padding-bottom: 1em; } .bui .champ { margin-top: .25em; } .bui .stagecard .rec { top: .8em; } }
+.bui button.inapp { background: var(--paper); box-shadow: 0 0 0 2px var(--ink); min-height: 44px; color: inherit; }
+/* 출발 전후 몇 초 동안 단추 이름을 보여 준다 */
+.btl .bkeys { position: absolute; left: 50%; bottom: calc(var(--b) + .4em); transform: translateX(-50%); padding: .3em 1em .4em; border-radius: 1.2em; background: var(--paper); box-shadow: 0 0 0 3px var(--ink); font-weight: 700; white-space: nowrap; } .btl:not(.learn) .bkeys, .btl.touch .bkeys, .btl.fin .bkeys { display: none; }
+.btl.learn .bpad::after { content: attr(data-t); position: absolute; left: 50%; bottom: -.35em; transform: translateX(-50%); padding: 0 .55em .1em; border-radius: .8em; background: var(--paper); box-shadow: 0 0 0 2px var(--ink); font-size: max(13px, .9em); font-weight: 700; color: var(--ink); white-space: nowrap; } .btl .pi { position: relative; }
+.btl .itip small { display: block; font-size: max(12px, .78em); font-weight: 700; }
+.bui.touch .titlebox.two > .controls { bottom: calc(var(--b) + 48px + 1em); }

@@ -1,4 +1,5 @@
 // 화면 표시, 메뉴, 입력. 게임 상태 g는 읽기만 한다.
+import { KAKAO, openOutside, copyText } from './inapp.js';
 import { T } from './config.js';
 import { clock2, cleanName } from './ghost.js';
 import { BIKES, PARTS, COST, BARS, bikeOf } from './garage.js';
@@ -298,7 +299,7 @@ export function createUI(root) {
     h('span', 'forkey', key('Space'), '점프', key('↓'), '웅크리기', key('D'), '부스터'),
     h('span', 'fortouch', icon('tapL'), '왼쪽 웅크리기', icon('tapR'), '오른쪽 점프', icon('bolt'), '부스터'));
   // 카카오톡 안에서 열면 소리와 전체 화면에 제약이 있다
-  const inapp = /KAKAOTALK/i.test(navigator.userAgent) ? h('p', 'inapp', '다른 브라우저로 열면 더 잘 돼요 (소리, 전체 화면)') : null;
+  const inapp = KAKAO ? button('크롬·사파리로 열면 더 잘 돼요', 'sub inapp', openOutside) : null;
   const overLeft = h('p', 'note'), retryFrom = h('small', '');
   const stat = (label, v) => h('div', 'stat', h('span', '', label), v);
   const retryBtn = button('이어하기', 'main', () => emit('retry')); retryBtn.append(retryFrom);
@@ -442,12 +443,7 @@ export function createUI(root) {
     else where = def ? stage(def.name, `${Math.floor(Math.min(1, (last?.s || 0) / END) * 100)}% 지점${screen === 'over' ? '에서 넘어짐' : ''}, 시간 ${clock(last?.t || 0)}`) : [];
     paintTalk(); openModal(talkBox); talkBox.querySelector('.mbody').scrollTop = 0;
   }
-  async function copy(t, box = talkBox) {
-    try { await navigator.clipboard.writeText(t); return true; } catch { /* 옛 방식으로 */ }
-    const e = h('textarea', 'ghost'); e.value = t; e.readOnly = true; box.append(e); e.select(); e.setSelectionRange(0, t.length);
-    let ok = false; try { ok = document.execCommand('copy'); } catch { /* 막힌 브라우저 */ }
-    e.remove(); return ok;
-  }
+  const copy = (t, box = talkBox) => copyText(t, box);
   async function sendTalk() {
     if (busy) return; busy = true; const t = letterText();
     try {
