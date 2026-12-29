@@ -366,7 +366,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #bfe3ee; ove
   .bui.touch .dogwarn { top: calc(var(--t) + var(--tap) + 8.4em); }
   .bui .zin { top: 62%; }
 }
-@media (orientation: portrait) and (max-height: 720px) { /* 작은 휴대폰: 지도가 카드에 가리지 않게 카드를 줄인다 */
+@media (orientation: portrait) and (min-aspect-ratio: 19/40) { /* 주소창이나 카톡 막대 때문에 낮아진 화면. 글씨가 폭에 맞춰 커지므로 높이가 아니라 비율로 가른다 */
   .bui .maparea { margin-top: calc(var(--t) + 4.4em); }
   .bui .stagecard { gap: .6em; padding: .8em 1.2em 1.1em; }
   .bui .stagecard .rec { position: absolute; right: 1.4em; top: .7em; }
@@ -437,7 +437,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #bfe3ee; ove
 @media (orientation: portrait) {
   .bui .gcard { left: calc(var(--l) + 2px); right: calc(var(--r) + 2px); width: auto; top: auto; bottom: calc(var(--b) + .6em); transform: none; }
 }
-@media (orientation: portrait) and (max-height: 720px) { .bui .gcard { gap: .6em; padding: .8em 1em 1.1em; } .bui .stats { gap: .55em; padding: .8em 1.2em 1.2em; } .bui .stampside { padding-block: .5em; } }
+@media (orientation: portrait) and (min-aspect-ratio: 19/40) { .bui .gcard { gap: .6em; padding: .8em 1em 1.1em; } .bui .stats { gap: .55em; padding: .8em 1.2em 1.2em; } .bui .stampside { padding-block: .5em; } }
 @media (orientation: landscape) and (max-height: 480px) {
   .bui .gcard { gap: .5em; padding: .7em 1.1em 1em; right: calc(var(--r) + var(--tap) + .8em); }
   .bui .gpane { gap: .5em; }
@@ -549,3 +549,38 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #bfe3ee; ove
 @media (orientation: portrait) { .btl .lobby .invite { flex: 1; } .btl .lobby .go, .btl .pick .bfoot > .main { flex: 1 0 100%; } .btl .pick .bfoot > .sub { flex: 1; } }
 .btl .bsheet.sky { background: radial-gradient(42em 16em at 12% 104%, #7cc05e 98%, transparent), radial-gradient(52em 18em at 88% 108%, #5fae55 98%, transparent), linear-gradient(#7cc8f0, #d8f1fb 78%); }
 @media (orientation: portrait) { .btl .lobby .bsegs { order: -1; } }
+
+/* ---------- 휴대폰 세로 화면 다듬기 ---------- */
+.bui .modes { display: flex; flex-direction: column; align-items: inherit; gap: 1em; }
+.bui .pgo { white-space: pre; }
+.bui button.node { font-size: clamp(11px, min(100cqw, 114.28cqh) / 25, 1em); } /* 지도가 작아지면 단추도 함께 작아진다 */
+@media (orientation: portrait) {
+  .bui .title { place-items: stretch center; padding-top: calc(var(--t) + 8vh); }
+  .bui .titlebox { padding-bottom: 4.4em; } .bui .titlebox.two { padding-bottom: 7.4em; }
+  .bui .modes { margin-top: auto; flex-direction: row; gap: .9em; align-items: stretch; } .bui .modes .btn { font-size: 1.35em; padding-inline: 1.15em; white-space: nowrap; margin: 0; }
+  .bui .here { bottom: calc(100% - 1em); right: calc(50% + .6em); padding-inline: .6em; } .bui .here::before { display: none; }
+  .btl .pick .bfoot { row-gap: .95em; }
+}
+@media (orientation: portrait) and (min-aspect-ratio: 19/40) {
+  .bui .maparea { margin: calc(var(--t) + 3.7em) var(--r) 1.9em var(--l); }
+  .bui .stagecard { display: grid; grid-template-columns: 1fr 1.2fr; gap: .7em .8em; } .bui .stagecard > :is(.cardhead, .todo, .pair) { grid-column: 1 / -1; } .bui .stagecard .btn { min-width: 0; margin: 0; width: 100%; }
+  .bui .stagecard .pbike { display: none; } .bui .stagecard .pair .btn { padding-inline: .4em; }
+  .bui .finish .stamp { width: 6.6em; height: 6.6em; } .bui .finish .rank { font-size: 3em; } .bui .finish .stamp span { font-size: 11px; } .bui .screen.finish { padding-top: calc(var(--t) + var(--tap) + .3em); }
+  .bui .stagecard .purse, .bui .stats .purse { gap: .35em; padding-inline: .7em; } .bui .stagecard .pt b { font-size: 1.1em; }
+  .bui .stats { display: grid; grid-template-columns: 1fr 1.1fr; align-content: start; } .bui .stats > * { grid-column: 1 / -1; } .bui .stats > .btn { grid-column: auto; min-width: 0; width: 100%; margin: 0; padding-inline: .5em; font-size: 1.05em; } .bui .stats > .btn.purse:has(+ [hidden]) { grid-column: 1 / -1; }
+  .bui .stats :is(.fline, .pt span, .pbike) { display: none; }
+}
+@media (orientation: portrait) and (max-width: 400px) { .bui .title { padding-top: calc(var(--t) + var(--tap) + .3em); } }
+/* 가로로 들었을 때. 주소창이 있으면 높이가 310~340밖에 안 된다 */
+@media (orientation: landscape) and (max-height: 480px) {
+  .bui .modes { flex-direction: row; align-items: stretch; } .bui .titlebox { gap: .8em; } .bui h1 { font-size: 4.4em; }
+  .bui .maparea { margin-bottom: calc(var(--b) + 1.3em); margin-top: calc(var(--t) + 1.8em); }
+  .bui .stagecard { width: 18.5em; margin: var(--t) calc(var(--r) + var(--tap) + .6em) var(--b) .4em; padding: .9em 1.1em 1.2em; display: grid; grid-template-columns: 1fr 1.2fr; gap: .7em .6em; } .bui .stagecard > :is(.cardhead, .todo, .pair) { grid-column: 1 / -1; } .bui .stagecard .btn { min-width: 0; width: 100%; margin: 0; padding-inline: .4em; font-size: 1em; } .bui .stagecard .btn.go { font-size: 1.2em; }
+  .bui .stagecard .pbike { display: none; } .bui .stagecard .pt b { font-size: 1.1em; } .bui .stagecard .purse { gap: .35em; padding-inline: .7em; } .bui .stagecard .rec { white-space: nowrap; }
+  .bui .screen.garage .maphead h2 { display: none; } .bui .gcard:has(.parts:not([hidden])) { width: min(31em, 68vw); } .bui .parts:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; gap: .4em 1em; } .bui .parts .pinfo { grid-template-columns: 1fr; } .bui .parts .btn.up { min-width: 4.8em; }
+  .bui .screen.finish { padding-right: calc(var(--r) + var(--tap) + .6em); } .bui .finish .stamp { width: 8em; height: 8em; } .bui .finish .rank { font-size: 4em; }
+  .bui .stats { display: grid; grid-template-columns: 1fr 1.2fr; gap: .55em .6em; align-content: center; } .bui .stats > * { grid-column: 1 / -1; } .bui .stats > .btn { grid-column: auto; min-width: 0; width: 100%; margin: 0; font-size: 1.05em; padding-inline: .5em; } .bui .stats > .btn.purse:has(+ [hidden]) { grid-column: 1 / -1; } .bui .stats :is(.fline, .pt span, .pbike) { display: none; }
+  .btl .bcard.friends { gap: .5em; } .btl .friends .btip { min-height: 0; } .btl .friends .btip:empty { display: none; }
+  .bui .stagecard { grid-template-columns: 1fr 1.6fr; } .bui .stagecard .btn.purse { gap: .3em; padding-inline: .55em; } .bui .stagecard .pt b { font-size: 1em; } .bui .stagecard .pgo .ic { display: none; }
+  .bui .here { bottom: calc(100% - 1em); right: calc(50% + .6em); padding-inline: .6em; } .bui .here::before { display: none; }
+}

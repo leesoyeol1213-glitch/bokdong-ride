@@ -311,7 +311,7 @@ export function createUI(root) {
   const goals = [0, 1, 2].map(() => { const t = h('span'), y = icon('check', 'yes'), n = icon('cross', 'no'); return { t, el: h('li', '', y, n, t) }; });
   // 사과 지갑: 이번에 번 것을 보여 주고, 누르면 가게로 간다
   const won = (n) => (n || 0).toLocaleString('ko-KR');
-  const purseBtn = () => { const n = h('b'), sub = h('span'), b = button(icon('apple'), 'purse', () => emit('garage')); b.append(h('span', 'pt', n, sub), h('span', 'pgo', '자전거 가게', icon('chev'))); return { el: b, set(a, t) { text(n, a); text(sub, t); } }; };
+  const purseBtn = () => { const n = h('b'), sub = h('span'), b = button(icon('apple'), 'purse', () => emit('garage')); b.append(h('span', 'pt', n, sub), h('span', 'pgo', h('span', 'pbike', '자전거 '), '가게', icon('chev'))); return { el: b, set(a, t) { text(n, a); text(sub, t); } }; };
   const finRank = h('span', 'best'), finDuel = h('span', 'best'); finRank.hidden = finDuel.hidden = true;
   const setRank = (r) => { finRank.hidden = !r; if (r) { text(finRank, `랭킹 ${r.rank}위`); cls(finRank, 'new', true); } };
   const finPurse = purseBtn(), overPurse = purseBtn(), mapPurse = purseBtn();
@@ -554,20 +554,20 @@ export function createUI(root) {
   const screens = {
     title: panel('title', '복동 라이드',
       h('div', 'titlebox' + (inapp ? ' two' : ''), h('h1', 'ol', '복동 ', h('span', '', '라이드')), h('p', 'sub', '충주 — 탄금대 가는 길'),
-        button('스토리 모드', 'main big', () => emit('start')), button('아이템 배틀', 'sub big2', () => emit('battle')), installBtn, controls, inapp)),
+        h('div', 'modes', button('스토리 모드', 'main big', () => emit('start')), button('아이템 배틀', 'sub big2', () => emit('battle'))), installBtn, controls, inapp)),
     pause: panel('pause', '일시정지', h('div', 'card', h('h2', '', '잠깐 쉬어가기'),
       button('계속 달리기', 'main', resume), h('div', 'pair', restartBtn(), mapBtn(), talkBtn()), h('div', 'pair', soundSet, vibeSet))),
     over: panel('over', '게임 오버', h('div', 'card', h('h2', '', '아이고, 넘어졌다!'), overLeft, overPurse.el,
       retryBtn, h('div', 'pair', restartBtn(), mapBtn(), talkBtn()))),
     finish: panel('finish', '완주', h('div', 'card book',
       h('div', 'stampside', h('div', 'stamp', stampName, rankN, h('span', 'st2', '완주 인증')), h('div', 'bigstars', ...finStars)),
-      h('div', 'stats', finTitle, finLine,
+      h('div', 'stats', finTitle, h('div', 'fline', finLine),
         h('div', 'scorebox', finScore, finBest, stat('시간', finTime), finDuel, finRank),
         h('ul', 'goals', ...goals.map((q) => q.el)), finPurse.el,
         nextBtn, h('div', 'pair', button('다시', 'sub', () => emit('restart')), finMap, rankBtn(), button('의견', 'sub', openTalk))))),
     map: panel('map', '여행 지도', h('div', 'maparea', mapFit),
       h('div', 'maphead', mapTitle, h('span', 'total', icon('star', 'star on'), mapStars)),
-      h('div', 'stagecard', h('div', 'cardhead', cardNo, cardName, cardRec), h('ul', 'todo', ...cardGoals.map((q) => h('li', '', icon('star', 'star on'), q))), goBtn, mapPurse.el, h('div', 'pair', rankBtn(), button('백업', 'sub', openBackup), talkBtn()))),
+      h('div', 'stagecard', h('div', 'cardhead', cardNo, cardName, cardRec), h('ul', 'todo', ...cardGoals.map((q) => h('li', '', icon('star', 'star on'), q))), goBtn, mapPurse.el, h('div', 'pair', rankBtn(), button('백업', 'sub', openBackup), button('의견', 'sub', openTalk)))),
     garage: panel('garage', '자전거 가게', h('div', 'maphead', h('h2', '', '자전거 가게'), h('span', 'total', icon('apple'), gPurse)),
       h('div', 'gcard', h('div', 'tabs', ...tabs.map((t) => t.b)), bikeTab, partTab, h('div', 'gfoot', button('지도로', 'sub', () => emit('map')), gBuy))),
     story: panel('story', '대화', face, sayBox, button('건너뛰기', 'sub skip', () => endStory())),
