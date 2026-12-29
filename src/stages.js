@@ -1,8 +1,9 @@
-// 1장 충주: 스테이지 5개. 결승선은 length - 100. 대사는 story.js에 있다.
+// 1장 충주 다섯, 2장 강릉은 하나씩 만드는 중. 결승선은 length - 100. 대사는 story.js에 있다.
 // theme: orchard | paddy | village | forest | descent | goal,  time: 하늘 시간대 0(아침) ~ 1(노을)
 // dark: 다크가 아주 가끔 서 있는 자리(장애물에서 먼 곳)
 // mission.type: nohit | time | perfects | near | smashes | bestCombo
-export const CHAPTER = { id: 'chungju', name: '1장 충주', goal: '탄금대' };
+export const CHAPTERS = [{ id: 'chungju', name: '1장 충주', from: 0, to: 5 }, { id: 'gangneung', name: '2장 강릉', from: 5, to: 6, soon: ['풍차 능선', '밤 고갯길', '새벽 시장', '정동진'] }]; // soon: 아직 만드는 중인 자리
+export const RANKED = 5; // 앞에서부터 몇 개까지 랭킹과 주간 대결에 쓰는지. 늘리려면 서버도 함께 배포한다
 
 export const STAGES = [
   {
@@ -14,7 +15,7 @@ export const STAGES = [
     ramps: [], gaps: [[590, 596]], checkpoints: [0, 430],
     obstacles: [['rock', 110], ['rock', 165], ['hay', 290], ['rock', 350], ['rock', 425], ['hay', 485], ['puddle', 560], ['rock', 640], ['hay', 672], ['rock', 765]],
     dark: 525, npcs: [{ s: 60, id: 'ky' }, { s: 400, id: 'hm' }, { s: 715, id: 'rk' }],
-    hints: [{ s: 78, id: 'jump' }, { s: 262, id: 'double' }],
+    hints: [{ s: 78, id: 'jump' }, { s: 262, id: 'double' }, { s: 185, id: 'crest' }, { s: 215, id: 'pop' }, { s: 365, id: 'crest' }, { s: 395, id: 'pop' }, { s: 490, id: 'crest' }, { s: 520, id: 'pop' }, { s: 670, id: 'crest' }, { s: 700, id: 'pop' }],
   },
   {
     id: 'c2', name: '황금 논길', length: 1000, par: 58, perfectPar: 4, time: [0.2, 0.4],
@@ -26,7 +27,7 @@ export const STAGES = [
     gaps: [[90, 96], [296, 309], [473, 480], [526, 541], [744, 760]], checkpoints: [0, 455],
     obstacles: [['rock', 130], ['hay', 250], ['tractor', 345], ['puddle', 375], ['rock', 440], ['tractor', 575], ['hay', 610], ['puddle', 700], ['rock', 715], ['tractor', 790], ['hay', 868]],
     dark: 645, npcs: [{ s: 55, id: 'gu' }, { s: 460, id: 'at' }],
-    hints: [{ s: 176, id: 'perfect' }],
+    hints: [{ s: 150, id: 'crest' }, { s: 180, id: 'pop' }, { s: 370, id: 'crest' }, { s: 400, id: 'pop' }, { s: 600, id: 'crest' }, { s: 630, id: 'pop' }],
   },
   {
     id: 'c3', name: '한옥마을 추격전', length: 1050, par: 62, perfectPar: 3, time: [0.4, 0.55],
@@ -61,6 +62,17 @@ export const STAGES = [
     gaps: [[57, 66], [402, 420], [642, 662], [1004, 1028]], checkpoints: [0, 490, 890],
     obstacles: [['rock', 155], ['branch', 200], ['rock', 270], ['hay', 330], ['branch', 460], ['rock', 505], ['rock', 575], ['branch', 700], ['hay', 745], ['rock', 820], ['branch', 868], ['rock', 965], ['rock', 1065], ['hay', 1110], ['jars', 1160], ['banner', 1210], ['tractor', 1265]],
     dark: 930, npcs: [{ s: 30, id: 'monk' }, { s: 1290, id: 'ky' }],
-    hints: [{ s: 85, id: 'dive' }],
+    hints: [{ s: 85, id: 'dive' }, { s: 265, id: 'crest' }, { s: 295, id: 'pop' }, { s: 500, id: 'crest' }, { s: 530, id: 'pop' }],
+  },
+  {
+    id: 'c6', name: '대관령 양떼 목장', length: 1150, par: 66, perfectPar: 4, time: [0.68, 0.95],
+    mission: { type: 'sheep', text: '양과 한 번도 안 부딪히기' },
+    sections: [{ s: 0, id: 'ranch', name: '대관령 양떼 목장' }],
+    knots: [[-80, 40], [0, 40], [130, 40], [190, 45], [255, 39], [340, 39], [400, 45], [465, 38], [560, 38], [620, 44], [690, 37], [770, 37], [830, 43], [900, 36], [970, 38], [1060, 38], [1270, 38]],
+    bends: [[0, 0], [160, 0.0035], [380, -0.004], [600, 0.0035], [820, -0.0035], [980, 0], [1270, 0]],
+    ramps: [{ s: 296, len: 9, h: 2 }, { s: 738, len: 9, h: 2.2 }], gaps: [[306, 318], [512, 519], [748, 763]], checkpoints: [0, 350, 700],
+    obstacles: [['sheep', 100], ['rock', 150], ['sheep', 232], ['hay', 278], ['leap', 362], ['sheep', 425], ['leap', 455], ['flock', 494], ['rock', 545], ['leap', 585], ['flock', 655], ['sheep', 690], ['leap', 724], ['flock', 800], ['hay', 850], ['leap', 880], ['sheep', 915], ['leap', 945], ['flock', 990], ['sheep', 1026]],
+    dark: 825, npcs: [{ s: 55, id: 'br' }, { s: 340, id: 'br' }, { s: 610, id: 'br' }],
+    hints: [{ s: 72, id: 'sheep' }, { s: 330, id: 'leap' }],
   },
 ];

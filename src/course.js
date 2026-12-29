@@ -74,5 +74,6 @@ export function buildCourse(def) {
   for (const p of apples) p.y = base(p.s) + p.up;
 
   const sectionAt = (s) => { let r = def.sections[0]; for (const q of def.sections) if (s >= q.s) r = q; return r; };
-  return { def, base, height, slope, gapAt, pose, obstacles, apples, sectionAt, length: def.length, finish: def.length - 100 };
+  const movers = obstacles.flatMap((o, i) => (o.move ? [i] : [])); // 양처럼 스스로 움직이는 것
+  return { def, movers, base, height, slope, gapAt, pose, obstacles, apples, sectionAt, length: def.length, finish: def.length - 100 };
 }

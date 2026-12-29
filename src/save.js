@@ -1,13 +1,13 @@
 // 진행 저장. 저장이 막힌 브라우저에서도 게임은 된다.
 import { BIKES, COST, cleanSave, encodeSave, decodeSave } from './garage.js';
-import { RULES } from './ghost.js';
+import { RULES, carry } from './ghost.js';
 const KEY = 'bokdong-ride-save';
 let raw = null; try { raw = JSON.parse(localStorage.getItem(KEY)); } catch { /* 새로 시작 */ }
 let data = cleanSave(raw);
 const write = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* 저장 불가 */ } };
 // 스테이지별 내 최고 주행(고스트). 크기가 커서 따로 저장하고, 백업 코드에는 넣지 않는다
 const GKEY = 'bokdong-ride-ghost'; let ghosts = {};
-try { const d = JSON.parse(localStorage.getItem(GKEY)); if (d && d.rules === RULES && d.runs && typeof d.runs === 'object') ghosts = d.runs; } catch { /* 없음 */ }
+try { const d = JSON.parse(localStorage.getItem(GKEY)); if (d && d.runs && typeof d.runs === 'object') { if (d.rules === RULES) ghosts = d.runs; else if (d.rules === RULES - 1) for (const id in d.runs) { const k = carry(id, d.runs[id]); if (k) ghosts[id] = { ...d.runs[id], ...k }; } } } catch { /* 없음 */ }
 const writeGhosts = () => { try { localStorage.setItem(GKEY, JSON.stringify({ rules: RULES, runs: ghosts })); } catch { /* 저장 불가 */ } };
 export const save = {
   ghost: (id) => ghosts[id] || null,

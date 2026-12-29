@@ -44,6 +44,13 @@ const TALE = [
   ['C', '3-----------'], ['A', '5-----3-----'], ['F', '2-----------'], ['G', '4-----2-----'],
   ['C', '5-----6-----'], ['A', '7-----5-----'], ['F', '3-----4-----'], ['C', '3-----------'],
 ];
+// 목장: 느긋하게 흔들리는 가락, 뒤에서 피리가 받는다
+const RANCH = [
+  ['C', '3--5--6--5--'], ['F', '7-----6-5---'], ['C', '3--5--8--7--'], ['G', '6--------...'],
+  ['A', '5--7--8--7--'], ['F', '7--6--5--3--'], ['D', '4--5--7--6--'], ['G', '4--------...'],
+  ['F', '7-87-6-5-3--'], ['C', '5-65-3-----.'], ['F', '7-87-8-9-8--'], ['G', '6--------...'],
+  ['A', '8--7--5--7--'], ['F', '7--5--3--5--'], ['G', '4-54-2-4-2--'], ['C', '3--------...'],
+];
 const CHORD = { C: [36, [60, 64, 67, 72]], F: [41, [60, 65, 69, 72]], G: [43, [59, 62, 67, 71]], A: [45, [60, 64, 69, 72]], D: [38, [62, 65, 69, 74]], E: [40, [59, 64, 67, 71]] };
 // 장구: x 북편(쿵), o 채편(덕), r 채 굴림(더러러), w 나무(목탁), . 쉼. 마디마다 돌려 쓴다.
 const JANG = ['x.ox.oxo.x.o', 'x.ox.ox.oxo.', 'x..xo.xo.x.r', 'x.oxo.x.oxoo'], FILL = ['x.oxoxxxoxxr', 'xx.xx.xoxoxo'];
@@ -59,6 +66,7 @@ const SCENE = {
   c2: { song: MAIN, bpm: 128, vol: 0.5, lead: 'b', arp: 1, bass: BASS, drum: FARM, fill: true, gong: 4, shake: true, start: 16 },
   c3: { song: CHASE, bpm: 146, vol: 0.5, lead: 'v', arp: 0.5, bass: RUN, drum: RUSH, fill: true, buk: 6 },
   c4: { song: MOUNTAIN, bpm: 92, vol: 0.52, lead: 'f', arp: 0.35, bass: LONG, drum: HILL, fill: false, gong: 8 },
+  c6: { song: RANCH, bpm: 112, vol: 0.5, lead: 'v', arp: 0.8, bass: BASS, drum: JANG, fill: true, shake: true, pad: true },
   c5: { song: LAKE, bpm: 124, vol: 0.52, lead: 'b', arp: 1, bass: BASS, drum: JANG, fill: true, gong: 8, buk: 6, pad: true, key: 2 },
 };
 // 말소리: 인물마다 [음 높이, 밝기, 길이(초), 억양 폭, 끝음(1보다 크면 올라감), 크기]. 모르는 인물은 id로 정한다
@@ -235,6 +243,9 @@ export function createAudio() {
   }
   const strum = (notes, t, gap, vol, o) => notes.forEach((n, i) => pluck(n, t + i * gap, vol, o));
   const sparkle = (note, t, dur, vol) => { tone('sine', hz(note), hz(note), t, dur, vol); tone('sine', hz(note) * 2.76, hz(note) * 2.76, t, dur * 0.35, vol * 0.25); };
+  function baa(t, vol) { // 매애애: 떨리는 콧소리
+    const p = 0.9 + Math.random() * 0.35; for (let i = 0; i < 6; i++) tone('sawtooth', (430 + (i & 1) * 45) * p, (400 + (i & 1) * 40) * p, t + i * 0.065, 0.085, vol * (i ? 1 - i * 0.12 : 0.7), { lp: 1300, a: 0.015 });
+  }
   function bark(t, vol, p = 1) {
     for (const d of [0, 0.17]) {
       tone('sawtooth', 620 * p, 260 * p, t + d, 0.12, vol, { lp: 1500, a: 0.012 });
@@ -444,6 +455,7 @@ export function createAudio() {
         duck(0.35, 0.4); hit(kit.buk, t, 0.9, 0.8); hit(kit.kung, t + 0.09, 0.5, 1.3); hiss('bandpass', 300, 5000, t, 0.7, 0.6, { a: 0.03, q: 0.9 }); tone('sawtooth', 70, 240, t, 0.55, 0.24, { lp: 700, a: 0.02 });
         strum([60, 64, 67, 69, 72, 76, 79, 84], t + 0.02, 0.026, 0.42, { dur: 0.8 }); sparkle(91, t + 0.24, 0.5, 0.12); break;
       case 'boostEnd': hiss('bandpass', 2600, 350, t, 0.45, 0.22); strum([72, 67, 60], t, 0.05, 0.2, { dur: 0.4 }); break;
+      case 'sheep': baa(t, 0.1); break;
       case 'dogStart': duck(0.4, 0.5); bark(t, 0.34); hit(kit.buk, t + 0.36, 0.4, 1); hit(kit.buk, t + 0.5, 0.5, 1); barkT = 1; break;
       case 'dogEscape': tone('sine', 900, 480, t, 0.35, 0.1); strum([72, 76, 79, 84], t + 0.06, 0.06, 0.42, { dur: 0.8 }); hit(kit.kung, t + 0.24, 0.4); break;
       case 'npc': pluck(76, t, 0.2, { dur: 0.35 }); pluck(81, t + 0.09, 0.22, { dur: 0.4 }); break;

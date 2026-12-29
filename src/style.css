@@ -177,7 +177,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #bfe3ee; ove
 .bui .screen.map { background: #bdeeb0; padding: 0; display: grid; grid-template: "map card" minmax(0, 1fr) / minmax(0, 1fr) auto; place-items: stretch; overflow: hidden; }
 .bui .maparea { grid-area: map; container-type: size; display: grid; place-items: center; margin: calc(var(--t) + 3em) 0 var(--b) var(--l); }
 .bui .mapfit { position: relative; width: min(100cqw, 114.28cqh); aspect-ratio: 8 / 7; }
-.bui .mapfit > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.bui .mapart { position: absolute; inset: 0; } .bui .mapart[hidden] { display: none; }
+.bui .turn { position: absolute; z-index: 1; left: var(--l); top: calc(var(--t) + 3.6em); padding-inline: 1.1em; white-space: nowrap; } /* 장 넘기기 */
+.bui div.node { position: absolute; width: 8.4em; margin: -2em 0 0 -4.2em; display: flex; flex-direction: column; align-items: center; } .bui .soon .dot { opacity: .85; }
+.bui .mapart > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .bui .maphead { position: absolute; left: var(--l); top: var(--t); display: flex; align-items: center; gap: .8em; }
 .bui .maphead h2 { font-size: 1.45em; background: var(--sign); color: #fff; padding: .3em .8em .36em; border-radius: .7em; box-shadow: inset 0 0 0 2px var(--sign), inset 0 0 0 4px #fff, 0 0 0 3px var(--line); white-space: nowrap; }
 .bui .total { display: flex; align-items: center; gap: .35em; background: var(--paper); border-radius: 2em; padding: .35em .9em .35em .6em; box-shadow: 0 0 0 3px var(--line); white-space: nowrap; }
@@ -614,3 +617,16 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #bfe3ee; ove
 @media (orientation: portrait) { .bui .modes { flex-wrap: wrap; justify-content: center; } .bui .modes .btn.week { font-size: 1.1em; min-height: 48px; } }
 .bui .ranking .mfoot > .btn.main { margin-bottom: .55em; }
 @media (orientation: landscape) and (max-height: 480px) { .bui .ranking.wk .mfoot .rform:last-of-type { display: none; } }
+
+/* 퍼펙트 착지 배우기 */
+.bui .landart svg { display: block; width: 100%; max-height: 38vh; }
+.bui .landart .lt { font: 800 15px/1 inherit; font-size: 15px; font-weight: 800; text-anchor: middle; }
+.bui .landart .ln { font-size: 14px; font-weight: 900; text-anchor: middle; fill: #4a5470; }
+.bui .ways { list-style: none; margin: 0; padding: 0; display: grid; gap: .5em; font-weight: 700; line-height: 1.4; word-break: keep-all; }
+.bui .ways li { display: flex; gap: .6em; align-items: flex-start; } .bui .ways li b { color: var(--apple); }
+.bui .ways li .no { flex: none; width: 1.6em; height: 1.6em; display: grid; place-items: center; border-radius: 50%; background: var(--apple); color: #fff; font-size: .95em; line-height: 1; }
+.bui .teach .note { word-break: keep-all; margin: 0; }
+.bui .btn.how { min-height: 40px; font-size: .95em; padding: .4em 1em .5em; }
+.bui .stagecard .todo .how { flex: none; width: auto; min-height: 32px; margin: -.3em 0; padding: .15em .9em .25em; }
+@media (prefers-reduced-motion: reduce) { .bui .landart .lball { display: none; } }
+@media (orientation: landscape) and (max-height: 480px) { .bui .teach .sheet { width: min(100%, 44em); } .bui .teach .mhead { display: none; } .bui .teach .mbody { grid-template-columns: 1fr 1.1fr; align-items: center; padding-top: 1em; } .bui .teach .note { grid-column: 1 / -1; } }

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { DT } from './config.js';
-import { CHAPTER, STAGES } from './stages.js';
+import { CHAPTERS, STAGES, RANKED } from './stages.js';
 import { CAST, STORY, SECRET, BOOST_LINES } from './story.js';
 import { buildCourse } from './course.js';
 import { createState, step, grade } from './sim.js';
@@ -37,7 +37,8 @@ const visG = {};
 const NONE = { jump: false, crouch: false, boost: false }, vis = {}; // vis: 물리 스텝 사이를 보간한 화면용 상태
 
 let ratio = Math.min(devicePixelRatio || 1, low ? 1.5 : 2);
-function resize() { renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight, false); view.resize(innerWidth, innerHeight); }
+const sharp = () => Math.min(ratio, Math.max(1, Math.sqrt(5.2e6 / (innerWidth * innerHeight)))); // 4K 화면에서는 눈에 띄지 않을 만큼만 줄여 그린다
+function resize() { renderer.setPixelRatio(sharp()); renderer.setSize(innerWidth, innerHeight, false); view.resize(innerWidth, innerHeight); }
 addEventListener('resize', resize);
 
 const fps = { n: 0, t: 0 }; // 의견 보내기에 적을 평균 프레임
@@ -68,7 +69,7 @@ function reset(from, keep = null) {
   const { bike, parts } = weekly ? { bike: 'first', parts: {} } : save.garage; rider.setBike(bike); // 주간 대결은 모두 같은 자전거
   g = createState(course, from, tune(bike, parts)); if (!keep) paid = 0;
   rig = { bike, parts: levels(parts) }; const fresh = from === 0 && !keep; log = fresh ? createLog() : null; ghost = fresh && rival ? createGhost(course, rival) : null; prevGS = prevGY = 0; ui.setGhost(ghost ? { name: rival.name, at: rival.at ||= splits(course, rival) } : null);
-  if (keep) { g.got.set(keep.got); for (const f of ['apples', 't', 'hits', 'perfects', 'bestCombo', 'smashes', 'near', 'topSpeed']) g[f] = keep[f]; }
+  if (keep) { g.got.set(keep.got); for (const f of ['apples', 't', 'hits', 'perfects', 'bestCombo', 'smashes', 'near', 'topSpeed', 'bumps']) g[f] = keep[f]; }
   prevS = g.s; prevY = g.y; acc = freeze = overAt = 0; cine = null; dog.group.visible = false; world.reset(g); view.cut();
 }
 // 무거운 준비(세계 생성, 초상화)는 로딩 화면이 한 번 그려진 다음에 한다
@@ -77,11 +78,12 @@ function talk(lines, then) {
   if (!lines?.length) return then();
   prepare(() => portraits.prepare(lines), () => { afterStory = then; audio.setScene('story'); setMode('story', { lines, cast: CAST, portraits: portraits.prepare(lines) }); });
 }
-const unlocked = (k) => k === 0 || !!save.stage(STAGES[k - 1].id);
+const OPEN = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has('open'); // 내 PC에서 미리 볼 때만: 모든 스테이지를 열고 가장 새로운 것부터
+const unlocked = (k) => OPEN || k === 0 || !!save.stage(STAGES[k - 1].id);
 function map() {
   const list = STAGES.map((def, k) => ({ def, unlocked: unlocked(k), best: 0, rank: null, stars: 0, ...save.stage(def.id) }));
   const open = list.findIndex((q) => q.unlocked && !q.rank);
-  audio.setScene('map'); setMode('map', { purse: save.garage.apples, chapter: CHAPTER, stages: list, next: open < 0 ? stage : open });
+  audio.setScene('map'); setMode('map', { purse: save.garage.apples, chapters: CHAPTERS, stages: list, next: OPEN ? STAGES.length - 1 : open < 0 ? stage : open });
 }
 function play(from = 0, keep = null) { reset(from, keep); audio.setScene(STAGES[stage].id); setMode('play'); }
 function readyGhost() { // 첫 대결 때만 만들고, 달리기 전에 한 번 그려 둔다
@@ -91,7 +93,7 @@ function readyGhost() { // 첫 대결 때만 만들고, 달리기 전에 한 번
 function enter(k, run = null, week = null) {
   if (!STAGES[k] || (!week && !unlocked(k))) return; rival = run; weekly = week; ui.setWeek(week);
   const id = STAGES[k].id;
-  prepare(() => { load(k); if (rival) readyGhost(); cineSeen = false; lineNo = 0; }, () => { if (weekly || save.seen(id)) play(); else talk(STORY.stages[id].intro, () => { save.mark(id); play(); }); });
+  prepare(() => { load(k); if (rival) readyGhost(); cineSeen = false; lineNo = 0; }, () => { if (weekly || save.seen(id)) play(); else talk(save.seen(id + '-open') ? null : STORY.opening[id], () => { save.mark(id + '-open'); talk(STORY.stages[id].intro, () => { save.mark(id); play(); }); }); });
 }
 function finished() {
   const def = STAGES[stage], r = grade(g, course), key = weekly || def.id, rec = weekly ? { best: r.score, isBest: false, first: false, newStars: 0 } : save.record(def.id, r); if (weekly) save.dropWeeks(weekly);
@@ -99,12 +101,12 @@ function finished() {
   // 처음부터 이어하기 없이 달린 주행만 기록이 된다
   const run = log && { steps: log.steps, ...rig, log: log.text() }, better = run && save.keepGhost(key, run);
   const duel = run && rival && ghost ? { name: rival.name, diff: run.steps - rival.steps } : null;
-  ui.setRank(null); ui.setTop(); if (better && online && save.me) upload(key).then((r) => { ui.setRank(r && !r.error ? { ...r, name: save.me?.name } : null); ui.setTop(); });
+  ui.setRank(null); ui.setTop(); if (better && online && save.me && (weekly || stage < RANKED)) upload(key).then((r) => { ui.setRank(r && !r.error ? { ...r, name: save.me?.name } : null); ui.setTop(); });
   const end = def.id + '-end', seenEnd = () => save.mark(end); // 끝 대화를 다 봤을 때만 표시한다. 중간에 닫으면 다음 완주 때 다시 나온다
-  const result = () => { audio.setScene(def.id); setMode('finish', { ...r, weekly: !!weekly, time: g.t, steps: run?.steps, better, duel, joined: !!save.me, online, best: rec.best, isBest: rec.isBest, pay, purse, bonus: (rec.first ? 100 : 0) + rec.newStars * 50, missionText: def.mission.text, hasNext: !weekly && stage < STAGES.length - 1 }); };
+  const result = () => { audio.setScene(def.id); setMode('finish', { ...r, weekly: !!weekly, ranked: !!weekly || stage < RANKED, time: g.t, steps: run?.steps, better, duel, joined: !!save.me, online, best: rec.best, isBest: rec.isBest, pay, purse, bonus: (rec.first ? 100 : 0) + rec.newStars * 50, missionText: def.mission.text, hasNext: !weekly && stage < STAGES.length - 1 }); };
   overAt = 0; mode = 'coast'; coast = 1.6; coastThen = () => {
     if (weekly || save.seen(end)) return result();
-    talk(STORY.stages[def.id].outro, () => stage === STAGES.length - 1 ? talk(STORY.epilogue, () => { seenEnd(); result(); }) : (seenEnd(), result()));
+    talk(STORY.stages[def.id].outro, () => def.id === 'c5' ? talk(STORY.epilogue, () => { seenEnd(); result(); }) : (seenEnd(), result()));
   };
 }
 let coast = 0, coastThen = null;
@@ -119,7 +121,7 @@ const shop = (d) => ui.setGarage({ ...save.garage, ...d });
 tap('garage', () => { reset(0); audio.setScene('map'); setMode('garage'); shop(); });
 // 랭킹과 대결. ui는 그리기만 하고 서버 일은 여기서 한다
 let sending = false;
-ui.on('board', async (done) => { const wk = weekOf(Date.now()), ids = [...STAGES.map((d) => d.id), wk], mine = Object.fromEntries(ids.map((q) => [q, save.ghost(q)])), base = { online, week: wk, me: save.me, mine }; done(base); if (!online) return;
+ui.on('board', async (done) => { const wk = weekOf(Date.now()), ids = [...STAGES.slice(0, RANKED).map((d) => d.id), wk], mine = Object.fromEntries(ids.map((q) => [q, save.ghost(q)])), base = { online, week: wk, me: save.me, mine }; done(base); if (!online) return;
   if (save.me && !sending && Object.values(mine).some((q) => q && !q.sent)) { sending = true; await sendRest(ids); sending = false; }
   const r = await board(); done({ ...base, me: save.me, ...r }); });
 ui.on('join', async (d) => d.done(await join(d.name))); ui.on('leave', async (d) => d.done(await leave()));
@@ -210,7 +212,7 @@ function loop(now) {
   const raw = (now - last) / 1000, dt = Math.min(0.05, Math.max(0, raw)); last = now; frame(dt);
   if (mode === 'play' && raw < 0.5) { fps.n++; fps.t += raw; }
   // 느린 기기는 해상도를 자동으로 낮춘다
-  if ((mode === 'play' || battle?.phase === 'race') && raw < 0.5) { seen++; if (raw > 0.024) slow++; if (seen >= 90) { if (slow > 45 && ratio > 0.8) { ratio = Math.max(0.8, ratio * 0.8); renderer.setPixelRatio(ratio); } seen = slow = 0; } }
+  if ((mode === 'play' || battle?.phase === 'race') && raw < 0.5) { seen++; if (raw > 0.024) slow++; if (seen >= 90) { if (slow > 45 && ratio > 0.8) { ratio = Math.max(0.8, sharp() * 0.8); renderer.setPixelRatio(sharp()); } seen = slow = 0; } }
 }
 load(0); resize(); setMode('title');
 const invited = new URLSearchParams(location.search).get('room'); if (online && CODE.test(invited || '')) openBattle(invited); // 카톡으로 받은 초대 링크
@@ -218,7 +220,7 @@ const invited = new URLSearchParams(location.search).get('room'); if (online && 
 
 // 자동 검사용 (tools/shot.mjs)
 window.__ride = {
-  get g() { return g; }, get mode() { return mode; }, get stage() { return stage; }, get course() { return course; }, get cine() { return cine; }, info: renderer.info, camera: view.camera, STAGES, save,
+  get g() { return g; }, get mode() { return mode; }, get stage() { return stage; }, get course() { return course; }, get cine() { return cine; }, info: renderer.info, camera: view.camera, scene, STAGES, save,
   manual(b) { manual = b; }, frame, map, enter, get ghost() { return ghost; }, get rival() { return ghostRider; }, get log() { return log; },
   seek(k, s, patch = {}) { load(k); play(s); Object.assign(g, { v: 15 }, patch); prevS = g.s; prevY = g.y; view.cut(); },
   get battle() { return battle; },

@@ -99,6 +99,7 @@ export function createRider(THREE) {
     return { hold, bit, mood: t < 0.1 ? 'normal' : t < 0.17 ? 'bite' : t < 0.265 ? 'chew' : t < 0.68 ? 'determined' : 'shout', up: ss(0, 0.08, t) * (1 - ss(0.4, 0.45, t)), charge: ss(0.68, 0.8, t), fire: t < 0.42 ? 0 : t < 0.68 ? back(ss(0.44, 0.58, t)) : 1.35, crunch: t > 0.17 && t < 0.265 ? Math.abs(Math.sin((t - 0.17) / 0.095 * Math.PI * 2)) : 0, near: ss(0.11, 0.165, t) * (1 - ss(0.2, 0.25, t)), pop: ss(0.265, 0.285, t) * (1 - ss(0.3, 0.38, t)) };
   }
   function update(g, dt, slope) {
+    group.scale.setScalar(g.cine === undefined ? 1.13 : 1); // 보이는 크기만 키운다(판정은 sim.js 그대로). 컷신 구도는 원래 크기에 맞춰져 있다
     dt = Math.min(dt, 0.05); clock += dt;
     const run = g.status === 'run', C = act(g), ch = C ? C.charge : 0, up1 = C ? C.up : 0;
     if (C) { cr = damp(cr, 0, 20, dt); wob = 0; } else cr = damp(cr, g.crouch && run ? 1 : 0, 16, dt);

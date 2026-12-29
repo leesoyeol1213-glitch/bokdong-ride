@@ -191,8 +191,8 @@ export class Builder {
 }
 
 // 부드러운 재질: 감싸는 빛(wrap), 은은한 가장자리 빛, 옅은 윤기. U: { t, dim } 공유 uniform
-export function clay(THREE, { U, wrap = 0.2, rim = 0.22, gloss = 0, wind = false, lite = false, tint = false, ...opt } = {}) {
-  const m = new THREE.MeshLambertMaterial({ vertexColors: true, ...opt }), key = [wrap, rim, gloss, wind, lite, tint, !!U].join();
+export function clay(THREE, { U, wrap = 0.2, rim = 0.22, gloss = 0, wind = false, lite = false, tint = false, lawn = false, ...opt } = {}) {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true, ...opt }), key = [wrap, rim, gloss, wind, lite, tint, lawn, !!U].join();
   m.onBeforeCompile = (sh) => {
     if (U) { sh.uniforms.uT = U.t; sh.uniforms.uDim = U.dim; }
     let vs = sh.vertexShader, fs = sh.fragmentShader, vp = '', fp = '';
@@ -209,6 +209,15 @@ export function clay(THREE, { U, wrap = 0.2, rim = 0.22, gloss = 0, wind = false
       #ifdef USE_INSTANCING_COLOR
         vColor.rgb *= mix(vec3(1.0), instanceColor.rgb, smoothstep(0.3, 0.42, min(color.r, min(color.g, color.b))));
       #endif`); // 흰 부분만 물들인다: 줄기와 꽃술은 제 색을 지킨다
+    if (lawn) { // 풀밭 무늬: 꼭짓점 알파가 1인 곳에만, 둥근 색 얼룩과 가까운 곳의 작은 풀잎 표시
+      vp += 'varying vec3 vLawn;\n'; fp += 'varying vec3 vLawn;\n'; vs = vs.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLawn = vec3((modelMatrix*vec4(position,1.0)).xz, color.a);');
+      fs = fs.replace('#include <color_fragment>', `#include <color_fragment>
+      { vec2 q = vLawn.xy; float on = smoothstep(0.5, 1.0, vLawn.z), far = length(vViewPosition);
+        float n = sin(q.x*0.62 + 1.6*sin(q.y*0.47))*sin(q.y*0.7 + 1.4*sin(q.x*0.39)), e = fwidth(n) + 0.02;
+        diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.86,0.95,0.92), vec3(1.13,1.06,0.95), smoothstep(-0.12-e, -0.12+e, n)*0.55 + smoothstep(0.3-e, 0.3+e, n)*0.45), on*(1.0-smoothstep(40.0,95.0,far)));
+        vec2 c = q*1.25, id = floor(c), f = fract(c) - 0.5; float h = fract(sin(dot(id, vec2(12.99,78.23)))*4375.85), k = step(0.42, h); f -= (vec2(h, fract(h*17.3)) - 0.5)*0.5;
+        float d = length(f*vec2(1.0,1.7)) - 0.035 - 0.05*fract(h*31.7), w = fwidth(d) + 0.006; diffuseColor.rgb *= mix(vec3(1.0), vec3(0.88,0.96,0.92), k*on*(1.0-smoothstep(-w, w, d))*(1.0-smoothstep(16.0,34.0,far)));
+      }`); }
     fs = fs.replace('#include <lights_lambert_pars_fragment>', THREE.ShaderChunk.lights_lambert_pars_fragment.replace('saturate( dot( geometryNormal, directLight.direction ) )', `saturate( (dot( geometryNormal, directLight.direction ) + ${wrap.toFixed(3)}) / ${(1 + wrap).toFixed(3)} )`));
     if (lite) fs = fs.replace('#include <opaque_fragment>', `outgoingLight += (diffuseColor.rgb*0.75 + 0.1) * ${(rim * 0.22).toFixed(3)}; ${U ? 'outgoingLight = mix(outgoingLight, outgoingLight*vec3(0.3,0.3,0.55), uDim);' : ''}
     #include <opaque_fragment>`); // 가장자리 빛은 평균값만 더한다

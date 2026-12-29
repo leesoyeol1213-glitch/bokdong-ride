@@ -1,10 +1,11 @@
 // 순수 게임 규칙. DOM, three.js, Math.random, 시계 사용 금지 → 같은 입력이면 항상 같은 결과.
 import { T } from './config.js';
+import { wakes, blocks } from './sheep.js';
 
 // tune: 자전거와 부품을 합친 수치(garage.js). 없으면 기본 수치
 export function createState(c, from = 0, tune = T) {
   return {
-    T: tune,
+    T: tune, old: false, // old: 점프대도 점프로 세던 첫 규칙. 그때 세운 기록을 되살릴 때만 켠다
     s: from, y: c.height(from), v: T.baseSpeed * 0.6, vy: 0, t: 0,
     grounded: true, jumps: 0, coyote: 0, buffer: 0, crouch: false, air: 0, flip: 0,
     held: false, boostHeld: false,
@@ -14,11 +15,12 @@ export function createState(c, from = 0, tune = T) {
     done: Uint8Array.from(c.obstacles, (o) => (o.s < from ? 2 : 0)), npc: Uint8Array.from(c.def.npcs, (q) => (q.s < from ? 1 : 0)),
     ai: 0, oi: 0, // 이미 지나친 사과·장애물은 건너뛰는 시작 위치
     dog: null, dogDone: !c.def.dog || from > c.def.dog.s,
+    wake: c.movers.length ? new Float64Array(c.obstacles.length).fill(-1) : null, bumps: 0, // 양이 움직이기 시작한 때, 양과 부딪힌 횟수
     cp: from, section: '', status: 'run',
     events: [],
   };
 }
-export const cloneState = (g) => ({ ...g, got: g.got.slice(), done: g.done.slice(), npc: g.npc.slice(), dog: g.dog && { ...g.dog }, events: [] });
+export const cloneState = (g) => ({ ...g, got: g.got.slice(), done: g.done.slice(), npc: g.npc.slice(), wake: g.wake && g.wake.slice(), dog: g.dog && { ...g.dog }, events: [] });
 
 function hurt(g, type, extra) {
   g.hearts--; g.hits++; g.combo = 0; g.inv = g.T.invuln; g.boost = 0;
@@ -56,9 +58,11 @@ export function step(g, input, c, dt) {
   // 점프
   if (g.grounded) { g.coyote = P.coyote; g.jumps = 0; } else g.coyote = Math.max(0, g.coyote - dt);
   if (g.buffer > 0) {
-    if (g.coyote > 0 && g.jumps === 0) {
+    if (g.coyote > 0 && g.jumps <= 0) {
       g.vy = Math.max(0, m * g.v) * 0.5 + P.jumpV; g.grounded = false; g.jumps = 1; g.coyote = 0; g.buffer = 0; g.air = 0;
       g.events.push({ type: 'jump' });
+    } else if (!g.grounded && g.jumps < 0) { // 점프대나 언덕이 띄운 것은 점프로 세지 않는다: 직접 누른 첫 점프
+      g.vy = Math.max(0, g.vy) * 0.5 + P.jumpV; g.jumps = 1; g.buffer = 0; g.events.push({ type: 'jump' });
     } else if (!g.grounded && g.jumps < 2) {
       g.vy = P.doubleV; g.jumps = 2; g.buffer = 0; g.flip = 1; g.events.push({ type: 'double' });
     }
@@ -71,7 +75,7 @@ export function step(g, input, c, dt) {
   if (g.grounded) {
     const vyFollow = m * g.v; // 노면을 따라가는 수직 속도
     const free = g.y + vyFollow * dt - 0.5 * P.gravity * dt * dt;
-    if (gap || h < free - 0.004) { g.grounded = false; g.vy = vyFollow; g.y = free; g.air = 0; g.jumps = 0; } // 언덕에서 뜸
+    if (gap || h < free - 0.004) { g.grounded = false; g.vy = vyFollow; g.y = free; g.air = 0; g.jumps = vyFollow > 1.5 && !g.old ? -1 : 0; } // 언덕이나 점프대에서 뜸(-1: 두 번 다 남음)
     else { g.y = h; g.vy = vyFollow; }
   } else {
     g.air += dt;
@@ -105,19 +109,20 @@ export function step(g, input, c, dt) {
   }
   // 장애물
   // 높이는 복동이 바로 아래 노면에서 잰다. 그래야 비탈에서도 겉모습과 판정이 맞는다.
+  if (g.wake) for (const i of c.movers) if (g.wake[i] < 0 && !g.done[i] && wakes(c.obstacles[i], g)) { g.wake[i] = g.t; g.events.push({ type: 'sheep', i }); }
   while (g.oi < c.obstacles.length && g.done[g.oi]) g.oi++;
   for (let i = g.oi; i < c.obstacles.length; i++) {
     const o = c.obstacles[i]; if (g.done[i]) continue;
     if (o.s - o.w / 2 - P.bodyHalf > g.s) break;
-    const oh = c.base(g.s), dx = Math.abs(o.s - g.s);
-    if (dx < o.w / 2 + P.bodyHalf && g.y < oh + o.y1 && top > oh + o.y0) {
+    const oh = c.base(g.s), dx = Math.abs(o.s - g.s), there = !o.move || (g.wake[i] >= 0 && blocks(o.type, g.t - g.wake[i]));
+    if (there && dx < o.w / 2 + P.bodyHalf && g.y < oh + o.y1 && top > oh + o.y0) {
       if (o.soft) { g.done[i] = 1; g.v *= 0.8; g.events.push({ type: 'splash', i }); }
       else if (g.boost > 0) { g.done[i] = 1; g.smashes++; g.events.push({ type: 'smash', i }); }
-      else if (g.inv <= 0) { g.done[i] = 1; g.v = Math.max(P.minSpeed, g.v * P.hitSpeed); hurt(g, 'hit', { i }); if (g.status !== 'run') return g; }
+      else if (g.inv <= 0) { g.done[i] = 1; g.v = Math.max(P.minSpeed, g.v * P.hitSpeed); if (o.move) g.bumps++; hurt(g, 'hit', { i }); if (g.status !== 'run') return g; }
     } else if (g.s > o.s + o.w / 2 + P.bodyHalf) {
       g.done[i] = 2;
       const clear = o.y0 > 0 ? oh + o.y0 - top : g.y - (oh + o.y1);
-      if (!o.soft && g.inv <= 0 && clear >= 0 && clear < 0.45) { g.near++; g.gauge = Math.min(100, g.gauge + P.gaugeNear); g.events.push({ type: 'near', i }); }
+      if (there && !o.soft && g.inv <= 0 && clear >= 0 && clear < 0.45) { g.near++; g.gauge = Math.min(100, g.gauge + P.gaugeNear); g.events.push({ type: 'near', i }); }
     }
   }
   // 강아지 추격
@@ -151,7 +156,7 @@ function fall(g, c) {
 
 export function missionDone(g, c) {
   const m = c.def.mission;
-  return m.type === 'nohit' ? g.hits === 0 : m.type === 'time' ? g.t <= m.n : g[m.type] >= m.n; // perfects, near, smashes, bestCombo
+  return m.type === 'nohit' ? g.hits === 0 : m.type === 'sheep' ? g.bumps === 0 : m.type === 'time' ? g.t <= m.n : g[m.type] >= m.n; // perfects, near, smashes, bestCombo
 }
 // 별: 완주 1개 + 사과 80% 1개 + 스테이지 임무 1개
 export function grade(g, c) {

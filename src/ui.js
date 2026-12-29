@@ -39,7 +39,8 @@ const KEYS = {
 // ---------- 충주 여행 지도 그림 (800 x 700) ----------
 const NODES = [[135, 540], [405, 580], [655, 465], [415, 300], [145, 225]]; // 스테이지 자리
 const ROAD = [NODES[0], [275, 610], NODES[1], [545, 590], NODES[2], [570, 335], NODES[3], [270, 375], NODES[4], [215, 100], [400, 70], [625, 118]];
-const roadPath = (upto) => { // 점들을 부드럽게 잇는 길
+const NODES2 = [[150, 215], [365, 130], [395, 385], [545, 545], [600, 290]], ROAD2 = [NODES2[0], [255, 140], NODES2[1], [470, 260], NODES2[2], [420, 500], NODES2[3], [645, 430], NODES2[4]]; // 2장: 대관령에서 동해까지
+const roadPath = (upto, ROAD) => { // 점들을 부드럽게 잇는 길
   let d = `M${ROAD[0]}`;
   for (let i = 0; i < upto; i++) {
     const a = ROAD[i - 1] || ROAD[i], b = ROAD[i], c = ROAD[i + 1], e = ROAD[i + 2] || c;
@@ -66,11 +67,27 @@ const mapArt = () => `
   ${at([[330, 395, .8], [470, 285, .7], [492, 400, .75], [60, 160, .95], [40, 300, .8], [235, 190, .8], [320, 145, .75], [510, 40, .75], [762, 130, .85]], PINE)}
   ${at([[672, 96, 1.05]], PAVILION)}`;
 
+const TURBINE = `<ellipse cx="4" cy="3" rx="22" ry="6" fill="#5cae6c" opacity=".28"/><path d="M0 2L0-96" stroke="#fff" stroke-width="7" stroke-linecap="round"/><g fill="#fff"><path d="M0-96q-7-26 0-52q7 26 0 52z"/><path d="M0-96q-7-26 0-52q7 26 0 52z" transform="rotate(120 0 -96)"/><path d="M0-96q-7-26 0-52q7 26 0 52z" transform="rotate(240 0 -96)"/></g><circle cy="-96" r="6" fill="#dfe6f4"/>`;
+const SHEEP = `<ellipse cx="2" cy="2" rx="24" ry="6" fill="#5cae6c" opacity=".28"/><path d="M-9-4v6M8-4v6" stroke="#b89088" stroke-width="5" stroke-linecap="round"/><g fill="#fff"><circle cx="-10" cy="-14" r="11"/><circle cx="2" cy="-18" r="12"/><circle cx="11" cy="-12" r="10"/></g><circle cx="21" cy="-20" r="7.500" fill="#f4d8c4"/><circle cx="23" cy="-21" r="1.500" fill="#4a3a44"/>`;
+const BARN = `<ellipse cx="4" cy="4" rx="46" ry="9" fill="#5cae6c" opacity=".28"/><rect x="-34" y="-34" width="68" height="36" rx="5" fill="#fff2dc"/><path d="M-44-30l14-24q3-5 9-5h42q6 0 9 5l14 24q2 5-4 5h-80q-6 0-4-5z" fill="#ff9c8c"/><rect x="-11" y="-22" width="22" height="24" rx="4" fill="#ff9c8c"/><path d="M-8-19L8-1M8-19L-8-1" stroke="#fff" stroke-width="3"/>`;
+const mapArt2 = () => `
+  <path d="M690-900C660-300 720-60 690 60S735 210 700 320s30 180-10 300 40 500 20 1100H3200V-900z" fill="#fff0cc"/>
+  <path d="M722-900C692-300 752-60 722 60S767 210 732 320s30 180-10 300 40 500 20 1100H3200V-900z" fill="#8cdcf8"/>
+  <g stroke="#c9eef5" stroke-width="7" stroke-linecap="round" fill="none"><path d="M765 170q14-10 28 0t28 0"/><path d="M752 470q14-10 28 0t28 0"/><path d="M790 610q14-10 28 0t28 0"/></g>
+  ${at([[90, 470, 1.1], [180, 560, 1.25], [55, 640, 1]], PEAK('#9adcac', '#f4f7e4'))}
+  ${at([[300, 70, .7], [420, 78, .85], [480, 150, .7]], TURBINE)}
+  ${at([[62, 150, .85]], BARN)}${at([[90, 285, .9], [215, 300, 1], [245, 235, .8], [40, 235, .8]], SHEEP)}
+  ${at([[250, 455, .85], [420, 330, .75], [455, 420, .8], [275, 620, .9], [350, 640, .8], [560, 60, .8], [610, 130, .75], [30, 350, .75]], PINE)}
+  ${at([[490, 610, .85], [610, 610, .8], [470, 470, .6]], HANOK)}`;
+
 const HINTS = { // to: 안내를 띄워 두는 거리(m)
   jump: { to: 30, act: 'jump', side: 'r', key: 'Space', ic: 'tapR', t: '눌러서 점프!', tt: '톡! 점프' },
   double: { to: 28, side: 'r', key: 'Space', ic: 'tapR', t: '공중에서 한 번 더!', tt: '공중에서 톡!\n한 번 더' },
+  sheep: { to: 26, act: 'jump', side: 'r', key: 'Space', ic: 'tapR', t: '양이 나와요! 폴짝!', tt: '양이 나와요!\n톡! 점프' },
+  leap: { to: 28, act: 'crouch', side: 'l', key: '↓', ic: 'tapL', t: '뛰는 양 밑으로 숙이기!', hold: 1, tt: '뛰는 양 밑으로\n꾹! 웅크리기' },
   crouch: { to: 30, act: 'crouch', side: 'l', key: '↓', ic: 'tapL', t: '꾹 눌러 웅크리기', hold: 1, tt: '꾹! 웅크리기' },
-  perfect: { to: 58, side: 'm', ic: 'hill', t: '언덕에서 날아 내리막에 착지!', tt: '언덕에서 날아 내리막에 착지!' },
+  crest: { to: 30, side: 'm', ic: 'hill', t: '꼭대기를 넘을 때까지 기다려요…', tt: '꼭대기를 넘을 때까지 기다려요…' },
+  pop: { to: 17, side: 'r', key: 'Space', ic: 'tapR', t: '지금! 짧게 톡!', tt: '지금!\n짧게 톡!' },
   dive: { to: 58, act: 'crouch', side: 'l', key: '↓', ic: 'tapL', t: '공중에서 웅크리면 빨리 내려가요', hold: 1, tt: '공중에서 꾹!\n빨리 내려가기' },
   boost: { act: 'boost', side: 'm', key: 'D', ic: 'bolt', t: '부스터 터뜨리기!', tt: '번개를 눌러 부스터!' },
   escape: { act: 'boost', side: 'm', key: 'D', ic: 'bolt', t: '부스터로 따돌려요!', tt: '번개를 눌러 따돌려요!' },
@@ -78,8 +95,17 @@ const HINTS = { // to: 안내를 띄워 두는 거리(m)
 const css = (n) => '#' + n.toString(16).padStart(6, '0');
 const PACE = { tk: 1.7, hm: 1.25, rk: 1.2, at: 1.15, gu: 1.1, ky: 0.72 }; // 인물마다 말하는 빠르기(글자 간격 배수)
 const VIBE = 'bokdong-ride-vibe'; // '0'이면 진동 끔
+const PKEY = 'bokdong-ride-perfect', ENOUGH = 3; // 퍼펙트 착지를 이만큼 해 보면 안내를 그만둔다
 const FEEL = ['쉬움', '딱 좋음', '어려움'];
-const RANK_LINE = { S: '충주 바람보다 빨랐어요!', A: '멋진 라이딩이었어요!', B: '무사히 도착했어요!', C: '천천히 가도 도착은 도착!' };
+const RANK_LINE = { S: '산바람보다 빨랐어요!', A: '멋진 라이딩이었어요!', B: '무사히 도착했어요!', C: '천천히 가도 도착은 도착!' };
+
+// 언덕을 넘어 내리막에 앉는 그림. 자전거 자리의 동그라미가 길을 따라 움직인다
+const LANDING = `<svg viewBox="0 0 360 176" role="img" aria-label="꼭대기를 넘은 뒤 짧게 뛰어 내리막에 앉는 그림"><rect width="360" height="176" rx="18" fill="#bfe8fb"/><circle cx="336" cy="26" r="13" fill="#ffe48a"/><path d="M36 40q8-14 22-8 12-10 22 4 12 0 10 12H34q-8-2 2-8z" fill="#fff"/>
+  <path d="M0 150C60 146 84 74 138 74S250 146 360 152V176H0z" fill="#8fd46f"/><path d="M0 150C60 146 84 74 138 74S250 146 360 152" fill="none" stroke="#fff" stroke-width="13"/><path d="M0 150C60 146 84 74 138 74S250 146 360 152" fill="none" stroke="#f3dcae" stroke-width="8"/>
+  <path d="M212 110Q232 124 262 135" fill="none" stroke="#ffc93d" stroke-width="10" stroke-linecap="round"/><path d="M168 80Q206 62 238 118" fill="none" stroke="#f7665a" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 9"/>
+  <path d="M168 80Q236-34 318 140" fill="none" stroke="#8b93ad" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 9" opacity=".75"/><text x="268" y="42" class="lt" fill="#69728f">길게 누르면</text>
+  ${[[138, 48, '1'], [163, 56, '2'], [226, 150, '3']].map(([x, y, n]) => `<circle cx="${x}" cy="${y}" r="11" fill="#fff" stroke="${INK}" stroke-width="2.500"/><text x="${x}" y="${y + 5}" class="ln">${n}</text>`).join('')}
+  <g class="lball"><circle r="9" fill="#f7665a" stroke="#fff" stroke-width="3"/><animateMotion dur="2.6s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0.52;0.78;1" keyTimes="0;0.5;0.8;1" path="M0 143C60 139 84 67 138 67Q154 67 168 74Q206 54 238 112Q290 139 360 145"/></g></svg>`;
 
 export function createUI(root) {
   let course = null, def = null, END = 1, npcLines = [], cast = {};
@@ -169,7 +195,7 @@ export function createUI(root) {
     if (screen === 'pause' && (e.code === 'Escape' || e.code === 'KeyP')) { e.preventDefault(); resume(); return; }
     if (screen === 'map' && /^Arrow/.test(e.code)) {
       e.preventDefault(); const i = sel + (e.code === 'ArrowRight' || e.code === 'ArrowUp' ? 1 : -1);
-      if (i >= 0 && i < nodes.length) { select(i); nodes[i].focus({ preventScroll: true }); }
+      if (i >= 0 && i < nodes.length) { select(i + chapters[chap].from); nodes[i].focus({ preventScroll: true }); }
       return;
     }
     if (screen === 'story' && e.code === 'Escape') { e.preventDefault(); endStory(); return; }
@@ -183,7 +209,7 @@ export function createUI(root) {
     if (screen === 'title') emit('start');
     else if (screen === 'pause') resume();
     else if (screen === 'over') emit('retry');
-    else if (screen === 'finish') emit(nextBtn.hidden ? 'map' : 'next');
+    else if (screen === 'finish') { if (nextBtn.hidden) emit('map'); else goNext(); }
     else if (screen === 'map') depart();
     else if (screen === 'story') advance();
   });
@@ -221,6 +247,7 @@ export function createUI(root) {
   const toggleMute = () => { muted = !muted; paintMute(); emit('mute', muted); };
   const soundBtn = hudButton('sound', '소리', toggleMute); soundBtn.classList.add('soundbtn');
   // 진동. 지원하지 않는 기기(아이폰)에서는 조용히 넘어간다
+  let perfects = 0; try { perfects = Math.min(ENOUGH, +localStorage.getItem(PKEY) || 0); } catch { /* 저장소 차단 */ }
   const canBuzz = typeof navigator.vibrate === 'function';
   let vibe = true;
   try { vibe = localStorage.getItem(VIBE) !== '0'; } catch { /* 저장소 차단 */ }
@@ -316,13 +343,15 @@ export function createUI(root) {
   const finRank = h('span', 'best'), finDuel = h('span', 'best'); finRank.hidden = finDuel.hidden = true;
   const setRank = (r) => { finRank.hidden = !r; if (r) { text(finRank, `${r.rank}위 ${r.name || ''}`.trim()); cls(finRank, 'new', true); } };
   const finPurse = purseBtn(), overPurse = purseBtn(), mapPurse = purseBtn();
-  const nextBtn = button('다음 스테이지', 'main', () => emit('next')), finMap = mapBtn();
+  const nextBtn = button('다음 스테이지', 'main', () => goNext()), finMap = mapBtn();
 
   // 지도
   const mapTitle = h('h2'), mapStars = h('b', 'num'), nodesBox = h('div', 'nodes');
-  const mapFit = h('div', 'mapfit'); mapFit.innerHTML = `<svg viewBox="0 0 800 700" aria-hidden="true">${mapArt()}<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${roadPath(11)}" stroke="#a98455" stroke-width="30"/><path d="${roadPath(11)}" stroke="#f3e3bd" stroke-width="22"/><path class="went" stroke="#ff9d3c" stroke-width="22"/><path d="${roadPath(11)}" stroke="#fff" stroke-width="4" stroke-dasharray="3 17"/></g></svg>`;
-  mapFit.append(nodesBox); const went = mapFit.querySelector('.went');
-  const cardNo = h('span', 'cardno'), cardName = h('h3'), cardRec = h('p', 'rec'), cardGoals = [0, 1, 2].map(() => h('span')), goBtn = button('출발', 'main big go', () => depart());
+  const road = (R) => `<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${roadPath(R.length - 1, R)}" stroke="#d9b48c" stroke-width="30"/><path d="${roadPath(R.length - 1, R)}" stroke="#fdf0d4" stroke-width="22"/><path class="went" stroke="#ffb35c" stroke-width="22"/><path d="${roadPath(R.length - 1, R)}" stroke="#fff" stroke-width="4" stroke-dasharray="3 17"/></g>`;
+  const MAPS = [[NODES, ROAD, mapArt], [NODES2, ROAD2, mapArt2]].map(([at, R, art]) => { const box = h('div', 'mapart'); box.innerHTML = `<svg viewBox="0 0 800 700" aria-hidden="true">${art()}${road(R)}</svg>`; return { at, R, box, went: box.querySelector('.went') }; });
+  const turn = h('button', 'btn sub turn'), mapFit = h('div', 'mapfit', ...MAPS.map((m) => m.box), nodesBox); turn.type = 'button'; turn.addEventListener('click', () => { chap = 1 - chap; sound('tap'); drawMap(); });
+  let chap = 0, chapters = [], nextStage = -1;
+  const cardNo = h('span', 'cardno'), cardName = h('h3'), cardRec = h('p', 'rec'), cardGoals = [0, 1, 2].map(() => h('span')), howBtn = button('방법', 'sub how', () => openTeach()), goBtn = button('출발', 'main big go', () => depart());
   const champ = h('p', 'champ'), finTop = h('p', 'champ'); let nodes = [], stages = [], sel = 0, top = null;
   // 1위와 내 순위를 별명과 기록으로 함께 보여 준다
   function paintChamp(el, id) {
@@ -332,33 +361,38 @@ export function createUI(root) {
   const loadTop = (el, id) => { paintChamp(el, id()); emit('board', (d) => { if (d.stages || !top) top = d; else top = { ...top, me: d.me }; paintChamp(el, id()); }); };
   function select(i, quiet) {
     sel = i; const q = stages[i]; if (!q) return;
-    nodes.forEach((b, k) => { cls(b, 'sel', k === i); b.setAttribute('aria-pressed', k === i); });
-    text(cardNo, `스테이지 ${i + 1}`); text(cardName, q.def.name);
+    nodes.forEach((b, k) => { const on = k + chapters[chap].from === i; cls(b, 'sel', on); b.setAttribute('aria-pressed', on); });
+    text(cardNo, `스테이지 ${i + 1 - chapters[chap].from}`); text(cardName, q.def.name);
     text(cardRec, !q.unlocked ? '아직 갈 수 없어요' : q.best ? `최고 ${q.best.toLocaleString('ko-KR')}점 · ${q.rank || '-'}등급` : '첫 도전!');
     ['완주하기', '사과 80% 모으기', q.def.mission.text].forEach((t, k) => text(cardGoals[k], t));
-    goBtn.disabled = !q.unlocked; text(goBtn, q.unlocked ? '출발' : '앞 스테이지를 먼저 깨요'); cls(goBtn, 'big', q.unlocked);
+    howBtn.hidden = q.def.mission.type !== 'perfects'; howBtn.setAttribute('aria-label', '퍼펙트 착지 방법 보기'); goBtn.disabled = !q.unlocked; text(goBtn, q.unlocked ? '출발' : '앞 스테이지를 먼저 깨요'); cls(goBtn, 'big', q.unlocked);
     paintChamp(champ, q.def.id); if (!quiet) sound('select', { i });
   }
-  function depart() { if (stages[sel]?.unlocked) emit('stage', sel); }
+  function depart() { if (stages[sel]?.unlocked) teachFirst(stages[sel].def.mission.type === 'perfects', () => emit('stage', sel)); }
   function openMap(d) {
-    stages = d.stages || []; text(mapTitle, `${d.chapter?.name || ''} 여행 지도`);
+    stages = d.stages || []; chapters = d.chapters; nextStage = d.next ?? -1; chap = Math.max(0, chapters.findIndex((c) => nextStage >= c.from && nextStage < c.to));
     mapPurse.set(won(d.purse), '');
-    text(mapStars, `${stages.reduce((n, q) => n + (q.stars || 0), 0)} / ${stages.length * 3}`);
-    const next = d.next ?? -1, done = stages.length > 0 && stages.every((q) => q.stars);
-    nodes = stages.map((q, i) => {
+    drawMap();
+  }
+  function drawMap() { // 장마다 지도 한 장. 아직 만드는 중인 자리는 이름만 보여 준다
+    const C = chapters[chap], M = MAPS[chap], list = stages.slice(C.from, C.to); text(mapTitle, `${C.name} 여행 지도`); MAPS.forEach((m, k) => { m.box.hidden = k !== chap; });
+    text(mapStars, `${list.reduce((n, q) => n + (q.stars || 0), 0)} / ${list.length * 3}`);
+    const next = nextStage - C.from, done = list.every((q) => q.stars) && !C.soon;
+    nodes = list.map((q, i) => {
       const s3 = stars3(); s3.forEach((e, k) => cls(e, 'on', k < (q.stars || 0)));
       const b = h('button', 'node' + (q.unlocked ? '' : ' locked'),
-        !done && i === next ? h('span', 'here', '다음') : null,
+        !done && i === next && !q.rank ? h('span', 'here', '다음') : null,
         h('span', 'dot', q.unlocked ? h('b', '', String(i + 1)) : icon('lock'), q.rank ? h('i', 'nrank', q.rank) : null),
         h('span', 'nstars', ...s3), h('span', 'nname', q.def.name));
-      b.type = 'button'; b.style.left = NODES[i][0] / 8 + '%'; b.style.top = NODES[i][1] / 7 + '%';
+      b.type = 'button'; b.style.left = M.at[i][0] / 8 + '%'; b.style.top = M.at[i][1] / 7 + '%';
       b.setAttribute('aria-label', `${i + 1} ${q.def.name}, ${q.unlocked ? `별 ${q.stars || 0}개` : '잠김'}`);
-      b.addEventListener('click', (e) => { if (i === sel && e.detail === 0) depart(); else select(i); }); // 키보드로 고른 곳을 한 번 더 누르면 출발
+      b.addEventListener('click', (e) => { if (i + C.from === sel && e.detail === 0) depart(); else select(i + C.from); }); // 키보드로 고른 곳을 한 번 더 누르면 출발
       return b;
     });
-    nodesBox.replaceChildren(...nodes);
-    went.setAttribute('d', roadPath(done ? 11 : stages.reduce((m, q, i) => (q.unlocked ? i : m), 0) * 2));
-    select(next >= 0 && next < stages.length ? next : Math.min(sel, stages.length - 1), true); loadTop(champ, () => stages[sel]?.def.id);
+    const soon = (C.soon || []).map((name, k) => { const p = M.at[list.length + k], b = h('div', 'node locked soon', h('span', 'dot', icon('lock')), h('span', 'nname', name)); b.style.left = p[0] / 8 + '%'; b.style.top = p[1] / 7 + '%'; return b; });
+    nodesBox.replaceChildren(...nodes, ...soon); const o = chapters[1 - chap]; text(turn, chap ? `‹ ${o.name}` : `${o.name} ›`); cls(turn, 'back', !!chap);
+    M.went.setAttribute('d', roadPath(done ? M.R.length - 1 : list.reduce((m, q, i) => (q.unlocked ? i : m), 0) * 2, M.R));
+    select(next >= 0 && next < list.length ? nextStage : Math.max(C.from, Math.min(sel, C.to - 1)), true); loadTop(champ, () => stages[sel]?.def.id);
   }
 
   // ---------- 자전거 가게 ----------
@@ -494,11 +528,20 @@ export function createUI(root) {
     text(rMsg, !d.online ? '친구 랭킹은 곧 열려요! 내 고스트와는 지금도 달릴 수 있어요' : d.error ? ERR[d.error] || '랭킹을 불러오지 못했어요' : !d.me || naming ? '별명과 주행 기록만 서버에 저장돼요' : '');
   }
   const loadRank = () => emit('board', (d) => { R0 = d; if (modal === rankBox) paintRank(); });
-  function openRank(week) { naming = false; wk = week ?? (screen !== 'map' && !!weekId); const i = stages.findIndex((q) => q.def.id === (screen === 'map' ? stages[sel]?.def.id : def?.id)); rs = Math.max(0, i); openModal(rankBox); loadRank(); }
+  function openRank(week) { naming = false; wk = week ?? (screen !== 'map' && !!weekId); const i = stages.findIndex((q) => q.def.id === (screen === 'map' ? stages[sel]?.def.id : def?.id)); rs = i < NODES.length ? Math.max(0, i) : 0; openModal(rankBox); loadRank(); }
 
   // 홈 화면에 추가: 함수면 그 함수를 부르고, 'ios'면 그림으로 안내한다
   let install = null;
   const step3 = (n, name, ...t) => h('li', '', h('b', 'stepn', n), name ? icon(name) : null, h('span', '', ...t));
+  // 퍼펙트 착지 배우기. 이 미션이 있는 스테이지로 처음 떠날 때 한 번 저절로 열린다
+  const landArt = h('div', 'landart'); landArt.innerHTML = LANDING; let afterTeach = null;
+  const teachGo = button('알겠어요!', 'main', () => { const f = afterTeach; afterTeach = null; closeModal(); f?.(); }), way = (n, ...t) => h('li', '', h('b', 'no', n), h('span', '', ...t));
+  const teachBox = sheet('teach', '퍼펙트 착지', h('div', 'mbody', landArt,
+    h('ol', 'ways', way('1', '언덕 ', h('b', '', '꼭대기를 넘을 때까지'), ' 기다려요'), way('2', '내려가기 시작하면 ', h('b', '', '짧게 톡!'), ' 길게 누르면 높이 떠서 놓쳐요'), way('3', '내리막에 사뿐히 앉으면 퍼펙트!')),
+    h('p', 'note', '속도가 확 붙고 부스터도 차요. 부스터를 쓰는 동안에는 길게 뛰어도 잘 돼요.')), h('div', 'mfoot', teachGo));
+  const openTeach = (f) => { afterTeach = typeof f === 'function' ? f : null; openModal(teachBox); teachGo.focus({ preventScroll: true }); };
+  const goNext = () => teachFirst(def?.id === 'c1', () => emit('next')); // 2스테이지 미션이 퍼펙트 착지다
+  function teachFirst(need, f) { let seen = perfects >= ENOUGH; try { seen ||= !!localStorage.getItem(PKEY + '-guide'); localStorage.setItem(PKEY + '-guide', need || seen ? '1' : ''); } catch { seen = true; } if (need && !seen) openTeach(f); else f(); }
   const iosBox = sheet('ios', '홈 화면에 추가', h('div', 'mbody', h('ol', 'steps', step3('1', 'share', '공유 버튼을 눌러요 (안 보이면 … 안에 있어요)'), step3('2', 'plus', '목록에서 "홈 화면에 추가"를 골라요'), step3('3', 'check', '오른쪽 위 "추가"를 누르면 끝!'))),
     h('div', 'mfoot', button('알겠어요', 'main', () => closeModal())));
   const installBtn = button('홈 화면에 추가', 'sub', async () => { if (install === 'ios') openModal(iosBox); else try { await install?.(); } catch { /* 설치 창을 띄울 수 없음 */ } });
@@ -560,7 +603,7 @@ export function createUI(root) {
       h('div', 'titlebox' + (inapp ? ' two' : ''), h('h1', 'ol', '복동 ', h('span', '', '라이드')), h('p', 'sub', '충주 — 탄금대 가는 길'),
         h('div', 'modes', button('스토리 모드', 'main big', () => emit('start')), button('아이템 배틀', 'sub big2', () => emit('battle')), button('주간 대결', 'sub week', () => openRank(true))), installBtn, controls, inapp)),
     pause: panel('pause', '일시정지', h('div', 'card', h('h2', '', '잠깐 쉬어가기'),
-      button('계속 달리기', 'main', resume), h('div', 'pair', restartBtn(), mapBtn(), talkBtn()), h('div', 'pair', soundSet, vibeSet))),
+      button('계속 달리기', 'main', resume), h('div', 'pair', restartBtn(), mapBtn(), talkBtn()), h('div', 'pair', soundSet, vibeSet), button('퍼펙트 착지 방법', 'sub how', () => openTeach()))),
     over: panel('over', '게임 오버', h('div', 'card', h('h2', '', '아이고, 넘어졌다!'), overLeft, overPurse.el,
       retryBtn, h('div', 'pair', restartBtn(), mapBtn(), talkBtn()))),
     finish: panel('finish', '완주', h('div', 'card book',
@@ -570,8 +613,8 @@ export function createUI(root) {
         h('ul', 'goals', ...goals.map((q) => q.el)), finPurse.el,
         nextBtn, h('div', 'pair', button('다시', 'sub', () => emit('restart')), finMap, rankBtn(), button('의견', 'sub', openTalk))))),
     map: panel('map', '여행 지도', h('div', 'maparea', mapFit),
-      h('div', 'maphead', mapTitle, h('span', 'total', icon('star', 'star on'), mapStars)),
-      h('div', 'stagecard', h('div', 'cardhead', cardNo, cardName, cardRec, champ), h('ul', 'todo', ...cardGoals.map((q) => h('li', '', icon('star', 'star on'), q))), goBtn, mapPurse.el, h('div', 'pair', rankBtn(), button('백업', 'sub', openBackup), button('의견', 'sub', openTalk)))),
+      h('div', 'maphead', mapTitle, h('span', 'total', icon('star', 'star on'), mapStars)), turn,
+      h('div', 'stagecard', h('div', 'cardhead', cardNo, cardName, cardRec, champ), h('ul', 'todo', ...cardGoals.map((q, i) => h('li', '', icon('star', 'star on'), q, i === 2 ? howBtn : null))), goBtn, mapPurse.el, h('div', 'pair', rankBtn(), button('백업', 'sub', openBackup), button('의견', 'sub', openTalk)))),
     garage: panel('garage', '자전거 가게', h('div', 'maphead', h('h2', '', '자전거 가게'), h('span', 'total', icon('apple'), gPurse)),
       h('div', 'gcard', h('div', 'tabs', ...tabs.map((t) => t.b)), bikeTab, partTab, h('div', 'gfoot', button('지도로', 'sub', () => emit('map')), gBuy))),
     story: panel('story', '대화', face, sayBox, button('건너뛰기', 'sub skip', () => endStory())),
@@ -581,7 +624,7 @@ export function createUI(root) {
   paintMute();
 
   root.classList.add('bui');
-  root.replaceChildren(hud, cineBox, ...Object.values(screens), soundBtn, talkBox, iosBox, backBox, rankBox);
+  root.replaceChildren(hud, cineBox, ...Object.values(screens), soundBtn, talkBox, iosBox, backBox, rankBox, teachBox);
   setTouch(touch);
 
   // ---------- 짧은 연출 ----------
@@ -604,6 +647,14 @@ export function createUI(root) {
 
   // 첫 코스 안내. 한 번 해 보면 다시 나오지 않는다.
   const learned = new Set();
+  // 퍼펙트 착지: 꼭대기를 넘은 내리막에서 짧게 뛰어야 된다. 몇 번 성공할 때까지 때를 알려 주고, 놓치면 이유를 말해 준다
+  let hop = null, popRest = -1;
+  function jumped(g) { hop = { s: g.s, slope: course.slope(g.s) }; if (hintId === 'pop') { popRest = g.s; setHint(''); } }
+  function missed(e, g) {
+    const q = hop; hop = null; if (!q || perfects >= ENOUGH || g.boost > 0 || course.obstacles.some((o) => o.s > q.s - 1 && o.s < g.s + 2) || course.gapAt(q.s + 4) || course.gapAt(g.s - 2)) return; // 무언가를 넘으려고 뛴 것은 빼고
+    let near = false; for (let d = 4; d <= 28; d += 4) near ||= course.slope(q.s + d) < -0.05;
+    if (q.slope < -0.05) popup('아깝다!', e.air < T.perfectMinAir ? '조금 더 내려가서 톡!' : '조금 더 짧게 톡!', 'sky', 1); else if (q.slope > 0.02 && near) popup('조금 빨라요!', '꼭대기를 넘은 뒤에 톡!', 'sky', 1);
+  }
   let hintId = '', boostHintT = 0;
   const tried = { jump: false, crouch: false };
   function pressed(a) {
@@ -623,7 +674,8 @@ export function createUI(root) {
   }
   function updateHint(g, dt) {
     let id = '';
-    for (const q of def.hints || []) if (HINTS[q.id] && !learned.has(q.id) && g.s >= q.s && g.s < q.s + HINTS[q.id].to) id = q.id;
+    const well = perfects >= ENOUGH, rest = popRest >= 0 && g.s >= popRest && g.s < popRest + 40;
+    for (const q of def.hints || []) if (HINTS[q.id] && !learned.has(q.id) && !((q.id === 'crest' || q.id === 'pop') && (well || !g.grounded || rest)) && g.s >= q.s && g.s < q.s + HINTS[q.id].to) id = q.id;
     if (!id && g.dog && g.gauge >= 100 && g.boost <= 0) id = 'escape'; // 추격 중에는 부스터가 답이다
     else if (!id && g.gauge >= 100 && g.boost <= 0 && !learned.has('boost')) {
       boostHintT += dt; id = 'boost';
@@ -637,7 +689,7 @@ export function createUI(root) {
 
   // 새 판이 시작되면 남은 연출을 지운다. update에는 매번 같은 화면용 사본이 오므로 객체 비교로는 알 수 없다
   function clearShow() {
-    signT = flagT = npcT = speedT = popT = lastT = 0; npcWait = false; popNext = null;
+    hop = null; popRest = -1; signT = flagT = npcT = speedT = popT = lastT = 0; npcWait = false; popNext = null;
     popAnim.forEach((a) => a.cancel()); popAnim.length = 0;
     setCine(false); cls(sign, 'on', false); cls(flag, 'on', false); cls(bubble, 'on', false); setHint(''); setZone('l'); setZone('r');
   }
@@ -659,12 +711,13 @@ export function createUI(root) {
       case 'checkpoint': flagT = signT > 0 ? Math.max(signT, 1.1) : 1.7; cls(flag, 'on', true); break;
       case 'cineStart': setCine(true, e); break;
       case 'npc': { const id = def.npcs[e.i]?.id, line = npcLines[e.i]; if (!line) break; text(npcName, cast[id]?.name || ''); text(npcLine, line); npcT = 2.5; npcWait = true; break; }
-      case 'land': if (!e.perfect) break; learned.add('perfect'); buzz(18); popup('퍼펙트!', g.combo > 1 ? `${g.combo}연속!` : '', 'gold', 3); break;
+      case 'jump': jumped(g); break;
+      case 'land': if (!e.perfect) { missed(e, g); break; } hop = null; if (perfects < ENOUGH) { perfects++; try { localStorage.setItem(PKEY, String(perfects)); } catch { /* 저장소 차단 */ } } buzz(18); popup('퍼펙트!', g.combo > 1 ? `${g.combo}연속!` : '', 'gold', 3); break;
       case 'hit': case 'fall': buzz(60); break;
       case 'dogBite': buzz([40, 30, 40]); break;
       case 'near': popup('아슬아슬!', '', 'sky', 1); break;
       case 'dogEscape': popup('따돌렸다!', '', 'leaf', 2); break;
-      case 'double': learned.add('double'); break;
+      case 'double': hop = null; learned.add('double'); break;
       case 'boost': learned.add('boost'); buzz([25, 25, 70]); break;
     }
   }
@@ -718,7 +771,7 @@ export function createUI(root) {
     text(finTitle, d.weekly ? '주간 대결 완주!' : `${name} 완주!`); text(finLine, RANK_LINE[d.rank] || RANK_LINE.C);
     text(finScore, (d.score ?? 0).toLocaleString('ko-KR') + '점');
     text(finBest, d.isBest ? '최고 기록!' : `최고 ${(d.best ?? d.score ?? 0).toLocaleString('ko-KR')}점`); cls(finBest, 'new', d.isBest);
-    text(finTime, d.steps ? clock2(d.steps) : clock(d.time ?? 0)); finDuel.hidden = !d.duel && !(d.better === null);
+    text(finTime, d.steps ? clock2(d.steps) : clock(d.time ?? 0)); finDuel.hidden = !d.duel && !(d.better === null && d.ranked);
     if (d.duel) { const q = d.duel, t = (Math.abs(q.diff) / 120).toFixed(2); text(finDuel, q.diff < 0 ? `${q.name} 이김! ${t}초 빨라요` : q.diff > 0 ? `${q.name}보다 ${t}초 늦었어요` : `${q.name}, 똑같아요!`); cls(finDuel, 'new', q.diff < 0); if (q.diff < 0) sound('buy'); }
     else if (d.better === null) { text(finDuel, '이어 달린 판은 랭킹에 안 올라가요'); cls(finDuel, 'new', false); }
     const pct = d.pct ?? 0;
