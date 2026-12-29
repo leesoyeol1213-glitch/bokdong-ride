@@ -6,7 +6,7 @@ export function createView(THREE, scene) {
   let course;
   const camera = new THREE.PerspectiveCamera(50, 1, 0.3, 900);
   const look = new THREE.Vector3();
-  const tall = { lat: 12, back: 14, up: 7.4, ahead: 8.5, fov: 68, see: 2.1 }; // 세로 화면(휴대폰) 카메라(길이 8시에서 2시로 눕는다): 옆, 뒤, 위 거리와 바라보는 앞쪽. 비스듬히 봐야 경운기와 틈의 길이가 보인다
+  const tall = { lat: 10.1, back: 11.8, up: 6.3, ahead: 7.9, fov: 68, see: 2.1 }; // 세로 화면(휴대폰) 카메라(길이 8시에서 2시로 눕는다): 옆, 뒤, 위 거리와 바라보는 앞쪽. 비스듬히 봐야 경운기와 틈의 길이가 보인다
   let camS = 0, camY = 0, chase = 0, front = 1, shake = 0, kick = 0, hunt = 0, snap = true;
 
   // 가게에서는 카드에 가리지 않게 장면을 옆이나 위로 민다
@@ -27,8 +27,8 @@ export function createView(THREE, scene) {
     shake = Math.max(0, shake - dt * 2.4); kick += ((g.boost > 0 ? 1 : 0) - kick) * ease(5, dt);
 
     hunt += ((g.dog ? 1 : 0) - hunt) * ease(1.6, dt); // 추격 중에는 물러나서 뒤쪽 강아지까지 보여준다
-    const lat = hunt * (portrait ? -4.8 : 5) + mix(portrait ? tall.lat : mix(11, 4.6, chase), portrait ? 4.2 : 4.4, front);
-    const back = hunt * (portrait ? 6.5 : 1.5) + mix(portrait ? tall.back : mix(3, 9, chase), -5.2, front);
+    const lat = hunt * (portrait ? -3.4 : 5) + mix(portrait ? tall.lat : mix(11, 4.6, chase), portrait ? 4.2 : 4.4, front);
+    const back = hunt * (portrait ? 7.5 : 1.5) + mix(portrait ? tall.back : mix(3, 9, chase), -5.2, front);
     const up = mix(portrait ? tall.up : mix(3.5, 4.3, chase), 1.7, front);
     const ahead = -hunt * (portrait ? 6 : 3.2) + mix(portrait ? tall.ahead : mix(4.2, 9, chase), portrait ? 0 : -1.6, front);
     const p = course.pose(camS - back, lat), q = course.pose(camS + ahead, 0);
