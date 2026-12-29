@@ -584,3 +584,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #bfe3ee; ove
   .bui .stagecard { grid-template-columns: 1fr 1.6fr; } .bui .stagecard .btn.purse { gap: .3em; padding-inline: .55em; } .bui .stagecard .pt b { font-size: 1em; } .bui .stagecard .pgo .ic { display: none; }
   .bui .here { bottom: calc(100% - 1em); right: calc(50% + .6em); padding-inline: .6em; } .bui .here::before { display: none; }
 }
+/* 랭킹 1위와 내 순위 */
+.bui .champ { display: flex; flex-wrap: wrap; gap: .3em .45em; margin-top: .4em; font-size: max(13px, .92em); font-weight: 700; } .bui .champ[hidden] { display: none; }
+.bui .champ span { background: #f7ebcb; border-radius: .7em; padding: .1em .6em .15em; white-space: nowrap; } .bui .champ span:first-child { background: #ffe08a; } .bui .champ .mine { box-shadow: inset 0 0 0 2px var(--ink); } .bui .stats .champ { margin-top: 0; }
+@media (orientation: portrait) { .bui .stats .champ { justify-content: center; } }
+.bui .rname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (orientation: portrait) { .bui .stagecard .rec { position: absolute; right: 1.4em; top: .9em; margin: 0; } }
+@media (orientation: landscape) and (max-height: 480px) { .bui .stats .goals { display: flex; flex-wrap: wrap; gap: .2em .9em; } }

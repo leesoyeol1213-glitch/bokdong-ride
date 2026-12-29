@@ -97,7 +97,7 @@ function finished() {
   // 처음부터 이어하기 없이 달린 주행만 기록이 된다
   const run = log && { steps: log.steps, ...rig, log: log.text() }, better = run && save.keepGhost(def.id, run);
   const duel = run && rival && ghost ? { name: rival.name, diff: run.steps - rival.steps } : null;
-  ui.setRank(null); if (better && online && save.me) upload(def.id).then((r) => ui.setRank(r && !r.error ? r : null));
+  ui.setRank(null); ui.setTop(); if (better && online && save.me) upload(def.id).then((r) => { ui.setRank(r && !r.error ? { ...r, name: save.me?.name } : null); ui.setTop(); });
   const end = def.id + '-end', seenEnd = () => save.mark(end); // 끝 대화를 다 봤을 때만 표시한다. 중간에 닫으면 다음 완주 때 다시 나온다
   const result = () => { audio.setScene(def.id); setMode('finish', { ...r, time: g.t, steps: run?.steps, better, duel, joined: !!save.me, online, best: rec.best, isBest: rec.isBest, pay, purse, bonus: (rec.first ? 100 : 0) + rec.newStars * 50, missionText: def.mission.text, hasNext: stage < STAGES.length - 1 }); };
   overAt = 0; mode = 'coast'; coast = 1.6; coastThen = () => {
