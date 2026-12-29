@@ -49,7 +49,7 @@ export const B = {
   lanes: 5, laneW: 1.25, laneRate: 7,   // 줄 수, 줄 사이, 옆으로 옮기는 빠르기
   cruise: 17.2, accel: 1.5, slope: 9, gravity: 34, jumpV: 11.2, buffer: 0.13,
   boostV: 25.5, boostT: 1.7, slowK: 0.62, slowT: 3.2, slipV: 1.9, slipNear: 1.8, slipFar: 9, slipT: 0.5,
-  stunT: 0.95, stunV: 4.5, safeT: 1.9, shieldT: 6,
+  stunT: 0.95, stunV: 4.5, safeT: 1.9, shieldT: 3,
   boxEvery: 118, boxBack: 1, rollT: 0.9,       // 상자 줄 간격, 다시 생기는 시간, 아이템이 정해지는 시간
   dogV: 8.5, dogX: 4.6, dogT: 7, jarLife: 45, bannerLife: 15, bannerH: 3, waveT: 1.05, waveR: 17,
   shoveSlow: 0.84, slamSlow: 0.66, shoveGain: 1.4, shoveRest: 0.7, kick: 6.5, reach: 1.9, // 몸싸움: 밀린 쪽이 느려지는 정도, 길가에 몰렸을 때, 민 쪽이 얻는 속도, 다시 밀리기까지, 튕기는 세기, 닿는 앞뒤 거리

@@ -2,7 +2,7 @@
 import { SERVER } from './config.js';
 import { RULES } from './ghost.js';
 import { save } from './save.js';
-const base = (typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('server')) || SERVER; // ?server= 는 시험용(내 PC에서만)
+export const base = (typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).get('server')) || SERVER; // ?server= 는 시험용(내 PC에서만)
 export const online = !!base;
 async function call(path, body) { // 실패하면 { error }를 돌려준다
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 8000);

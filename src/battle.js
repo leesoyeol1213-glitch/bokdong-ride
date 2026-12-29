@@ -92,7 +92,7 @@ export function stepBattle(w, inputs = {}, dt = DT) {
   w.events.length = 0; const was = w.t; w.t += dt; const C = w.course;
   if (w.t < 0) { if (Math.ceil(-was) !== Math.ceil(-w.t) || was === -B.countdown) emit(w, 'count', null, { n: Math.ceil(-w.t) }); return w; }
   if (was < 0) emit(w, 'go');
-  const mine = w.riders.find((r) => r.human && racing(r));
+  const men = w.riders.filter((r) => r.human && racing(r)), mine = men.length && { s: men.reduce((a, r) => a + r.s, 0) / men.length }; // 컴퓨터는 사람들 근처에서 달린다
   for (const r of w.riders) {
     const inp = r.human && !r.time && !r.auto ? inputs[r.i] || NONE : brain(w, r, dt);
     for (const k of ['rest', 'stun', 'safe', 'boost', 'slow', 'shield', 'buf']) if (r[k] > 0) r[k] = Math.max(0, r[k] - dt);
@@ -110,7 +110,7 @@ export function stepBattle(w, inputs = {}, dt = DT) {
     const h = C.height(r.s);
     if (r.grounded) { const vg = (h - r.y) / dt, fall = r.y + r.vy * dt - 0.5 * B.gravity * dt * dt; if (r.vy > 1.5 && fall > h + 0.004) { r.grounded = false; r.y = fall; r.vy -= B.gravity * dt; } else { r.y = h; r.vy = clamp(vg, -12, 9); } if (r.buf > 0 && r.stun <= 0) { r.grounded = false; r.vy = Math.max(0, r.vy * 0.5) + B.jumpV; r.buf = 0; emit(w, 'jump', r); } }
     else { r.vy -= B.gravity * dt; r.y += r.vy * dt; if (r.y <= h) { const air = -r.vy; r.y = h; r.vy = 0; r.grounded = true; emit(w, 'land', r, { impact: air }); } }
-    if (!r.time && r.s >= C.finish) { r.time = w.t; w.left--; emit(w, 'finish', r); }
+    if (!r.time && r.s >= C.finish) { r.time = w.t; w.left--; emit(w, 'finish', r, { rank: w.riders.filter((q) => q.time).length }); }
   }
   // 앞사람을 뚫고 지나가지 못한다. 부스터는 옆으로 밀어낸다
   for (const r of w.riders) for (const o of w.riders) if (o !== r && racing(r) && racing(o) && o.lane === r.lane && r.grounded && o.grounded && o.s >= r.s && o.s - r.s < 1.7 && (o.s > r.s || o.i < r.i) && Math.abs(o.x - r.x) < 0.7) {
@@ -130,4 +130,18 @@ export function stepBattle(w, inputs = {}, dt = DT) {
       if (t.life > 0 && t.s >= r.s - 0.7) { t.life = 0; if (Math.abs(t.x - r.x) > 0.75 || up(w, r) > 0.45) emit(w, 'dodge', r, { by: t.by, kind: 'dog' }); else { hurt(w, r, t.by, 'dog'); } } }
   }
   w.things = w.things.filter((t) => t.life > 0); return w;
+}
+
+// ── 온라인: 서버가 경기 모습을 통째로 보내고, 받은 쪽은 같은 씨앗으로 만든 경기에 덮어쓴다
+const F = ['s', 'lane', 'x', 'v', 'y', 'vy', 'grounded', 'buf', 'stun', 'safe', 'boost', 'slow', 'shield', 'slip', 'rest', 'kick', 'item', 'roll', 'apples', 'time', 'hits', 'lastBy', 'think', 'hold', 'jumpAt', 'saw', 'auto'];
+const thin = (v) => (typeof v === 'number' ? Math.round(v * 1e5) / 1e5 : typeof v === 'boolean' ? +v : v ?? null);
+export const pack = (w) => ({
+  t: thin(w.t), z: w.seed, d: w.nid, r: w.riders.map((r) => F.map((k) => thin(r[k]))), g: w.things.map((t) => Object.fromEntries(Object.entries(t).map(([k, v]) => [k, thin(v)]))),
+  b: w.boxes.flatMap((b, i) => (b.back > 0 ? [[i, thin(b.back)]] : [])), a: w.apples.flatMap((a, i) => (a.back > 0 ? [i] : [])),
+});
+export function unpack(w, p) {
+  w.t = p.t; w.seed = p.z; w.nid = p.d; w.events.length = 0; w.things = p.g.map((t) => ({ ...t }));
+  w.riders.forEach((r, i) => { F.forEach((k, j) => { r[k] = p.r[i][j]; }); r.grounded = !!r.grounded; r.auto = !!r.auto; });
+  for (const b of w.boxes) b.back = 0; for (const [i, v] of p.b) w.boxes[i].back = v; for (const a of w.apples) a.back = 0; for (const i of p.a) w.apples[i].back = 1e9;
+  w.left = w.riders.filter(racing).length; rank(w); return w;
 }

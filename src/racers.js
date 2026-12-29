@@ -8,7 +8,7 @@ import { createHead } from './art/face.js';
 const HIP = [-0.25, 1.0], LEAN = 0.6, CR = 0.165, TH = 0.46, SH = 0.42;
 // 선수마다 자전거 색: 멀리서도 누군지 알아보게 옷과 짝을 맞춘다
 const PAINT = { bokdong: [0x4fb4ee, 0x2b7fc4], hm: [0xf47aa8, 0xb84a78], rk: [0xe04438, 0x8f2028], mc: [0x3f8ff0, 0x2f3c66], ky: [0xffc83a, 0xe07a1e], gu: [0x38a89c, 0x1f6f70], tk: [0x7cc05e, 0x3f7a44], ly: [0xff8f3a, 0xc85a1e], at: [0x8a63d8, 0x5a44a0] };
-export const RACERS = Object.keys(PAINT), colorOf = (id) => PAINT[id][0];
+export { WHO as RACERS } from './net.js'; export const colorOf = (id) => PAINT[id][0];
 
 function copy(b, g) { // 만들어진 모양을 덩어리에 옮겨 담는다
   const o = b.n, P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, X = g.index;

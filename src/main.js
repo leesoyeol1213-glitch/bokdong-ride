@@ -15,6 +15,7 @@ import { tune, reward } from './garage.js';
 import { createLog, createGhost, bitsOf, levels, splits } from './ghost.js';
 import { online, board, ghostOf, join, leave, send as upload, sendRest } from './online.js';
 import { createBattleMode } from './battlemode.js';
+import { CODE } from './net.js';
 import { setupMobile } from './mobile.js';
 
 const canvas = document.getElementById('cv');
@@ -135,11 +136,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && !ma
 // ── 배틀 모드: 스토리 세계를 치우고 battlemode.js에 화면을 넘긴다. 나오면 다시 짓는다
 view.render = () => renderer.render(scene, view.camera);
 let battle = null;
-tap('battle', () => {
+const openBattle = (code) => {
   battle ||= createBattleMode({ THREE, scene, view, audio, portraits, save, low, calm, host: document.getElementById('ui'), later: (f) => { if (manual) f(); else requestAnimationFrame(() => setTimeout(f, 30)); },
     onExit() { rider.group.visible = true; prepare(() => load(0), () => setMode('title')); } });
-  mobile.fullscreen(); setMode('battle'); mobile.awake(true); world?.dispose(); world = null; stage = warmed = -1; rider.group.visible = dog.group.visible = false; if (ghostRider) ghostRider.group.visible = false; battle.open();
-});
+  mobile.fullscreen(); setMode('battle'); mobile.awake(true); world?.dispose(); world = null; stage = warmed = -1; rider.group.visible = dog.group.visible = false; if (ghostRider) ghostRider.group.visible = false; battle.open(code);
+};
+tap('battle', () => openBattle());
 
 // ── 한 프레임 ─────────────────────────────────────────
 function send(e) { world.onEvent(e, g); rider.onEvent(e); view.onEvent(e, g); ui.onEvent(e, g); audio.onEvent(e, g); }
@@ -171,6 +173,7 @@ function simulate(dt) {
 }
 function frame(dt, draw = true) {
   if (battle?.on) return battle.frame(dt, draw, view.render);
+  if (!world) return; // 배틀에서 나와 다시 짓는 동안
   time += dt;
   if (mode === 'play') { if (g.status === 'run') simulate(dt); else if (overAt && time > overAt) { overAt = 0; const half = Math.max(0, Math.floor(g.apples / 2) - paid); paid += half; setMode('over', { pay: half, purse: save.earn(half) }); } }
   if (g.status === 'finish') { // 결승선을 지나 천천히 멈춘다
@@ -206,7 +209,9 @@ function loop(now) {
   // 느린 기기는 해상도를 자동으로 낮춘다
   if ((mode === 'play' || battle?.phase === 'race') && raw < 0.5) { seen++; if (raw > 0.024) slow++; if (seen >= 90) { if (slow > 45 && ratio > 0.8) { ratio = Math.max(0.8, ratio * 0.8); renderer.setPixelRatio(ratio); } seen = slow = 0; } }
 }
-load(0); resize(); setMode('title'); requestAnimationFrame((t) => { last = t; loop(t); });
+load(0); resize(); setMode('title');
+const invited = new URLSearchParams(location.search).get('room'); if (online && CODE.test(invited || '')) openBattle(invited); // 카톡으로 받은 초대 링크
+ requestAnimationFrame((t) => { last = t; loop(t); });
 
 // 자동 검사용 (tools/shot.mjs)
 window.__ride = {
