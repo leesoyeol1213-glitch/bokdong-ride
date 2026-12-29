@@ -69,6 +69,7 @@ export function buildCourse(def) {
   }
   for (let s = 25; s < def.length - 60; s += 34) for (let i = 0; i < 5; i++) { const q = s + i * 2.2; if (!near(q)) apples.push({ s: q, up: 0.9 }); }
   for (let i = apples.length - 1; i >= 0; i--) if (apples[i].s > def.length - 102) apples.splice(i, 1); // 결승선 뒤는 먹을 수 없다
+  if (def.wide) apples.length = 0; // 배틀 코스의 사과는 battle.js가 줄마다 놓는다
   apples.sort((p, q) => p.s - q.s);
   for (const p of apples) p.y = base(p.s) + p.up;
 

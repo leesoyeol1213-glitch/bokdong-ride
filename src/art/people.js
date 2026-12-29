@@ -28,6 +28,7 @@ const S = {
     wear(b, pf) { trunk(b, pf, 0.13, 1.165, 0x9aa1ad, 26); b.lathe(0, 0, 0, [[0.05, 0.1], [0.2, 0.12], [0.21, 0.135]], 24, 0x6d737f); wrapCollar(b, pf, 0xeceef2, 0.02, 0.8); strip(b, pf, [[0.79, -3.1], [0.79, 0], [0.79, 3.1]], [0.008, 0.02], 0x7d8490, 0.006); legs(b, { pant: 0x7d8490, len: 2, shoe: 0xe5e0d4, sole: 0x9c8a6a }); // 어깨에서 허리로 걸친 굵은 염주
       for (let i = 0; i <= 26; i++) { const t = i / 26, f = t < 0.62, u = f ? t / 0.62 : (t - 0.62) / 0.38, y = f ? lerp(1.105, 0.72, u ** 0.85) : lerp(0.72, 1.105, u), a = f ? lerp(-1.75, 1.5, u ** 0.9) : lerp(1.9, 4.5, u), p = at(pf, y, a, 0.022); b.sph(p[0], p[1], p[2], 0.0225, 0.0225, 0.0225, 0xa5663a, 0x54301c, { d: 2 }); } } },
 };
+export const LOOKS = S;
 const skullTop = (v, a) => { const u = Math.abs(a > Math.PI ? 2 * Math.PI - a : a) / Math.PI; return skull(Math.max(0.001, v * lerp(0.3, 0.62, ss(0.1, 0.8, u)) * Math.PI), a, v === 1 ? -0.0005 : 0.0018); };
 
 // ── 표정별 팔 자세: [팔꿈치, 손목, 손 모양]. z는 바깥쪽이 +

@@ -106,5 +106,5 @@ export function createView(THREE, scene) {
     if (g.boost > 0) burst(here(g.s - 0.9, g.y + 0.5), 3, { colors: ['#ff7a2f', '#ffd84d', '#ff4d3a'], spread: 1, up: 1, size: 0.17, life: 0.45, g: -1 });
     else if (g.grounded && g.v > 19) burst(here(g.s - 0.8, g.y + 0.05), 1, { colors: DUST, spread: 0.8, up: 1.4, size: 0.13, life: 0.5, fwd: 3 });
   }
-  return { camera, update, setCourse(c) { course = c; snap = true; }, onEvent, tick(g, dt) { trailUpdate(g, dt); particles(dt); }, cut() { snap = true; }, shift, resize(w, h) { W = w; H = h; shifted = -1; camera.clearViewOffset(); camera.aspect = w / h; camera.updateProjectionMatrix(); snap = true; } };
+  return { camera, burst, render: null, update, setCourse(c) { course = c; snap = true; }, onEvent, tick(g, dt) { trailUpdate(g, dt); particles(dt); }, cut() { snap = true; }, shift, resize(w, h) { W = w; H = h; shifted = -1; camera.clearViewOffset(); camera.aspect = w / h; camera.updateProjectionMatrix(); snap = true; } };
 }

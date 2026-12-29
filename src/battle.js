@@ -1,0 +1,127 @@
+// 배틀 모드 규칙: 8명, 5줄, 아이템. three.js 없이 돌아가고 같은 입력과 씨앗이면 늘 같은 결과가 나온다.
+import { B, DT } from './config.js';
+
+export const ITEMS = {
+  apple: { name: '충주 사과', tip: '바로 가속!' }, dog: { name: '고등어', tip: '누룽지가 앞사람을 쫓아가요' }, jar: { name: '장독', tip: '내 뒤에 내려놓기' },
+  banner: { name: '현수막', tip: '뒤쪽 세 줄 막기' }, cloud: { name: '먹구름', tip: '앞선 모두가 느려져요' }, basket: { name: '소쿠리', tip: '한 번 막아 줘요' }, gayageum: { name: '가야금', tip: '주변 모두 휘청!' },
+};
+const WEIGHT = [ // 등수가 낮을수록 센 아이템
+  { jar: 38, basket: 27, banner: 20, apple: 15 }, { apple: 22, jar: 20, dog: 20, banner: 18, basket: 20 },
+  { apple: 30, dog: 28, gayageum: 20, banner: 8, cloud: 14 }, { apple: 42, dog: 20, cloud: 20, gayageum: 18 },
+];
+export const PRIZE = [120, 90, 75, 60, 50, 40, 30, 20];
+export const laneX = (l) => (l - (B.lanes - 1) / 2) * B.laneW;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), NONE = { move: 0, jump: false, item: false };
+const rand = (w) => { w.seed = (w.seed + 0x6d2b79f5) | 0; let t = Math.imul(w.seed ^ w.seed >>> 15, 1 | w.seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+// ids: 선수 순서대로. humans: 사람이 모는 선수 번호. level: AI 솜씨 0~1
+export function createBattle(course, { ids, humans = [0], seed = 1, level = 0.6 }) {
+  const w = { t: -B.countdown, seed: seed | 0, course, riders: [], things: [], boxes: [], apples: [], order: [], events: [], nid: 1, left: ids.length };
+  const grid = ids.map((_, i) => i); for (let i = grid.length - 1; i > 0; i--) { const j = Math.floor(rand(w) * (i + 1)); [grid[i], grid[j]] = [grid[j], grid[i]]; } // 출발 자리는 뽑기
+  ids.forEach((id, i) => { const g = grid[i], front = g < 4, lane = front ? [0, 1, 3, 4][g] : [0, 2, 3, 4][g - 4], s = front ? 6 : 2.4;
+    w.riders.push({ i, id, human: humans.includes(i), s, lane, x: laneX(lane), v: 0, y: course.height(s), vy: 0, grounded: true, buf: 0, stun: 0, safe: 0, boost: 0, slow: 0, shield: 0, slip: 0, item: null, roll: 0, apples: 0, time: 0, rank: i + 1, hits: 0, lastBy: -1, skill: clamp(level + (rand(w) - 0.5) * 0.3, 0.15, 1), think: rand(w) * 0.3, hold: 0, jumpAt: -1 }); });
+  for (let s = 95; s < course.finish - 60; s += B.boxEvery) if (!course.def.ramps.some((r) => s > r.s - 14 && s < r.s + 26)) { const skip = Math.floor(rand(w) * B.lanes); for (let l = 0; l < B.lanes; l++) if (l !== skip) w.boxes.push({ s, lane: l, x: laneX(l), back: 0 }); }
+  for (let s = 45; s < course.finish - 40; s += 39) { const l = Math.floor(rand(w) * B.lanes); for (let k = 0; k < 5; k++) { const q = s + k * 2.4; if (!w.boxes.some((b) => Math.abs(b.s - q) < 5)) w.apples.push({ s: q, lane: l, x: laneX(l), back: 0 }); } }
+  rank(w); return w;
+}
+function rank(w) {
+  w.order = w.riders.slice().sort((a, b) => (a.time && b.time ? a.time - b.time || a.i - b.i : a.time ? -1 : b.time ? 1 : b.s - a.s || a.i - b.i)); w.order.forEach((r, k) => { r.rank = k + 1; });
+}
+const emit = (w, type, r, o) => w.events.push({ type, who: r?.i, ...o });
+const up = (w, r) => r.y - w.course.height(r.s), racing = (r) => !r.time;
+function hurt(w, r, by, kind) { // 맞았을 때. 소쿠리가 있으면 대신 부서진다
+  if (r.safe > 0 || r.time) return false;
+  if (r.shield > 0) { r.shield = 0; r.safe = 0.6; emit(w, 'block', r, { by, kind }); return false; }
+  r.stun = B.stunT; r.safe = B.stunT + B.safeT; r.boost = 0; r.hits++; r.lastBy = by; emit(w, 'hurt', r, { by, kind }); return true;
+}
+function use(w, r) {
+  const k = r.item; if (!k || r.roll > 0 || r.stun > 0 || r.time) return; r.item = null; const ahead = w.order[r.rank - 2];
+  emit(w, 'use', r, { item: k });
+  if (k === 'apple') { r.boost = B.boostT; r.slow = 0; }
+  else if (k === 'basket') r.shield = B.shieldT;
+  else if (k === 'jar') w.things.push({ id: w.nid++, type: 'jar', s: r.s - 1.9, x: laneX(r.lane), lane: r.lane, by: r.i, life: B.jarLife });
+  else if (k === 'banner') { const a = clamp(r.lane - 1, 0, B.lanes - 3); w.things.push({ id: w.nid++, type: 'banner', s: r.s - 3.2, x: laneX(a + 1), lane: a + 1, by: r.i, life: B.bannerLife, age: 0 }); }
+  else if (k === 'cloud') { for (const o of w.riders) if (o.rank < r.rank && racing(o)) { if (o.shield > 0) { o.shield = 0; emit(w, 'block', o, { by: r.i, kind: 'cloud' }); } else { o.slow = B.slowT; emit(w, 'rain', o, { by: r.i }); } } }
+  else if (k === 'gayageum') w.things.push({ id: w.nid++, type: 'wave', s: r.s, x: r.x, by: r.i, life: B.waveT });
+  else if (k === 'dog') { if (ahead && racing(ahead)) { w.things.push({ id: w.nid++, type: 'dog', s: r.s + 1.6, x: r.x, by: r.i, to: ahead.i, life: B.dogT, v: r.v + 4 }); emit(w, 'chased', ahead, { by: r.i }); } else r.boost = Math.max(r.boost, 0.9); } // 1등이면 누룽지가 끌어 준다
+}
+const taken = (w, r, lane, gap = 1.75) => w.riders.find((o) => o !== r && racing(o) && o.lane === lane && Math.abs(o.s - r.s) < gap);
+function shift(w, r, dir) { // 옆줄로. 누가 있으면 밀어내고, 밀려날 자리가 없으면 막힌다
+  const to = r.lane + dir; if (to < 0 || to >= B.lanes || r.stun > 0) return false;
+  const o = taken(w, r, to);
+  if (o) { const on = to + dir; if (on < 0 || on >= B.lanes || taken(w, o, on)) { emit(w, 'bump', r, { to: o.i }); return false; } o.lane = on; emit(w, 'bump', r, { to: o.i, pushed: true }); }
+  r.lane = to; return true;
+}
+
+// ── AI: 사람처럼 늦게 보고 가끔 놓친다
+const seen = (r, t) => ((t.id * 7919 + r.i * 104729) % 1000) / 1000 < 0.45 + r.skill * 0.5;
+function danger(w, r, lane) {
+  let c = 0; const x = laneX(lane), look = 6 + r.v * 0.75;
+  for (const t of w.things) { const d = t.s - r.s; if (d < 0.5 || d > look || !seen(r, t)) continue; if (t.type === 'jar' && t.lane === lane) c += 5; if (t.type === 'banner' && Math.abs(t.x - x) < B.laneW * 1.5) c += 9; }
+  for (const o of w.riders) { const d = o.s - r.s; if (o !== r && racing(o) && o.lane === lane && d > 0 && d < 4 && o.v < r.v - 0.5) c += 2.5; }
+  if (!r.item) { const b = w.boxes.find((q) => q.lane === lane && !q.back && q.s > r.s + 1 && q.s < r.s + 34); if (b) c -= 2.2; }
+  for (const o of w.riders) { const d = o.s - r.s; if (o !== r && o.lane === lane && d > B.slipNear && d < B.slipFar) c -= 0.5; }
+  return c;
+}
+function brain(w, r, dt) {
+  const out = { move: 0, jump: false, item: false }; if (w.t < 0) return out;
+  if (r.jumpAt >= 0 && (r.jumpAt -= dt) < 0) { out.jump = true; r.jumpAt = -1; }
+  for (const t of w.things) if (seen(r, t) && r.jumpAt < 0 && r.grounded && r.saw !== t.id) {
+    if (t.type === 'jar' && t.lane === r.lane && t.s > r.s && t.s - r.s < r.v * 0.24 + 0.6) { r.saw = t.id; out.jump = true; }
+    if (t.type === 'dog' && t.to === r.i && r.s - t.s < 3.2) { r.saw = t.id; if (rand(w) < 0.3 + r.skill * 0.35) r.jumpAt = (1 - r.skill) * 0.25 * rand(w); }
+    if (t.type === 'wave' && t.by !== r.i && Math.abs(t.s - r.s) < B.waveR && t.life < 0.42) { r.saw = t.id; if (rand(w) < 0.4 + r.skill * 0.4) r.jumpAt = (1 - r.skill) * 0.5 * rand(w); }
+  }
+  if ((r.think -= dt) > 0) return out; r.think = 0.16 + (1 - r.skill) * 0.3 * rand(w);
+  let best = danger(w, r, r.lane) - 0.4, dir = 0; for (const d of rand(w) < 0.5 ? [-1, 1] : [1, -1]) { const l = r.lane + d; if (l < 0 || l >= B.lanes) continue; const c = danger(w, r, l) + (taken(w, r, l) ? 3 : 0); if (c < best) { best = c; dir = d; } } out.move = dir;
+  if (r.item && r.roll <= 0) { // 쓸 만한 때를 조금 기다린다
+    r.hold += 0.25; const near = (f, a, b) => w.riders.some((o) => o !== r && racing(o) && f(o) && Math.abs(o.s - r.s) > a && Math.abs(o.s - r.s) < b);
+    const good = r.item === 'jar' ? near((o) => o.s < r.s && o.lane === r.lane, 2, 14) : r.item === 'banner' ? near((o) => o.s < r.s, 3, 20) : r.item === 'gayageum' ? near(() => true, 0, 16) : r.item === 'dog' ? r.rank > 1 && w.order[r.rank - 2].s - r.s < 45 : r.item === 'apple' ? r.slow > 0 || r.hold > 0.8 : r.item === 'basket' ? w.things.some((t) => t.type === 'dog' && t.to === r.i) || r.hold > 2 : true;
+    if ((good && r.hold > 0.5 + (1 - r.skill)) || r.hold > 5) { out.item = true; r.hold = 0; }
+  }
+  return out;
+}
+
+// inputs: { 선수 번호: { move: -1|0|1, jump, item } } 한 스텝 동안 막 누른 것
+export function stepBattle(w, inputs = {}, dt = DT) {
+  w.events.length = 0; const was = w.t; w.t += dt; const C = w.course;
+  if (w.t < 0) { if (Math.ceil(-was) !== Math.ceil(-w.t) || was === -B.countdown) emit(w, 'count', null, { n: Math.ceil(-w.t) }); return w; }
+  if (was < 0) emit(w, 'go');
+  const mine = w.riders.find((r) => r.human && racing(r));
+  for (const r of w.riders) {
+    const inp = r.human && !r.time && !r.auto ? inputs[r.i] || NONE : brain(w, r, dt);
+    for (const k of ['stun', 'safe', 'boost', 'slow', 'shield', 'buf']) if (r[k] > 0) r[k] = Math.max(0, r[k] - dt);
+    if (r.roll > 0 && (r.roll -= dt) <= 0) { r.roll = 0; emit(w, 'got', r, { item: r.item }); }
+    if (inp.move && !r.time) shift(w, r, inp.move); if (inp.item) use(w, r); if (inp.jump) r.buf = B.buffer;
+    // 속도
+    const front = w.riders.find((o) => o !== r && racing(o) && o.lane === r.lane && o.s - r.s > B.slipNear && o.s - r.s < B.slipFar); r.slip = clamp(r.slip + (front && r.grounded ? dt : -dt * 2), 0, B.slipT);
+    let want = B.cruise - C.slope(r.s) * B.slope + (r.slip >= B.slipT ? B.slipV : 0);
+    if (!r.human) { want += (r.skill - 0.6) * 1.6; if (mine) want *= 1 + clamp((mine.s - r.s) / 500, -B.catchUp, B.catchUp); }
+    if (r.boost > 0) want = Math.max(want, B.boostV); if (r.slow > 0) want *= B.slowK; if (r.stun > 0) want = B.stunV; if (r.time) want = 9;
+    r.v += (want - r.v) * (1 - Math.exp(-(r.boost > 0 ? 5 : r.stun > 0 ? 7 : r.slow > 0 ? 4 : B.accel) * dt));
+    const x = laneX(r.lane); r.x += clamp(x - r.x, -B.laneRate * dt, B.laneRate * dt);
+    r.s += r.v * dt; if (r.s > C.finish + 70) { r.s = C.finish + 70; r.v = 0; }
+    // 위아래
+    const h = C.height(r.s);
+    if (r.grounded) { const vg = (h - r.y) / dt, fall = r.y + r.vy * dt - 0.5 * B.gravity * dt * dt; if (r.vy > 1.5 && fall > h + 0.004) { r.grounded = false; r.y = fall; r.vy -= B.gravity * dt; } else { r.y = h; r.vy = clamp(vg, -12, 9); } if (r.buf > 0 && r.stun <= 0) { r.grounded = false; r.vy = Math.max(0, r.vy * 0.5) + B.jumpV; r.buf = 0; emit(w, 'jump', r); } }
+    else { r.vy -= B.gravity * dt; r.y += r.vy * dt; if (r.y <= h) { const air = -r.vy; r.y = h; r.vy = 0; r.grounded = true; emit(w, 'land', r, { impact: air }); } }
+    if (!r.time && r.s >= C.finish) { r.time = w.t; w.left--; emit(w, 'finish', r); }
+  }
+  // 앞사람을 뚫고 지나가지 못한다. 부스터는 옆으로 밀어낸다
+  for (const r of w.riders) for (const o of w.riders) if (o !== r && racing(r) && racing(o) && o.lane === r.lane && r.grounded && o.grounded && o.s >= r.s && o.s - r.s < 1.7 && (o.s > r.s || o.i < r.i) && Math.abs(o.x - r.x) < 0.7) {
+    if (r.boost > 0 || o.stun > 0) { const d = o.lane <= 1 ? 1 : o.lane >= 3 ? -1 : o.i % 2 ? 1 : -1; for (const k of [d, -d]) { const l = o.lane + k; if (l >= 0 && l < B.lanes && !taken(w, o, l)) { o.lane = l; emit(w, 'bump', r, { to: o.i, pushed: true }); break; } } }
+    if (o.lane === r.lane) { r.v = Math.min(r.v, o.v); r.s = Math.min(r.s, Math.max(r.s - 0.05, o.s - 1.7)); }
+  }
+  rank(w);
+  for (const b of w.boxes) { if (b.back > 0) { b.back = Math.max(0, b.back - dt); continue; } const r = w.order.find((q) => racing(q) && Math.abs(q.s - b.s) < 0.9 && Math.abs(q.x - b.x) < 0.6 && up(w, q) < 1.7); if (!r) continue; b.back = B.boxBack; emit(w, 'box', r, { s: b.s, x: b.x });
+    if (!r.item) { const T = WEIGHT[r.rank === 1 ? 0 : r.rank <= 3 ? 1 : r.rank <= 6 ? 2 : 3]; let k = rand(w) * Object.values(T).reduce((a, v) => a + v, 0); for (const id in T) if ((k -= T[id]) < 0) { r.item = id; break; } r.roll = B.rollT; r.hold = 0; } }
+  for (const a of w.apples) { if (a.back > 0) { a.back = Math.max(0, a.back - dt); continue; } for (const r of w.riders) if (r.human && racing(r) && Math.abs(r.s - a.s) < 0.8 && Math.abs(r.x - a.x) < 0.6 && up(w, r) < 1.3) { r.apples++; a.back = 1e9; emit(w, 'apple', r, { s: a.s, x: a.x }); } }
+  for (const t of w.things) {
+    t.life -= dt;
+    if (t.type === 'jar') for (const r of w.riders) if (t.life > 0 && racing(r) && Math.abs(r.s - t.s) < 0.75 && Math.abs(r.x - t.x) < 0.62 && up(w, r) < 0.85) { t.life = 0; emit(w, 'break', r, { s: t.s, x: t.x, kind: 'jar' }); hurt(w, r, t.by, 'jar'); }
+    if (t.type === 'banner') { t.age += dt; if (t.age > 0.25) for (const r of w.riders) if (t.life > 0 && racing(r) && Math.abs(r.s - t.s) < 0.7 && Math.abs(r.x - t.x) < B.laneW * 1.45 && up(w, r) < B.bannerH) { t.life = 0; emit(w, 'break', r, { s: t.s, x: t.x, kind: 'banner' }); hurt(w, r, t.by, 'banner'); } }
+    if (t.type === 'wave') { const o = w.riders[t.by]; t.s = o.s; t.x = o.x; if (t.life <= 0) { emit(w, 'wave', o); for (const r of w.riders) if (r !== o && racing(r) && Math.abs(r.s - o.s) < B.waveR) { if (up(w, r) > 0.35) emit(w, 'dodge', r, { by: t.by, kind: 'wave' }); else hurt(w, r, t.by, 'wave'); } } }
+    if (t.type === 'dog') { const r = w.riders[t.to]; t.v += (r.v + B.dogV - t.v) * Math.min(1, dt * 3); t.s += t.v * dt; t.x += clamp(r.x - t.x, -B.dogX * dt, B.dogX * dt); if (r.time) t.life = 0;
+      if (t.life > 0 && t.s >= r.s - 0.7) { t.life = 0; if (Math.abs(t.x - r.x) > 0.75 || up(w, r) > 0.45) emit(w, 'dodge', r, { by: t.by, kind: 'dog' }); else { hurt(w, r, t.by, 'dog'); } } }
+  }
+  w.things = w.things.filter((t) => t.life > 0); return w;
+}

@@ -33,6 +33,7 @@ export const ROBE = [[0.13, 0.2, 0.235], [0.3, 0.178, 0.212], [0.6, 0.158, 0.19]
 
 // 다리: 바지 색, 무릎 아래 색, 신발
 export function legs(b, { pant, len = 2, low = pant, lowTop = 1.45, shoe = 0x3a3c48, sole = 0xffffff, boot, r = 1, skin }) {
+  if (b.sit) { b.sit.legs = { pant, len, low, lowTop, shoe: boot || shoe, r, skin: skin ?? pant }; return; } // 자전거에 앉을 때는 색만 적어 두고 racers.js가 움직이는 다리를 만든다
   for (const s of [-1, 1]) {
     const z = s * 0.085, H = 0.62, y = (t) => H - t * 0.27, rr = (t) => lerp(0.098, 0.062, t / 2) * r, P = [], R = [], C = [], N = 14;
     for (let i = 0; i <= N; i++) { const t = i / N * 2, on = t <= len; P.push([Math.sin(t * 1.5) * 0.012, y(t), z]); R.push(on ? rr(t) * (t > len - 0.16 ? 1.05 : 1) : rr(t) * 0.88); C.push(on ? pant : t < lowTop ? skin : low); }

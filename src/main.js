@@ -14,6 +14,7 @@ import { save } from './save.js';
 import { tune, reward } from './garage.js';
 import { createLog, createGhost, bitsOf, levels, splits } from './ghost.js';
 import { online, board, ghostOf, join, leave, send as upload, sendRest } from './online.js';
+import { createBattleMode } from './battlemode.js';
 import { setupMobile } from './mobile.js';
 
 const canvas = document.getElementById('cv');
@@ -131,6 +132,15 @@ ui.on('mute', () => audio.setMuted(!audio.muted));
 addEventListener('blur', () => { if (!manual) pause(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && !manual) pause(); });
 
+// ── 배틀 모드: 스토리 세계를 치우고 battlemode.js에 화면을 넘긴다. 나오면 다시 짓는다
+view.render = () => renderer.render(scene, view.camera);
+let battle = null;
+tap('battle', () => {
+  battle ||= createBattleMode({ THREE, scene, view, audio, portraits, save, low, calm, host: document.getElementById('ui'), later: (f) => { if (manual) f(); else requestAnimationFrame(() => setTimeout(f, 30)); },
+    onExit() { rider.group.visible = true; prepare(() => load(0), () => setMode('title')); } });
+  mobile.fullscreen(); setMode('battle'); mobile.awake(true); world?.dispose(); world = null; stage = warmed = -1; rider.group.visible = dog.group.visible = false; if (ghostRider) ghostRider.group.visible = false; battle.open();
+});
+
 // ── 한 프레임 ─────────────────────────────────────────
 function send(e) { world.onEvent(e, g); rider.onEvent(e); view.onEvent(e, g); ui.onEvent(e, g); audio.onEvent(e, g); }
 function dispatch(e) {
@@ -160,6 +170,7 @@ function simulate(dt) {
   }
 }
 function frame(dt, draw = true) {
+  if (battle?.on) return battle.frame(dt, draw, view.render);
   time += dt;
   if (mode === 'play') { if (g.status === 'run') simulate(dt); else if (overAt && time > overAt) { overAt = 0; const half = Math.max(0, Math.floor(g.apples / 2) - paid); paid += half; setMode('over', { pay: half, purse: save.earn(half) }); } }
   if (g.status === 'finish') { // 결승선을 지나 천천히 멈춘다
@@ -193,7 +204,7 @@ function loop(now) {
   const raw = (now - last) / 1000, dt = Math.min(0.05, Math.max(0, raw)); last = now; frame(dt);
   if (mode === 'play' && raw < 0.5) { fps.n++; fps.t += raw; }
   // 느린 기기는 해상도를 자동으로 낮춘다
-  if (mode === 'play' && raw < 0.5) { seen++; if (raw > 0.024) slow++; if (seen >= 90) { if (slow > 45 && ratio > 0.8) { ratio = Math.max(0.8, ratio * 0.8); renderer.setPixelRatio(ratio); } seen = slow = 0; } }
+  if ((mode === 'play' || battle?.phase === 'race') && raw < 0.5) { seen++; if (raw > 0.024) slow++; if (seen >= 90) { if (slow > 45 && ratio > 0.8) { ratio = Math.max(0.8, ratio * 0.8); renderer.setPixelRatio(ratio); } seen = slow = 0; } }
 }
 load(0); resize(); setMode('title'); requestAnimationFrame((t) => { last = t; loop(t); });
 
@@ -202,6 +213,7 @@ window.__ride = {
   get g() { return g; }, get mode() { return mode; }, get stage() { return stage; }, get course() { return course; }, get cine() { return cine; }, info: renderer.info, camera: view.camera, STAGES, save,
   manual(b) { manual = b; }, frame, map, enter, get ghost() { return ghost; }, get rival() { return ghostRider; }, get log() { return log; },
   seek(k, s, patch = {}) { load(k); play(s); Object.assign(g, { v: 15 }, patch); prevS = g.s; prevY = g.y; view.cut(); },
+  get battle() { return battle; },
   feed(list) { replay = list; },
   replay(k, list) { load(k); cineSeen = false; replay = null; play(); g.hearts = 99; replay = list; },
 };

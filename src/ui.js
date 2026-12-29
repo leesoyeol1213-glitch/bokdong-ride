@@ -554,7 +554,7 @@ export function createUI(root) {
   const screens = {
     title: panel('title', '복동 라이드',
       h('div', 'titlebox' + (inapp ? ' two' : ''), h('h1', 'ol', '복동 ', h('span', '', '라이드')), h('p', 'sub', '충주 — 탄금대 가는 길'),
-        button('달리기 시작', 'main big', () => emit('start')), installBtn, controls, inapp)),
+        button('스토리 모드', 'main big', () => emit('start')), button('아이템 배틀', 'sub big2', () => emit('battle')), installBtn, controls, inapp)),
     pause: panel('pause', '일시정지', h('div', 'card', h('h2', '', '잠깐 쉬어가기'),
       button('계속 달리기', 'main', resume), h('div', 'pair', restartBtn(), mapBtn(), talkBtn()), h('div', 'pair', soundSet, vibeSet))),
     over: panel('over', '게임 오버', h('div', 'card', h('h2', '', '아이고, 넘어졌다!'), overLeft, overPurse.el,

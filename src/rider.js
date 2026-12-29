@@ -2,6 +2,7 @@
 import { Builder, rgb, mix, clamp, ss, lerp, clay, createLimbs } from './art/clay.js';
 import { createHead, hairCap, lock, helmet } from './art/face.js';
 import { hand, pack, SKIN } from './art/people.js';
+import { frameOf, wheelOf, R, RX, FX, WY, BBX, BBY } from './art/bike.js';
 import { bikeOf } from './garage.js';
 export { createPerson } from './art/people.js';
 export { createDog } from './art/dog.js';
@@ -16,46 +17,7 @@ export function createRider(THREE) {
   const mat = clay(THREE, { wrap: 0.28, rim: 0.32, gloss: 0.06 }), paint = clay(THREE, { wrap: 0.2, rim: 0.3, gloss: 0.3 }); // paint: 자전거 도장
   const make = (fn, parent = sq, m0 = mat) => { const b = new Builder(7); fn(b); const m = new THREE.Mesh(b.geometry(THREE), m0); m.castShadow = true; parent.add(m); return m; }; // 그림자를 받지 않아 얼굴과 옷이 늘 또렷하다
 
-  // ── 자전거
-  const R = 0.365, RX = -0.57, FX = 0.6, WY = R, BBX = -0.07, BBY = 0.31;
-  // 자전거마다 색과 장식만 다르다(garage.js의 look). 뼈대 치수는 같아서 자세와 바퀴 회전이 그대로 맞는다
-  const frameOf = (K) => (b) => {
-    const SKY = K.main, SKYD = K.dark, w = K.fat ? 1.35 : K.thin ? 0.8 : 1;
-    const t = (pts, r = 0.03, c = SKY, n = 12) => b.path(pts.map((p) => [p[0], p[1], p[2] || 0]), c === SKY || c === SKYD ? (Array.isArray(r) ? r.map((v) => v * w) : r * w) : r, n, c);
-    t([[BBX, BBY], [-0.155, 0.575], [-0.24, 0.84]], 0.031); t([[-0.24, 0.84], [-0.265, 0.95]], 0.019, BLACK);
-    t([[-0.215, 0.77], [0.1, 0.815], [0.4, 0.84]], 0.031); t([[BBX, BBY], [0.12, 0.48], [0.3, 0.62], [0.43, 0.7]], [0.042, 0.044, 0.042, 0.038]); t([[0.385, 0.9], [0.415, 0.78], [0.44, 0.67]], 0.038, SKYD);
-    t([[0.06, 0.427], [0.12, 0.48], [0.19, 0.536]], 0.0465 * w, K.band);
-    for (const z of [-0.055, 0.055]) { t([[BBX, BBY, z * 0.6], [-0.3, 0.33, z * 1.05], [RX, WY, z]], 0.019); t([[-0.22, 0.78, z * 0.4], [-0.4, 0.57, z * 0.9], [RX, WY, z]], 0.016); t([[0.44, 0.7, z * 0.6], [0.49, 0.56, z], [0.53, 0.45, z], [FX, WY, z]], [0.024, 0.022, 0.02, 0.018], K.fork); }
-    b.path([[-0.44, 0.972, 0], [-0.36, 0.978, 0], [-0.25, 0.968, 0], [-0.13, 0.966, 0]], [[0.026, 0.08], [0.03, 0.082], [0.026, 0.045], [0.02, 0.024]], 16, [BLACK, 0x3c3f4d, 0x3c3f4d, BLACK], { up: [0, 0, 1] });
-    t([[0.385, 0.9], [0.38, 0.955], [0.42, 0.97], [0.49, 0.965]], 0.024, BLACK); t([[0.49, 0.965, -0.2], [0.49, 0.965, 0], [0.49, 0.965, 0.2]], 0.018, BLACK);
-    for (const z of [-0.2, 0.2]) { t([[0.49, 0.965, z * 0.98], [0.56, 0.965, z], [0.615, 0.945, z], [0.636, 0.89, z], [0.62, 0.83, z], [0.55, 0.79, z]], 0.0215, 0x34363f); t([[0.585, 0.965, z], [0.615, 0.995, z], [0.628, 1.03, z]], [0.021, 0.021, 0.017], 0x50525e); }
-    b.tube([BBX, BBY, 0.045], [BBX, BBY, 0.06], 0.095, 0.095, 24, 0xb9c0cc); b.tube([BBX, BBY, 0.058], [BBX, BBY, 0.064], 0.062, 0.062, 20, 0x6d7482);
-    t([[BBX, BBY + 0.09, 0.052], [RX, WY + 0.04, 0.052]], 0.007, 0x555a66, 6); t([[BBX, BBY - 0.09, 0.052], [RX, WY - 0.04, 0.052]], 0.007, 0x555a66, 6);
-    b.sph(-0.318, 0.88, 0, 0.022, 0.034, 0.028, 0xff7a66, 0xd8352b, { d: 2 });
-    b.path([[0.0, 0.46, 0.0], [0.05, 0.62, 0.0]], 0.036, 12, 0xffffff); b.path([[0.052, 0.635, 0], [0.058, 0.655, 0]], 0.022, 10, 0xff8a4a); // 물통
-    if (K.wings) for (const z of [-1, 1]) for (const [i, c] of [[0, K.fork], [1, 0xd9a86a], [2, SKYD]]) b.in(0.3 - i * 0.035, 0.745 - i * 0.045, z * 0.05, () => b.sph(-0.1, 0, 0, 0.125 - i * 0.022, 0.03, 0.018, c, c, { d: 2 }), { rz: -0.42 + i * 0.2, ry: z * 0.22 }); // 접은 날개 깃
-    if (K.basket) { // 앞 바구니와 누룽지 귀
-      for (let i = 0; i < 5; i++) { const y = 0.74 + i * 0.042, k = 0.105 + i * 0.008; b.path([[0.6 - k, y, -0.13], [0.6 + k, y, -0.13], [0.6 + k, y, 0.13], [0.6 - k, y, 0.13], [0.6 - k, y, -0.13]], 0.02, 8, i % 2 ? 0xc98a45 : 0xa86a30, { closed: true, up: [0, 1, 0] }); }
-      b.rbox(0.6, 0.735, 0, 0.2, 0.025, 0.25, 0.01, 0xa86a30); for (const z of [-0.07, 0.06]) b.sph(0.6 + z * 0.4, 0.915, z, 0.07, 0.066, 0.07, 0xf2604a, 0xc9302a, { d: 2 });
-      b.sph(0.735, 0.83, 0, 0.022, 0.045, 0.055, 0xfff3d6, 0xf7d796, { d: 2 }); b.sph(0.757, 0.842, 0, 0.012, 0.014, 0.018, 0x3a2417, 0x3a2417, { d: 1 });
-      for (const z of [-1, 1]) { b.sph(0.738, 0.885, z * 0.055, 0.012, 0.014, 0.012, 0x3a2417, 0x3a2417, { d: 1 }); b.sph(0.715, 0.91, z * 0.125, 0.028, 0.06, 0.022, 0xb57328, 0x9a5b2c, { d: 2 }); }
-    }
-    if (K.fender) { // 물결 흙받기와 물보라
-      for (const [x, a0, a1] of [[RX, 0.55, 2.75], [FX, 0.75, 2.5]]) { const P = [...Array(15)].map((_, i) => { const a = a0 + (a1 - a0) * i / 14, q = R + 0.045 + Math.sin(i * 1.5) * 0.007; return [x + Math.cos(a) * q, WY + Math.sin(a) * q, 0]; }); b.path(P, P.map(() => [0.012, 0.05]), 10, K.fork, { up: [0, 0, 1] }); }
-      for (const [x, y, q] of [[-1.0, 0.62, 0.03], [-1.03, 0.53, 0.022], [-0.96, 0.7, 0.02]]) b.sph(x, y, 0, q, q, q, 0xffffff, 0x8fe6da, { d: 2 });
-    }
-    if (K.aero) { // 노을빛 옆판: 위는 주황, 아래는 보라
-      b.path([[-0.17, 0.66, 0], [0.02, 0.64, 0], [0.2, 0.69, 0], [0.36, 0.77, 0]], [[0.09, 0.02], [0.13, 0.024], [0.09, 0.024], [0.04, 0.02]], 14, [0x8a3fa0, 0xd9486a, 0xff7a3d, 0xffc24d], { up: [0, 0, 1] });
-      b.path([[-0.27, 0.8, 0], [-0.42, 0.79, 0], [-0.56, 0.84, 0]], [[0.02, 0.02], [0.018, 0.045], [0.008, 0.07]], 12, [0xff7a3d, 0xd9486a, 0x8a3fa0], { up: [0, 0, 1] });
-    }
-  };
-  const wheelOf = (K) => (b) => {
-      if (K.fat) { b.ring(0, 0, 0, R - 0.05, 0.05, 48, 10, 0x4a3426); b.ring(0, 0, 0, R - 0.112, 0.022, 48, 8, K.rim); } else { b.ring(0, 0, 0, R - 0.036, 0.036, 48, 10, 0x32333d); b.ring(0, 0, 0, R - 0.086, 0.021, 48, 8, K.rim); }
-      if (K.aero) b.ring(0, 0, 0, R - 0.125, 0.03, 48, 8, K.main); b.ring(0, 0, 0, R - 0.03, 0.0335, 48, 8, 0x3d3f4b);
-      b.tube([0, 0, -0.05], [0, 0, 0.05], 0.035, 0.035, 14, 0x8b93a3);
-      for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; b.path([[0, 0, 0], [Math.cos(a) * (R - 0.09), Math.sin(a) * (R - 0.09), 0]], 0.0055, 5, 0xd5dbe6, { cap: false }); }
-      for (const a of [0, 2.1, 4.2]) b.in(Math.cos(a) * 0.2, Math.sin(a) * 0.2, 0, () => b.sph(0, 0, 0, 0.04, 0.02, 0.016, ...K.spark, { d: 1 }), { rz: a }); // 반사판: 바퀴 회전이 보이게
-  };
+  // ── 자전거(모양은 art/bike.js)
   const bikes = {}, geoOf = (fn) => { const b = new Builder(7); fn(b); return b.geometry(THREE); };
   const bikeGeo = (id) => bikes[id] ||= { frame: geoOf(frameOf(bikeOf(id).look)), wheel: geoOf(wheelOf(bikeOf(id).look)) };
   const part = (x) => { const m = new THREE.Mesh(undefined, paint); m.castShadow = true; m.position.set(x, x ? WY : 0, 0); sq.add(m); return m; };

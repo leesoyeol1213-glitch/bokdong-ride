@@ -43,3 +43,14 @@ export const OBSTACLES = { // w: 길이, y0~y1: 충돌 높이(노면 기준)
   banner:  { w: 0.5, y0: 1.45,  y1: 3.6 },   // 마을 현수막: 웅크려 통과
   puddle:  { w: 3.0, y0: 0,    y1: 0.05, soft: true },
 };
+
+// ── 배틀 모드. 물리와 아이템 수치
+export const B = {
+  lanes: 5, laneW: 1.25, laneRate: 7,   // 줄 수, 줄 사이, 옆으로 옮기는 빠르기
+  cruise: 17.2, accel: 1.5, slope: 9, gravity: 34, jumpV: 11.2, buffer: 0.13,
+  boostV: 25.5, boostT: 1.7, slowK: 0.62, slowT: 3.2, slipV: 1.9, slipNear: 1.8, slipFar: 9, slipT: 0.5,
+  stunT: 0.95, stunV: 4.5, safeT: 1.9, shieldT: 14,
+  boxEvery: 118, boxBack: 3.5, rollT: 0.9,       // 상자 줄 간격, 다시 생기는 시간, 아이템이 정해지는 시간
+  dogV: 8.5, dogX: 4.6, dogT: 7, jarLife: 45, bannerLife: 15, bannerH: 3, waveT: 0.85, waveR: 17,
+  catchUp: 0.05, countdown: 3,
+};
