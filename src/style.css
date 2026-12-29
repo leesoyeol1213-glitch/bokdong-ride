@@ -527,6 +527,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #bfe3ee; ove
 .btl .pl { left: var(--l); } .btl .pr { left: calc(var(--l) + var(--z) + 14px); }
 .btl .pj { --z: clamp(88px, 6.4em, 128px); right: var(--r); background: rgba(220, 59, 43, .8); }
 .btl .bitem { position: absolute; right: var(--r); bottom: calc(var(--b) + clamp(88px, 6.4em, 128px) + 14px); display: flex; align-items: center; gap: .5em; } .btl .pi { position: static; --z: clamp(74px, 5.4em, 108px); background: rgba(255, 246, 224, .55); } .btl .pi .bic { width: 70%; height: 70%; }
+/* 아껴 둔 아이템 칸 */ /* 큰 단추에 살짝 겹쳐 길을 덜 가린다 */ .btl .bnext { margin-right: -1.25em; align-self: flex-end; width: clamp(42px, 3em, 60px); height: clamp(42px, 3em, 60px); flex: none; display: grid; place-items: center; border-radius: 50%; background: rgba(255, 246, 224, .55); box-shadow: 0 0 0 3px var(--ink); } .btl .bnext.full { background: var(--paper); } .btl .bnext svg { width: 72%; height: 72%; }
 .btl .pi.ready { background: var(--gold); animation: btl-ready .8s infinite alternate; } @keyframes btl-ready { to { box-shadow: 0 0 0 3px var(--ink), 0 0 0 9px rgba(255, 246, 224, .75); } } .btl .itip { padding: .1em .6em .15em; border-radius: 1em; background: var(--paper); box-shadow: 0 0 0 2px var(--ink); white-space: nowrap; }
 .btl:not(.touch) :is(.pl, .pr, .pj) { display: none; } .btl:not(.touch) .bitem { bottom: var(--b); }
 .btl.fin :is(.bpad, .bitem, .bwarn, .bquit) { display: none; }

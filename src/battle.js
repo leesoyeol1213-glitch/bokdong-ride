@@ -19,7 +19,7 @@ export function createBattle(course, { ids, humans = [0], seed = 1, level = 0.6 
   const w = { t: -B.countdown, seed: seed | 0, course, riders: [], things: [], boxes: [], apples: [], order: [], events: [], nid: 1, left: ids.length };
   const grid = ids.map((_, i) => i); for (let i = grid.length - 1; i > 0; i--) { const j = Math.floor(rand(w) * (i + 1)); [grid[i], grid[j]] = [grid[j], grid[i]]; } // 출발 자리는 뽑기
   ids.forEach((id, i) => { const g = grid[i], front = g < 4, lane = front ? [0, 1, 3, 4][g] : [0, 2, 3, 4][g - 4], s = front ? 6 : 2.4;
-    w.riders.push({ i, id, human: humans.includes(i), s, lane, x: laneX(lane), v: 0, y: course.height(s), vy: 0, grounded: true, buf: 0, stun: 0, safe: 0, boost: 0, slow: 0, shield: 0, slip: 0, rest: 0, kick: 0, mean: 0.08 + rand(w) * 0.3, item: null, roll: 0, apples: 0, time: 0, rank: i + 1, hits: 0, lastBy: -1, skill: clamp(level + (rand(w) - 0.5) * 0.3, 0.15, 1), think: rand(w) * 0.3, hold: 0, jumpAt: -1 }); });
+    w.riders.push({ i, id, human: humans.includes(i), s, lane, x: laneX(lane), v: 0, y: course.height(s), vy: 0, grounded: true, buf: 0, stun: 0, safe: 0, boost: 0, slow: 0, shield: 0, slip: 0, rest: 0, kick: 0, mean: 0.08 + rand(w) * 0.3, item: null, roll: 0, item2: null, roll2: 0, /* item2: 아껴 둔 아이템 */ apples: 0, time: 0, rank: i + 1, hits: 0, lastBy: -1, skill: clamp(level + (rand(w) - 0.5) * 0.3, 0.15, 1), think: rand(w) * 0.3, hold: 0, jumpAt: -1 }); });
   for (let s = 95; s < course.finish - 60; s += B.boxEvery) if (!course.def.ramps.some((r) => s > r.s - 14 && s < r.s + 26)) for (let l = 0; l < B.lanes; l++) w.boxes.push({ s, lane: l, x: laneX(l), back: 0 }); // 다섯 줄 모두
   for (let s = 45; s < course.finish - 40; s += 39) { const l = Math.floor(rand(w) * B.lanes); for (let k = 0; k < 5; k++) { const q = s + k * 2.4; if (!w.boxes.some((b) => Math.abs(b.s - q) < 5)) w.apples.push({ s: q, lane: l, x: laneX(l), back: 0 }); } }
   rank(w); return w;
@@ -35,7 +35,7 @@ function hurt(w, r, by, kind) { // 맞았을 때. 소쿠리가 있으면 대신 
   r.stun = B.stunT; r.safe = B.stunT + B.safeT; r.boost = 0; r.hits++; r.lastBy = by; emit(w, 'hurt', r, { by, kind }); return true;
 }
 function use(w, r) {
-  const k = r.item; if (!k || r.roll > 0 || r.stun > 0 || r.time) return; r.item = null; const ahead = w.order[r.rank - 2];
+  const k = r.item; if (!k || r.roll > 0 || r.stun > 0 || r.time) return; r.item = r.item2; r.roll = r.roll2; r.item2 = null; r.roll2 = 0; const ahead = w.order[r.rank - 2];
   emit(w, 'use', r, { item: k });
   if (k === 'apple') { r.boost = B.boostT; r.slow = 0; }
   else if (k === 'basket') r.shield = B.shieldT;
@@ -66,7 +66,7 @@ function danger(w, r, lane) {
   let c = 0; const x = laneX(lane), look = 6 + r.v * 0.75;
   for (const t of w.things) { const d = t.s - r.s; if (d < 0.5 || d > look || !seen(r, t)) continue; if (t.type === 'jar' && t.lane === lane) c += 5; if (t.type === 'banner' && Math.abs(t.x - x) < B.laneW * 1.5) c += 9; }
   for (const o of w.riders) { const d = o.s - r.s; if (o !== r && racing(o) && o.lane === lane && d > 0 && d < 4 && o.v < r.v - 0.5) c += 2.5; }
-  if (!r.item) { const b = w.boxes.find((q) => q.lane === lane && !q.back && q.s > r.s + 1 && q.s < r.s + 34); if (b) c -= 2.2; }
+  if (!r.item2) { const b = w.boxes.find((q) => q.lane === lane && !q.back && q.s > r.s + 1 && q.s < r.s + 34); if (b) c -= 2.2; }
   for (const o of w.riders) { const d = o.s - r.s; if (o !== r && o.lane === lane && d > B.slipNear && d < B.slipFar) c -= 0.5; }
   return c;
 }
@@ -83,7 +83,7 @@ function brain(w, r, dt) {
   if (r.item && r.roll <= 0) { // 쓸 만한 때를 조금 기다린다
     r.hold += 0.25; const near = (f, a, b) => w.riders.some((o) => o !== r && racing(o) && f(o) && Math.abs(o.s - r.s) > a && Math.abs(o.s - r.s) < b);
     const good = r.item === 'jar' ? near((o) => o.s < r.s && o.lane === r.lane, 2, 14) : r.item === 'banner' ? near((o) => o.s < r.s, 3, 20) : r.item === 'gayageum' ? near(() => true, 0, 16) : r.item === 'fish' ? r.rank > 1 && w.order[r.rank - 2].s - r.s < 40 : r.item === 'dog' ? near(() => true, 0, B.dogR - 3) : r.item === 'apple' ? r.slow > 0 || r.hold > 0.8 : r.item === 'basket' ? w.things.some((t) => (t.type === 'dog' || t.type === 'fish') && t.to === r.i) || r.hold > 2 : true;
-    if ((good && r.hold > 0.5 + (1 - r.skill)) || r.hold > 5) { out.item = true; r.hold = 0; }
+    if ((good && r.hold > 0.5 + (1 - r.skill)) || r.hold > (r.item2 ? 2.5 : 5)) { out.item = true; r.hold = 0; }
   }
   return out;
 }
@@ -98,6 +98,7 @@ export function stepBattle(w, inputs = {}, dt = DT) {
     const inp = r.human && !r.time && !r.auto ? inputs[r.i] || NONE : brain(w, r, dt);
     for (const k of ['rest', 'stun', 'safe', 'boost', 'slow', 'shield', 'buf']) if (r[k] > 0) r[k] = Math.max(0, r[k] - dt);
     if (r.roll > 0 && (r.roll -= dt) <= 0) { r.roll = 0; emit(w, 'got', r, { item: r.item }); }
+    if (r.roll2 > 0 && (r.roll2 -= dt) <= 0) { r.roll2 = 0; emit(w, 'got', r, { item: r.item2 }); }
     if (inp.move && !r.time) shift(w, r, inp.move); if (inp.item) use(w, r); if (inp.jump) r.buf = B.buffer;
     // 속도
     const front = w.riders.find((o) => o !== r && racing(o) && o.lane === r.lane && o.s - r.s > B.slipNear && o.s - r.s < B.slipFar); r.slip = clamp(r.slip + (front && r.grounded ? dt : -dt * 2), 0, B.slipT);
@@ -120,7 +121,7 @@ export function stepBattle(w, inputs = {}, dt = DT) {
   }
   rank(w);
   for (const b of w.boxes) { if (b.back > 0) { b.back = Math.max(0, b.back - dt); continue; } const r = w.order.find((q) => racing(q) && Math.abs(q.s - b.s) < 0.9 && Math.abs(q.x - b.x) < 0.6 && up(w, q) < 1.7); if (!r) continue; b.back = B.boxBack; emit(w, 'box', r, { s: b.s, x: b.x });
-    if (!r.item) { const T = WEIGHT[r.rank === 1 ? 0 : r.rank <= 3 ? 1 : r.rank <= 6 ? 2 : 3]; let k = rand(w) * Object.values(T).reduce((a, v) => a + v, 0); for (const id in T) if ((k -= T[id]) < 0) { r.item = id; break; } r.roll = B.rollT; r.hold = 0; } }
+    if (!r.item2) { const T = WEIGHT[r.rank === 1 ? 0 : r.rank <= 3 ? 1 : r.rank <= 6 ? 2 : 3]; let k = rand(w) * Object.values(T).reduce((a, v) => a + v, 0); for (const id in T) if ((k -= T[id]) < 0) { if (r.item) { r.item2 = id; r.roll2 = B.rollT; } else { r.item = id; r.roll = B.rollT; r.hold = 0; } break; } } }
   for (const a of w.apples) { if (a.back > 0) { a.back = Math.max(0, a.back - dt); continue; } for (const r of w.riders) if (r.human && racing(r) && Math.abs(r.s - a.s) < 0.8 && Math.abs(r.x - a.x) < 0.6 && up(w, r) < 1.3) { r.apples++; a.back = 1e9; emit(w, 'apple', r, { s: a.s, x: a.x }); } }
   for (const t of w.things) {
     t.life -= dt;
@@ -139,7 +140,7 @@ export function stepBattle(w, inputs = {}, dt = DT) {
 }
 
 // ── 온라인: 서버가 경기 모습을 통째로 보내고, 받은 쪽은 같은 씨앗으로 만든 경기에 덮어쓴다
-const F = ['s', 'lane', 'x', 'v', 'y', 'vy', 'grounded', 'buf', 'stun', 'safe', 'boost', 'slow', 'shield', 'slip', 'rest', 'kick', 'item', 'roll', 'apples', 'time', 'hits', 'lastBy', 'think', 'hold', 'jumpAt', 'saw', 'auto'];
+const F = ['s', 'lane', 'x', 'v', 'y', 'vy', 'grounded', 'buf', 'stun', 'safe', 'boost', 'slow', 'shield', 'slip', 'rest', 'kick', 'item', 'roll', 'item2', 'roll2', 'apples', 'time', 'hits', 'lastBy', 'think', 'hold', 'jumpAt', 'saw', 'auto'];
 const thin = (v) => (typeof v === 'number' ? Math.round(v * 1e5) / 1e5 : typeof v === 'boolean' ? +v : v ?? null);
 export const pack = (w) => ({
   t: thin(w.t), z: w.seed, d: w.nid, r: w.riders.map((r) => F.map((k) => thin(r[k]))), g: w.things.map((t) => Object.fromEntries(Object.entries(t).map(([k, v]) => [k, thin(v)]))),
