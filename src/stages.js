@@ -1,5 +1,6 @@
 // 1장 충주: 스테이지 5개. 결승선은 length - 100. 대사는 story.js에 있다.
 // theme: orchard | paddy | village | forest | descent | goal,  time: 하늘 시간대 0(아침) ~ 1(노을)
+// dark: 다크가 아주 가끔 서 있는 자리(장애물에서 먼 곳)
 // mission.type: nohit | time | perfects | near | smashes | bestCombo
 export const CHAPTER = { id: 'chungju', name: '1장 충주', goal: '탄금대' };
 
@@ -12,7 +13,7 @@ export const STAGES = [
     bends: [[0, 0], [200, 0.003], [420, -0.003], [650, 0.0025], [800, 0], [1020, 0]],
     ramps: [], gaps: [[590, 596]], checkpoints: [0, 430],
     obstacles: [['rock', 110], ['rock', 165], ['hay', 290], ['rock', 350], ['rock', 425], ['hay', 485], ['puddle', 560], ['rock', 640], ['hay', 672], ['rock', 765]],
-    npcs: [{ s: 60, id: 'ky' }, { s: 400, id: 'hm' }, { s: 715, id: 'rk' }],
+    dark: 525, npcs: [{ s: 60, id: 'ky' }, { s: 400, id: 'hm' }, { s: 715, id: 'rk' }],
     hints: [{ s: 78, id: 'jump' }, { s: 262, id: 'double' }],
   },
   {
@@ -24,7 +25,7 @@ export const STAGES = [
     ramps: [{ s: 286, len: 9, h: 2 }, { s: 516, len: 9, h: 2.2 }, { s: 734, len: 9, h: 2.2 }],
     gaps: [[90, 96], [296, 309], [473, 480], [526, 541], [744, 760]], checkpoints: [0, 455],
     obstacles: [['rock', 130], ['hay', 250], ['tractor', 345], ['puddle', 375], ['rock', 440], ['tractor', 575], ['hay', 610], ['puddle', 700], ['rock', 715], ['tractor', 790], ['hay', 868]],
-    npcs: [{ s: 55, id: 'gu' }, { s: 460, id: 'at' }],
+    dark: 645, npcs: [{ s: 55, id: 'gu' }, { s: 460, id: 'at' }],
     hints: [{ s: 176, id: 'perfect' }],
   },
   {
@@ -35,7 +36,7 @@ export const STAGES = [
     bends: [[0, 0], [150, 0.0035], [380, -0.004], [600, 0.004], [800, -0.002], [930, 0], [1170, 0]],
     ramps: [{ s: 555, len: 9, h: 2 }], gaps: [[565, 577]], checkpoints: [0, 330],
     obstacles: [['banner', 90], ['jars', 130], ['banner', 215], ['jars', 270], ['banner', 312], ['jars', 385], ['banner', 440], ['jars', 510], ['banner', 536], ['jars', 610], ['banner', 645], ['jars', 740], ['banner', 775], ['jars', 805], ['hay', 850], ['banner', 905]],
-    npcs: [{ s: 45, id: 'chef' }, { s: 345, id: 'ly' }, { s: 690, id: 'ky' }],
+    dark: 870, npcs: [{ s: 45, id: 'chef' }, { s: 345, id: 'ly' }, { s: 690, id: 'ky' }],
     hints: [{ s: 62, id: 'crouch' }],
     dog: { s: 350, end: 800, lead: 20 },
   },
@@ -47,7 +48,7 @@ export const STAGES = [
     bends: [[0, 0], [120, 0.005], [300, -0.006], [500, 0.006], [700, -0.005], [880, 0.003], [960, 0], [1170, 0]],
     ramps: [{ s: 588, len: 9, h: 1.8 }], gaps: [[180, 186], [380, 387], [598, 612], [800, 808]], checkpoints: [0, 450],
     obstacles: [['branch', 60], ['rock', 115], ['branch', 150], ['rock', 235], ['branch', 275], ['rock', 325], ['branch', 355], ['rock', 440], ['branch', 475], ['rock', 510], ['rock', 545], ['branch', 640], ['hay', 675], ['rock', 725], ['branch', 765], ['rock', 850], ['branch', 890], ['rock', 925]],
-    npcs: [{ s: 40, id: 'monk' }, { s: 460, id: 'tk' }, { s: 700, id: 'mc' }],
+    dark: 870, npcs: [{ s: 40, id: 'monk' }, { s: 460, id: 'tk' }, { s: 700, id: 'mc' }],
     hints: [],
   },
   {
@@ -59,7 +60,7 @@ export const STAGES = [
     ramps: [{ s: 47, len: 10, h: 2.2 }, { s: 393, len: 9, h: 2.2 }, { s: 633, len: 9, h: 2.4 }, { s: 994, len: 10, h: 2.6 }],
     gaps: [[57, 66], [402, 420], [642, 662], [1004, 1028]], checkpoints: [0, 490, 890],
     obstacles: [['rock', 155], ['branch', 200], ['rock', 270], ['hay', 330], ['branch', 460], ['rock', 505], ['rock', 575], ['branch', 700], ['hay', 745], ['rock', 820], ['branch', 868], ['rock', 965], ['rock', 1065], ['hay', 1110], ['jars', 1160], ['banner', 1210], ['tractor', 1265]],
-    npcs: [{ s: 30, id: 'monk' }, { s: 1290, id: 'ky' }],
+    dark: 930, npcs: [{ s: 30, id: 'monk' }, { s: 1290, id: 'ky' }],
     hints: [{ s: 85, id: 'dive' }],
   },
 ];

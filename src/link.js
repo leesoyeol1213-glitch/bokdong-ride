@@ -15,7 +15,7 @@ export function openLink(code, me, on) { // me: { name, who }, on: { msg, state 
     w.onopen = () => { clearTimeout(late); heard = now(); say({ t: 'hi', pid: myPid(), name: me.name, who: me.who, sign: SIGN }); ping(); };
     w.onmessage = (e) => { heard = now(); if (e.data === 'q') { const r = (now() - sentAt) / 1000; sentAt = 0; rtt = r < rtt ? rtt + (r - rtt) * 0.5 : rtt + (Math.min(r, rtt + 0.25) - rtt) * 0.2; return; }
       const d = JSON.parse(e.data); if (d.t === 'no') { dead = true; clearInterval(beat); } if (d.t === 'room') { tries = 0; on.state('on'); } on.msg(d); };
-    w.onclose = () => { clearTimeout(late); if (ws === w) lost(); };
+    w.onclose = (e) => { clearTimeout(late); if (ws !== w) return; if (e.code === 4001) { dead = true; ws = null; clearInterval(beat); on.state('moved'); return; } lost(); }; // 4001: 같은 자리를 다른 창이 이어받았다
   }
   const wake = () => { if (!document.hidden && !dead && !ws) { clearTimeout(retry); tries = 0; dial(); } }; document.addEventListener('visibilitychange', wake);
   beat = setInterval(ping, 2000); dial();

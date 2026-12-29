@@ -591,3 +591,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #bfe3ee; ove
 .bui .rname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (orientation: portrait) { .bui .stagecard .rec { position: absolute; right: 1.4em; top: .9em; margin: 0; } }
 @media (orientation: landscape) and (max-height: 480px) { .bui .stats .goals { display: flex; flex-wrap: wrap; gap: .2em .9em; } }
+
+/* 숨은 선수가 나타나면 열 칸 */
+.btl .bfaces.ten { grid-template-columns: repeat(10, 1fr); gap: .4em; } .btl .bfaces.ten .bface { font-size: .82em; } .btl .bcard h2 { touch-action: manipulation; user-select: none; -webkit-user-select: none; } @media (orientation: portrait) { .btl .bfaces.ten { grid-template-columns: repeat(5, 1fr); gap: .35em; } .btl .bfaces.ten .bface { font-size: .8em; } .btl .bfaces.ten .bface img { aspect-ratio: 1; } }
+.btl .bface .long { font-size: .84em; letter-spacing: -.06em; }
+/* 아주 낮은 세로 화면: 1위 기록 줄이 생겨도 지도 이름표가 겹치지 않게 카드를 줄인다 */
+@media (orientation: portrait) and (max-height: 640px) { .bui .stagecard .cardhead > :first-child { display: none; } .bui .stagecard { gap: .5em .7em; padding-top: .8em; padding-bottom: 1em; } .bui .champ { margin-top: .25em; } .bui .stagecard .rec { top: .8em; } }

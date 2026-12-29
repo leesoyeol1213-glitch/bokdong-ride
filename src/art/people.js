@@ -4,10 +4,11 @@ import { createHead, hairCap, lock, line, helmet, chefHat, skull } from './face.
 import { createDogPortrait } from './dog.js';
 import { hand, HANDS, profile, at, trunk, strip, patch, collar, neck, wrapCollar, jersey, legs, pack, SKIN, NORMAL, CHUBBY, SLIM, ROBE } from './body.js';
 import { FRIENDS } from './friends.js';
+import { CREW } from './crew.js';
 export { hand, pack, SKIN } from './body.js';
 
 const S = {
-  ...FRIENDS,
+  ...FRIENDS, ...CREW,
   bokdong: { skin: SKIN, hair: 0x35211c, blush: 0.55, sleeve: 0x4a62bd, cuff: 0x9bdcff, sl: 0.62, body: NORMAL,
     head(b) { hairCap(b, 0x35211c, { front: 0.27, side: 0.47, back: 0.68, th: 0.017 }); for (const [z0, z1, r] of [[-0.05, -0.085, 0.024], [-0.01, -0.035, 0.026], [0.035, 0.012, 0.025], [0.075, 0.062, 0.023]]) lock(b, 0.145, z0, 0.092, z1, r, 0x35211c); helmet(b, 0x4fb4ee); },
     wear(b, pf) { jersey(b, pf, 0x3f55ad, 0x5cc2f7, 0x2b2d38); legs(b, { pant: 0x2b2d38, len: 0.95, low: 0xffffff, lowTop: 1.5, skin: SKIN, shoe: 0x39445e }); collar(b, 0.071, 0x8bd4fb); pack(b, 0x2e3344, 0x4b5269); for (const s of [-1, 1]) strip(b, pf, [[1.1, s * 1.75], [1.02, s * 0.95], [0.88, s * 0.88], [0.74, s * 1.3]], [0.011, 0.018], 0x262a38, 0.008); } },

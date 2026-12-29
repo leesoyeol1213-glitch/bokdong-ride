@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { DT } from './config.js';
 import { CHAPTER, STAGES } from './stages.js';
-import { CAST, STORY, BOOST_LINES } from './story.js';
+import { CAST, STORY, SECRET, BOOST_LINES } from './story.js';
 import { buildCourse } from './course.js';
 import { createState, step, grade } from './sim.js';
 import { createWorld } from './world.js';
@@ -42,16 +42,17 @@ addEventListener('resize', resize);
 const fps = { n: 0, t: 0 }; // 의견 보내기에 적을 평균 프레임
 // ── 화면 흐름 ─────────────────────────────────────────
 function setMode(m, data) { mode = m; mobile.awake(m === 'play' || m === 'story'); if (m !== 'play') ui.setInfo?.({ version: VERSION, fps: fps.n ? Math.round(fps.n / fps.t) : null }); ui.show(m, data); audio.music(m !== 'title' && m !== 'pause' && m !== 'over' && m !== 'loading'); }
+let warmed = -1, dark = false, wantDark = null; // 다크가 서 있는 판인지. wantDark는 시험용
 function load(k) {
-  if (k !== stage) {
-    world?.dispose(); stage = k; course = buildCourse(STAGES[k]);
+  const luck = wantDark ?? (!!save.stage(STAGES[k].id) && Math.random() < SECRET.odds);
+  if (k !== stage || luck !== dark) {
+    world?.dispose(); warmed = -1; dark = luck; stage = k; const def = STAGES[k]; course = buildCourse(dark ? { ...def, npcs: [...def.npcs, { s: def.dark, id: 'dk' }] } : def);
     world = createWorld(THREE, scene, course, { low }); view.setCourse(course);
-    ui.setCourse(course, { npcLines: STORY.stages[STAGES[k].id].npc, cast: CAST });
+    ui.setCourse(course, { npcLines: [...STORY.stages[STAGES[k].id].npc, SECRET.line[low ? 'touch' : 'key']], cast: CAST });
   }
   reset(0); warm();
 }
 // 셰이더와 버퍼를 로딩 화면 뒤에서 미리 준비한다. 안 하면 달리기 시작하는 순간 0.5초쯤 멈춘다.
-let warmed = -1;
 function warm() {
   if (warmed === stage) return; warmed = stage;
   const undo = world.warm?.(), undoRider = rider.warm?.(), show = dog.group.visible; dog.group.visible = true;
@@ -219,6 +220,6 @@ window.__ride = {
   manual(b) { manual = b; }, frame, map, enter, get ghost() { return ghost; }, get rival() { return ghostRider; }, get log() { return log; },
   seek(k, s, patch = {}) { load(k); play(s); Object.assign(g, { v: 15 }, patch); prevS = g.s; prevY = g.y; view.cut(); },
   get battle() { return battle; },
-  feed(list) { replay = list; },
+  feed(list) { replay = list; }, dark(v) { wantDark = v; },
   replay(k, list) { load(k); cineSeen = false; replay = null; play(); g.hearts = 99; replay = list; },
 };

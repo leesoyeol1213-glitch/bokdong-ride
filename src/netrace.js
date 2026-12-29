@@ -10,13 +10,14 @@ export function createNetRace(w, me, { say, rtt, play, late }) {
   }
   return {
     get started() { return !!snap || off !== null; }, get n() { return n; }, get err() { return err; }, get lead() { return clock; }, prev, end() { ended = true; for (const r of w.riders) r.auto = true; },
-    input(d) { if (off === null) return; const q = { k: ++k, at: n + 1 + mine.filter((m) => !m.did).length, move: d.move || 0, jump: !!d.jump, item: !!d.item }; mine.push(q); say({ t: 'in', k: q.k, at: q.at, m: q.move, j: +q.jump, i: +q.item }); },
+    // 못 보낸 조작은 내 화면에도 넣지 않는다. 1초가 지나도 답이 없는 조작은 가다가 사라진 것으로 보고 버린다
+    input(d) { if (off === null) return; const q = { k: ++k, at: n + 1 + mine.filter((m) => !m.did).length, move: d.move || 0, jump: !!d.jump, item: !!d.item }; if (say({ t: 'in', k: q.k, at: q.at, m: q.move, j: +q.jump, i: +q.item })) mine.push(q); },
     take(d, time) { const o = d.n - time * HZ; off = off === null ? o : Math.max(off, o); if (!snap || d.n >= snap.n) snap = snap ? { ...d, e: [...snap.e, ...d.e] } : d; heard = time; },
     // 화면 한 장마다. 돌려주는 값은 두 걸음 사이의 자리(0~1)
     run(dt, time) {
       if (off === null) return 1; off -= dt * 0.6; const want = (time + Math.min(0.32, rtt())) * HZ + off + 5; if (ended) clock += dt * HZ; else { const gap = want - clock; clock = Math.abs(gap) > 60 ? want : clock + dt * HZ + gap * Math.min(1, dt * 2.5); }
       if (snap) {
-        const d = snap, was = n, old = w.riders.map((r) => [r.s, r.x, r.y]); snap = null; mine = mine.filter((q) => q.k > d.k[me]); for (const q of mine) q.did = false; for (const [at, e] of d.e) tell(e, at);
+        const d = snap, was = n, old = w.riders.map((r) => [r.s, r.x, r.y]); snap = null; mine = mine.filter((q) => q.k > d.k[me] && q.at > d.n - HZ); for (const q of mine) q.did = false; for (const [at, e] of d.e) tell(e, at);
         const fresh = Math.abs(was - d.n) > 100; unpack(w, d.p); n = d.n; if (fresh) clock = Math.max(want, n); else { while (n < was) one(); if (n === was) w.riders.forEach((r, i) => { const q = err[i]; q.s += old[i][0] - r.s; q.x += old[i][1] - r.x; q.y += old[i][2] - r.y; if (Math.abs(q.s) > 9 || r.time) q.s = q.x = q.y = 0; }); }
         if (fresh) for (const q of err) q.s = q.x = q.y = 0; if (done.size > 400) for (const [q, at] of done) if (n - at > KEEP * 3) done.delete(q);
       }
