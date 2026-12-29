@@ -220,7 +220,7 @@ const invited = new URLSearchParams(location.search).get('room'); if (online && 
 
 // 자동 검사용 (tools/shot.mjs)
 window.__ride = {
-  get g() { return g; }, get mode() { return mode; }, get stage() { return stage; }, get course() { return course; }, get cine() { return cine; }, info: renderer.info, camera: view.camera, scene, STAGES, save,
+  get g() { return g; }, get mode() { return mode; }, get stage() { return stage; }, get course() { return course; }, get cine() { return cine; }, info: renderer.info, camera: view.camera, tall: view.tall, scene, STAGES, save,
   manual(b) { manual = b; }, frame, map, enter, get ghost() { return ghost; }, get rival() { return ghostRider; }, get log() { return log; },
   seek(k, s, patch = {}) { load(k); play(s); Object.assign(g, { v: 15 }, patch); prevS = g.s; prevY = g.y; view.cut(); },
   get battle() { return battle; },

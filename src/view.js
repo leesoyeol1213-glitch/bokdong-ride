@@ -6,6 +6,7 @@ export function createView(THREE, scene) {
   let course;
   const camera = new THREE.PerspectiveCamera(50, 1, 0.3, 900);
   const look = new THREE.Vector3();
+  const tall = { lat: 8.2, back: 14, up: 7.3, ahead: 7, fov: 62, see: 2.1 }; // 세로 화면(휴대폰) 카메라: 옆, 뒤, 위 거리와 바라보는 앞쪽. 비스듬히 봐야 경운기와 틈의 길이가 보인다
   let camS = 0, camY = 0, chase = 0, front = 1, shake = 0, kick = 0, hunt = 0, snap = true;
 
   // 가게에서는 카드에 가리지 않게 장면을 옆이나 위로 민다
@@ -26,19 +27,19 @@ export function createView(THREE, scene) {
     shake = Math.max(0, shake - dt * 2.4); kick += ((g.boost > 0 ? 1 : 0) - kick) * ease(5, dt);
 
     hunt += ((g.dog ? 1 : 0) - hunt) * ease(1.6, dt); // 추격 중에는 물러나서 뒤쪽 강아지까지 보여준다
-    const lat = hunt * (portrait ? -2.2 : 5) + mix(mix(11, 4.6, chase), portrait ? 4.2 : 4.4, front);
-    const back = hunt * (portrait ? 8 : 1.5) + mix(mix(3, 9, chase), -5.2, front);
-    const up = mix(mix(3.5, 4.3, chase), 1.7, front);
-    const ahead = -hunt * (portrait ? 3 : 3.2) + mix(mix(4.2, 9, chase), portrait ? 0 : -1.6, front);
+    const lat = hunt * (portrait ? -1 : 5) + mix(portrait ? tall.lat : mix(11, 4.6, chase), portrait ? 4.2 : 4.4, front);
+    const back = hunt * (portrait ? 6.5 : 1.5) + mix(portrait ? tall.back : mix(3, 9, chase), -5.2, front);
+    const up = mix(portrait ? tall.up : mix(3.5, 4.3, chase), 1.7, front);
+    const ahead = -hunt * (portrait ? 4.5 : 3.2) + mix(portrait ? tall.ahead : mix(4.2, 9, chase), portrait ? 0 : -1.6, front);
     const p = course.pose(camS - back, lat), q = course.pose(camS + ahead, 0);
     camera.position.set(p.x, Math.max(camY + up, course.base(camS - back) + 1.5), p.z);
     const slopeLook = (course.base(camS + ahead) - course.base(camS)) * 0.55;
-    look.set(q.x, camY + mix(1.5, portrait ? 1.7 : 1.15, front) + slopeLook * (1 - front), q.z);
+    look.set(q.x, camY + mix(portrait ? tall.see : 1.5, portrait ? 1.7 : 1.15, front) + slopeLook * (1 - front), q.z);
     if (shake > 0 && !still) {
       const k = shake * shake * 0.4;
       camera.position.x += Math.sin(time * 71) * k; camera.position.y += Math.sin(time * 83) * k;
     }
-    const f = (portrait ? 62 : 48) * 0.9 + Math.max(0, g.v - 14) * 0.55 + kick * 6;
+    const f = (portrait ? mix(tall.fov, 62, front) : 48) * 0.9 + Math.max(0, g.v - 14) * 0.55 + kick * 6;
     if (Math.abs(f - camera.fov) > 0.02) { camera.fov = f; camera.updateProjectionMatrix(); }
     camera.lookAt(look);
   }
@@ -106,5 +107,5 @@ export function createView(THREE, scene) {
     if (g.boost > 0) burst(here(g.s - 0.9, g.y + 0.5), 3, { colors: ['#ff7a2f', '#ffd84d', '#ff4d3a'], spread: 1, up: 1, size: 0.17, life: 0.45, g: -1 });
     else if (g.grounded && g.v > 19) burst(here(g.s - 0.8, g.y + 0.05), 1, { colors: DUST, spread: 0.8, up: 1.4, size: 0.13, life: 0.5, fwd: 3 });
   }
-  return { camera, burst, render: null, update, setCourse(c) { course = c; snap = true; }, onEvent, tick(g, dt) { trailUpdate(g, dt); particles(dt); }, cut() { snap = true; }, shift, resize(w, h) { W = w; H = h; shifted = -1; camera.clearViewOffset(); camera.aspect = w / h; camera.updateProjectionMatrix(); snap = true; } };
+  return { tall, camera, burst, render: null, update, setCourse(c) { course = c; snap = true; }, onEvent, tick(g, dt) { trailUpdate(g, dt); particles(dt); }, cut() { snap = true; }, shift, resize(w, h) { W = w; H = h; shifted = -1; camera.clearViewOffset(); camera.aspect = w / h; camera.updateProjectionMatrix(); snap = true; } };
 }
