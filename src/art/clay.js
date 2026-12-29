@@ -38,7 +38,7 @@ function ico(detail) {
 export class Builder {
   constructor(seed = 1) {
     this.pos = new Float32Array(3072); this.nor = new Float32Array(3072); this.col = new Float32Array(4096); this.idx = new Uint32Array(4096);
-    this.n = 0; this.ni = 0; this.r = rng(seed); this.w = 0; this.q = 1; // q: 세밀함(1 원래, 0.8 휴대폰의 길가 사람, 0.6 휴대폰 가까이, 0.3 휴대폰 멀리)
+    this.n = 0; this.ni = 0; this.r = rng(seed); this.w = 0; this.soft = 1; /* 1보다 작으면 어두운 색을 맑게 올리고 울퉁불퉁함을 없앤다 */ this.q = 1; // q: 세밀함(1 원래, 0.8 휴대폰의 길가 사람, 0.6 휴대폰 가까이, 0.3 휴대폰 멀리)
     this.M = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]; this.stack = [];
   }
   // 위치, 회전(Y→Z→X 순), 크기를 적용한 채로 fn을 실행
@@ -60,7 +60,7 @@ export class Builder {
     P[i] = M[0] * x + M[1] * y + M[2] * z + M[3]; P[i + 1] = M[4] * x + M[5] * y + M[6] * z + M[7]; P[i + 2] = M[8] * x + M[9] * y + M[10] * z + M[11];
     const a = M[0] * nx + M[1] * ny + M[2] * nz, b = M[4] * nx + M[5] * ny + M[6] * nz, d = M[8] * nx + M[9] * ny + M[10] * nz, l = Math.sqrt(a * a + b * b + d * d) || 1;
     N[i] = a / l; N[i + 1] = b / l; N[i + 2] = d / l;
-    i = this.n * 4; C[i] = c[0]; C[i + 1] = c[1]; C[i + 2] = c[2]; C[i + 3] = w;
+    i = this.n * 4; if (this.soft < 1) for (let k = 0; k < 3; k++) { const g = 1 - (1 - Math.sqrt(Math.max(0, c[k]))) * this.soft; C[i + k] = g * g; } else { C[i] = c[0]; C[i + 1] = c[1]; C[i + 2] = c[2]; } C[i + 3] = w;
     return this.n++;
   }
   f(a, b, c) {
@@ -69,6 +69,7 @@ export class Builder {
   }
   // 매끈한 덩어리. 위는 밝고 아래는 어둡게. cn/ck: 무리의 중심 쪽 법선을 섞어 여러 덩어리가 하나로 보이게 한다
   sph(x, y, z, rx, ry, rz, light, dark = light, { d = 2, w = this.w, cn, ck = 0.4, lump = 0, seed = 0, cy0, cy1, hide } = {}) { // hide: 다른 공 [x,y,z,r] 속에 완전히 파묻힌 면은 만들지 않는다
+    if (this.soft < 1) { lump = 0; if (d === 2 && this.q === 1 && Math.max(rx, ry, rz) > 0.7) d = 3; }
     if (this.q < 1) d = this.q > 0.7 ? Math.min(d, Math.max(rx, ry, rz) > 0.045 ? 2 : 1) : this.q > 0.5 ? (d > 1 ? d - 1 : Math.max(rx, ry) < 0.15 ? 0 : d) : d > 2 ? 2 : Math.max(0, d - 1);
     const g = ico(d), L = rgb(light), D = rgb(dark), o = this.n, c = [0, 0, 0];
     for (const q of g.v) {
@@ -190,8 +191,8 @@ export class Builder {
 }
 
 // 부드러운 재질: 감싸는 빛(wrap), 은은한 가장자리 빛, 옅은 윤기. U: { t, dim } 공유 uniform
-export function clay(THREE, { U, wrap = 0.2, rim = 0.22, gloss = 0, wind = false, ground = false, leaf = false, lite = false, ...opt } = {}) {
-  const m = new THREE.MeshLambertMaterial({ vertexColors: true, ...opt }), key = [wrap, rim, gloss, wind, ground, leaf, lite, !!U].join();
+export function clay(THREE, { U, wrap = 0.2, rim = 0.22, gloss = 0, wind = false, lite = false, tint = false, ...opt } = {}) {
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true, ...opt }), key = [wrap, rim, gloss, wind, lite, tint, !!U].join();
   m.onBeforeCompile = (sh) => {
     if (U) { sh.uniforms.uT = U.t; sh.uniforms.uDim = U.dim; }
     let vs = sh.vertexShader, fs = sh.fragmentShader, vp = '', fp = '';
@@ -204,25 +205,10 @@ export function clay(THREE, { U, wrap = 0.2, rim = 0.22, gloss = 0, wind = false
       #endif
       float gust = sin(uT*1.7 + wq.x*0.11 + wq.z*0.16) + 0.45*sin(uT*3.7 + wq.x*0.45);
       transformed.x += gust*color.a*0.36*wk; transformed.z += gust*color.a*0.18*wk; transformed.y -= abs(gust)*color.a*0.06*wk;`);
-    if (leaf) { // 바람에 흔들리는 부분(잎)에만 복슬복슬한 요철과 얼룩
-      vp += 'varying vec4 vLf;\n'; vs = vs.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLf = vec4(position + (normal.x + normal.z)*0.02, smoothstep(0.02, 0.06, color.a)*(1.0 - smoothstep(0.155, 0.19, color.a)));');
-      fp += `varying vec4 vLf; float lh(vec3 p){ p = fract(p*vec3(0.1031,0.1130,0.1370)); p += dot(p, p.yzx+33.33); return fract((p.x+p.y)*p.z); }
-      float ln3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(mix(lh(i),lh(i+vec3(1,0,0)),f.x),mix(lh(i+vec3(0,1,0)),lh(i+vec3(1,1,0)),f.x),f.y),mix(mix(lh(i+vec3(0,0,1)),lh(i+vec3(1,0,1)),f.x),mix(lh(i+vec3(0,1,1)),lh(i+vec3(1,1,1)),f.x),f.y),f.z); }\n`;
-      fs = fs.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-      float lfK = vLf.w * (1.0 - smoothstep(25.0, 75.0, vViewPosition.z)); if (vLf.w > 0.01) { vec3 lp = vLf.xyz*8.0; float a0 = ln3(lp), a1 = ln3(lp + vec3(0.4,0.0,0.0)), a2 = ln3(lp + vec3(0.0,0.4,0.0)), a3 = ln3(lp + vec3(0.0,0.0,0.4));
-        normal = normalize(normal + (viewMatrix * vec4(a0-a1, a0-a2, a0-a3, 0.0)).xyz * 1.15 * lfK); diffuseColor.rgb *= mix(1.0, 0.91 + 0.17*smoothstep(0.1, 0.9, a0), lfK); }`);
-    }
-    if (ground && lite) { // 휴대폰: 잡음 대신 사인 두 겹의 얼룩
-      vp += 'varying vec3 vWP;\n'; fp += 'varying vec3 vWP;\n'; vs = vs.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWP = position;');
-      fs = fs.replace('#include <color_fragment>', '#include <color_fragment>\n { vec2 g = vWP.xz; float a = sin(g.x*0.9 + 1.7*sin(g.y*0.55))*sin(g.y*1.1 + 1.3*sin(g.x*0.4)); diffuseColor.rgb *= 1.0 + 0.09*a; }');
-    } else if (ground) {
-      vp += 'varying vec3 vWP;\n';
-      fp += `varying vec3 vWP;
-      float h21(vec2 p){ p = fract(p*vec2(0.1234,0.4562)); p += dot(p,p+45.32); return fract(p.x*p.y); }
-      float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x), mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x), f.y); }\n`;
-      vs = vs.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWP = position;');
-      fs = fs.replace('#include <color_fragment>', '#include <color_fragment>\n { float a = vn(vWP.xz*0.32)*0.6 + vn(vWP.xz*1.3+7.0)*0.28 + vn(vWP.xz*5.0)*0.12; diffuseColor.rgb *= 0.82 + 0.36*smoothstep(0.2,0.8,a); }');
-    }
+    if (tint) vs = vs.replace('#include <color_vertex>', `vColor = color;
+      #ifdef USE_INSTANCING_COLOR
+        vColor.rgb *= mix(vec3(1.0), instanceColor.rgb, smoothstep(0.3, 0.42, min(color.r, min(color.g, color.b))));
+      #endif`); // 흰 부분만 물들인다: 줄기와 꽃술은 제 색을 지킨다
     fs = fs.replace('#include <lights_lambert_pars_fragment>', THREE.ShaderChunk.lights_lambert_pars_fragment.replace('saturate( dot( geometryNormal, directLight.direction ) )', `saturate( (dot( geometryNormal, directLight.direction ) + ${wrap.toFixed(3)}) / ${(1 + wrap).toFixed(3)} )`));
     if (lite) fs = fs.replace('#include <opaque_fragment>', `outgoingLight += (diffuseColor.rgb*0.75 + 0.1) * ${(rim * 0.22).toFixed(3)}; ${U ? 'outgoingLight = mix(outgoingLight, outgoingLight*vec3(0.3,0.3,0.55), uDim);' : ''}
     #include <opaque_fragment>`); // 가장자리 빛은 평균값만 더한다

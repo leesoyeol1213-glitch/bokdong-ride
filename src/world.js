@@ -2,21 +2,13 @@
 // 되풀이되는 소품은 종류마다 거리별 InstancedMesh에 그때그때 보이는 것만 채우고, 하나뿐인 건물은 50m 덩어리로 합친다.
 import { Builder, rgb, mix, rng, clamp, ss, lerp, noise, clay, disposeTree } from './art/clay.js';
 import * as A from './art/props.js';
+import * as SOFT from './art/soft.js';
 import { createPerson } from './art/people.js';
 
-// 시간대 t: 0 아침 → 한낮 → 오후 → 1 노을
-const TOD = [
-  { t: 0, top: 0x4a9fe0, mid: 0x9fd6f2, hor: 0xfdebc8, sun: 0xffe3b4, si: 2.5, hs: 0xc4e2ff, hg: 0x9aa066, hi: 1.3, el: 0.62, m: 0x6fa58c, w: 0x74c0ee },
-  { t: 0.25, top: 0x2f8fe6, mid: 0x86ccf6, hor: 0xe6f4ee, sun: 0xfff2d6, si: 2.7, hs: 0xc9e6ff, hg: 0xa39a62, hi: 1.3, el: 0.95, m: 0x5f9f8e, w: 0x58b0f0 },
-  { t: 0.47, top: 0x3d92dc, mid: 0x98d0ee, hor: 0xfbeccb, sun: 0xffe6b8, si: 2.7, hs: 0xc8e0fa, hg: 0xa8946a, hi: 1.25, el: 0.8, m: 0x6a9c86, w: 0x64b2ea },
-  { t: 0.64, top: 0x4a8fcf, mid: 0xb4d2dc, hor: 0xffe2b0, sun: 0xffd591, si: 2.7, hs: 0xcddcf2, hg: 0xa8845a, hi: 1.2, el: 0.62, m: 0x7c9a80, w: 0x64a8e2 },
-  { t: 0.75, top: 0x4f80c4, mid: 0xf4c79a, hor: 0xffd28a, sun: 0xffc067, si: 2.7, hs: 0xd6d2ec, hg: 0xb0835c, hi: 1.2, el: 0.46, m: 0x86829a, w: 0x5f98e6 },
-  { t: 0.87, top: 0x5a62b4, mid: 0xf79f7c, hor: 0xffc573, sun: 0xffa552, si: 2.6, hs: 0xd2c0ea, hg: 0xb07a62, hi: 1.25, el: 0.36, m: 0x80689a, w: 0x8c84e0 },
-  { t: 1, top: 0x474696, mid: 0xec7f86, hor: 0xffb368, sun: 0xff9850, si: 2.5, hs: 0xcab4ee, hg: 0xa87068, hi: 1.35, el: 0.32, m: 0x6c5590, w: 0xb074cc },
-];
 const IDS = ['orchard', 'paddy', 'village', 'forest', 'descent', 'goal'];
 
 export function createWorld(THREE, scene, course, { low = false } = {}) {
+  const TONE = 0.72, PAL = SOFT.PAL;
   const def = course.def, D = low ? 0.55 : 1, FIN = course.finish, R = rng(20261229 + def.length), root = new THREE.Group(); scene.add(root);
   const S0 = -260, S1 = def.length + 380, CHUNK = 50, VIEW = low ? 300 : 400;
   const between = (a, b) => a + R() * (b - a), pick = (a) => a[Math.floor(R() * a.length)];
@@ -58,7 +50,7 @@ export function createWorld(THREE, scene, course, { low = false } = {}) {
 
   // ── 재질
   const U = { t: { value: 0 }, dim: { value: 0 }, sky: { value: new THREE.Color() }, glint: { value: new THREE.Color() }, sun: { value: new THREE.Vector3(1, 0.3, -1) }, dusk: { value: 0 } };
-  const mat = clay(THREE, { U, wind: true, leaf: !low, lite: low, wrap: 0.25, rim: 0.16 }), groundMat = clay(THREE, { U, ground: true, lite: low, wrap: 0.18, rim: 0.06 }), solid = clay(THREE, { U, wrap: 0.25, rim: 0.3, gloss: 0.12 });
+  const mat = clay(THREE, { U, wind: true, tint: true, lite: low, wrap: 0.45, rim: 0.3, gloss: low ? 0 : 0.07 }), groundMat = clay(THREE, { U, lite: low, wrap: 0.4, rim: 0.06 }), solid = clay(THREE, { U, wrap: 0.25, rim: 0.3, gloss: 0.12 });
   const waterMat = new THREE.MeshLambertMaterial({ vertexColors: true });
   waterMat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, { uT: U.t, uSky: U.sky, uGlint: U.glint, uSun: U.sun, uDusk: U.dusk, uDim: U.dim });
@@ -90,7 +82,7 @@ export function createWorld(THREE, scene, course, { low = false } = {}) {
 
   // ── 하나뿐인 것들을 담는 덩어리
   const nC = Math.ceil((S1 - S0) / CHUNK), near = [], far = [], land = [], fine = [], rough = [], ci = (s) => clamp(Math.floor((s - S0) / CHUNK), 0, nC - 1);
-  for (let i = 0; i < nC; i++) { near.push(new Builder(100 + i)); far.push(new Builder(900 + i)); land.push(new Builder(300 + i)); fine.push(new Builder(500 + i)); rough.push(new Builder(700 + i)); if (low) rough[i].q = 0.3; }
+  for (let i = 0; i < nC; i++) { near.push(new Builder(100 + i)); far.push(new Builder(900 + i)); land.push(new Builder(300 + i)); fine.push(new Builder(500 + i)); rough.push(new Builder(700 + i)); if (low) rough[i].q = 0.3; for (const L of [near, far, fine, rough]) L[i].soft = TONE; }
   let nPut = 0; const into = (s, isFar, fn) => { // 휴대폰에서는 같은 것을 두 가지 세밀함으로 지어 거리에 따라 바꿔 그린다
     const i = ci(s); if (!low) return fn(isFar ? far[i] : near[i]); nPut++; for (const [B, q] of [[fine[i], isFar ? 0.3 : 0.6], [rough[i], 0.3]]) { B.q = q; B.r = rng(nPut * 977); fn(B); } };
   function put(s, lat, fn, { ry = 0, rz = 0, k = 1, up = 0, abs, f } = {}) { // 길 위 좌표(s, lat)에 놓기
@@ -116,11 +108,12 @@ export function createWorld(THREE, scene, course, { low = false } = {}) {
     const p = at || P(s, lat, abs ?? ground(s, lat) + up); E0.set(0, -tab(pa, s) + ry, rz); M0.compose(V0.set(p[0], p[1], p[2]), Q0.setFromEuler(E0), Z0.set(k, k * ky, k)); kinds[name].list.push({ s, lat, m: M0.toArray(new Float32Array(16)), c: c === undefined ? null : rgb(c) });
   }
   const tint = (a, b) => mix(a, b, R());
-  kind('tree', A.broad(0xa6d45e, 0x468a42), { color: true, range: 34, side: 14.5 }); kind('apple', A.appleTree, { range: 28, side: 15 }); kind('pine', A.pine, { color: true, range: 34, side: 14.5 }); kind('bush', A.bush, { color: true }); kind('tuft', A.tuft, { cast: false, color: true, range: 46 }); kind('flower', A.flower, { cast: false, color: true, range: 34 }); kind('stone', A.stone, { color: true });
+  kind('tree', SOFT.tree, { color: true, range: 34, side: 14.5 }); kind('apple', SOFT.apple, { range: 28, side: 15 }); kind('pine', SOFT.pine, { color: true, range: 34, side: 14.5 }); kind('bush', SOFT.bush, { color: true }); kind('tuft', SOFT.tuft, { cast: false, color: true, range: 46 }); kind('flower', SOFT.flower, { cast: false, color: true, range: 34 }); kind('stone', SOFT.stone, { color: true });
   if (has('paddy')) { kind('rice', A.rice, { cast: false, color: true, range: 40 }); kind('stook', A.stook); }
   if (has('village')) { kind('persimmon', A.persimmon, { range: 28 }); kind('wall', A.wallUnit, { range: 26 }); kind('jar', A.jar, { range: 18 }); kind('lamp', A.lamp, { range: 24 }); kind('cabbage', A.cabbage, { range: 20 }); }
   if (has('orchard') || has('paddy') || has('forest')) kind('fence', A.fence);
-  if (has('forest') || has('descent')) kind('maple', A.broad(0xffd45a, 0xd8622c, 0x7d6a58), { color: true, range: 34, side: 14.5 });
+  kind('leafy', SOFT.leafy, { color: true, range: 34 }); kind('puff', SOFT.puff, { cast: false });
+  if (has('forest') || has('descent')) kind('maple', SOFT.maple, { color: true, range: 34, side: 14.5 });
   if (LAKE > -1e3 || has('paddy')) kind('reed', A.reed, { cast: false }); if (has('descent')) kind('rail', A.rail);
 
   // ── 땅: 한 장의 매끈한 면. 끊긴 길에서만 나눈다
@@ -128,9 +121,8 @@ export function createWorld(THREE, scene, course, { low = false } = {}) {
   const cc = [0, 0, 0], addc = (q, k) => { cc[0] += q[0] * k; cc[1] += q[1] * k; cc[2] += q[2] * k; };
   function groundColor(s, lat, y, steep) {
     const w = weights(s), n = ss(0.25, 0.75, noise(s * 0.05, lat * 0.06) * 0.6 + noise(s * 0.19 + 5, lat * 0.2) * 0.4), u = Math.abs(lat); cc[0] = cc[1] = cc[2] = 0;
-    if (w.orchard) addc(mix(0x7dbb42, 0xb4da5a, n), w.orchard); if (w.paddy) addc(mix(0x86b647, 0xc2c657, n), w.paddy); if (w.village) addc(mix(mix(0xd9c08e, 0xc9aa78, n), mix(0x9fb957, 0xcfc05a, n), lat < 0 ? ss(24, 40, u) : ss(3, 12, u)), w.village);
-    if (w.forest) addc(mix(0x8fa24a, 0xcf9a46, n), w.forest); if (w.descent) addc(mix(0xa0c452, 0xdfba58, n), w.descent); if (w.goal) addc(mix(0xa8cc5c, 0xe0cf72, n), w.goal);
-    let r = [cc[0], cc[1], cc[2]]; r = mix(r, 0xdcc592, 0.7 * (1 - ss(2.6, 4.6 + n * 1.2, u))); r = mix(r, 0xa8875e, clamp((steep - 0.85) * 0.9, 0, 0.6) * ss(3, 6, u)); r = mix(r, 0xecd6a2, 0.85 * (1 - ss(LAKE + 0.8, LAKE + 2.6, y))); return r;
+    for (const k of IDS) if (w[k]) addc(k === 'village' ? mix(SOFT.groundTint('village', n), SOFT.groundTint('villageGrass', n), lat < 0 ? ss(24, 40, u) : ss(5, 13, u)) : SOFT.groundTint(k, n), w[k]);
+    let r = [cc[0], cc[1], cc[2]]; r = mix(r, 0xfff0cc, 0.85 * (1 - ss(LAKE + 0.8, LAKE + 2.6, y))); return r;
   }
   function sheet(rows, isGap, q) {
     const nl = LAT.length, nr = rows.length, X = new Float32Array(nr * nl * 3), Nm = new Float32Array(nr * nl * 3);
@@ -138,7 +130,7 @@ export function createWorld(THREE, scene, course, { low = false } = {}) {
     for (let i = 0; i < nr; i++) for (let j = 0; j < nl; j++) { const a = (Math.max(0, i - 1) * nl + j) * 3, b = (Math.min(nr - 1, i + 1) * nl + j) * 3, c = (i * nl + Math.max(0, j - 1)) * 3, d = (i * nl + Math.min(nl - 1, j + 1)) * 3, ux = X[b] - X[a], uy = X[b + 1] - X[a + 1], uz = X[b + 2] - X[a + 2], vx = X[d] - X[c], vy = X[d + 1] - X[c + 1], vz = X[d + 2] - X[c + 2], x = vy * uz - vz * uy, y = vz * ux - vx * uz, z = vx * uy - vy * ux, l = Math.sqrt(x * x + y * y + z * z) || 1; Nm.set([x / l, y / l, z / l], (i * nl + j) * 3); }
     let cur = -1, prev = -1;
     for (let i = 0; i < nr; i++) {
-      const k = ci(Math.min(rows[i], S1 - 1)), emit = (B) => { const o = B.n; for (let j = 0; j < nl; j++) { const e = (i * nl + j) * 3, ny = Nm[e + 1], g = groundColor(rows[i], LAT[j], X[e + 1], Math.sqrt(1 - ny * ny) / Math.max(0.1, ny)), depth = isGap ? 1 - ss(34, 56, Math.abs(LAT[j])) : 0; B.v(X[e], X[e + 1], X[e + 2], Nm[e], ny, Nm[e + 2], depth ? mix(g, 0xa3946c, depth * 0.8) : g); } return o; };
+      const k = ci(Math.min(rows[i], S1 - 1)), emit = (B) => { const o = B.n; for (let j = 0; j < nl; j++) { const e = (i * nl + j) * 3, ny = Nm[e + 1], g = groundColor(rows[i], LAT[j], X[e + 1], Math.sqrt(1 - ny * ny) / Math.max(0.1, ny)), depth = isGap ? 1 - ss(34, 56, Math.abs(LAT[j])) : 0; B.v(X[e], X[e + 1], X[e + 2], Nm[e], ny, Nm[e + 2], depth ? mix(g, 0xd8bca0, depth * 0.8) : g); } return o; };
       const link = (B, a, b) => { for (let j = 0; j < nl - 1; j++) { B.f(a + j, a + j + 1, b + j + 1); B.f(a + j, b + j + 1, b + j); } };
       if (i === 0) { prev = emit(land[k]); cur = k; continue; }
       const n1 = emit(land[cur]); link(land[cur], prev, n1); prev = n1; if (k !== cur && i < nr - 1) { cur = k; prev = emit(land[k]); }
@@ -148,12 +140,12 @@ export function createWorld(THREE, scene, course, { low = false } = {}) {
   { let a = S0; const span = (a, b, isGap, q) => { const rows = [a]; let s = a; while (true) { const st = isGap ? 1.7 : s < -70 || s > FIN + 110 ? 6 : low ? 4 : 2.5; s += st; if (s > b - st * 0.4) break; rows.push(s); } rows.push(b); sheet(rows, isGap, q); }; for (const q of G) { span(a, q[0], false); span(q[0], q[1], true, q); a = q[1]; } span(a, S1, false); }
   // 개울 둑: 풀이 도톰하게 덮인 흙벽
   const banks = LAT.filter((l) => Math.abs(l) < 62);
-  for (const q of G) for (const e of [0, 1]) { const s = q[e], sg = e ? -1 : 1, B = land[ci(s)], an = tab(pa, s), K = 7; B.grid(banks.length - 1, K, (i, j) => { const l = banks[i], t = j / K, top = rawGround(s, l), bot = Math.min(top, ground(q[e] + sg * 0.02, l)) - 0.1, d = top - bot, nr = ss(2.2, 5.5, Math.abs(l)), out = [0, 0.16, 0.3, 0.26, 0.4, 0.75, 1.15, 1.5][j] * Math.min(1, d * 0.4) * (0.35 + 0.65 * nr) + (noise(l * 0.5 + s, j * 0.8) - 0.5) * 0.5 * nr * Math.min(1, j / 2) * Math.min(1, d), p = P(s, l, top - d * [0, 0.015, 0.07, 0.17, 0.36, 0.6, 0.82, 1][j]); return [p[0] + Math.cos(an) * sg * out, p[1], p[2] + Math.sin(an) * sg * out]; }, (i, j) => (j < 2 ? groundColor(s, banks[i], rawGround(s, banks[i]), 0) : j === 2 ? 0x9cc05a : mix(0xb98a5a, 0x8a6c52, j / K)), { flip: !!e }); }
+  for (const q of G) for (const e of [0, 1]) { const s = q[e], sg = e ? -1 : 1, B = land[ci(s)], an = tab(pa, s), K = 7; B.grid(banks.length - 1, K, (i, j) => { const l = banks[i], t = j / K, top = rawGround(s, l), bot = Math.min(top, ground(q[e] + sg * 0.02, l)) - 0.1, d = top - bot, nr = ss(2.2, 5.5, Math.abs(l)), out = [0, 0.16, 0.3, 0.26, 0.4, 0.75, 1.15, 1.5][j] * Math.min(1, d * 0.4) * (0.35 + 0.65 * nr) + (noise(l * 0.5 + s, j * 0.8) - 0.5) * 0.5 * nr * Math.min(1, j / 2) * Math.min(1, d), p = P(s, l, top - d * [0, 0.015, 0.07, 0.17, 0.36, 0.6, 0.82, 1][j]); return [p[0] + Math.cos(an) * sg * out, p[1], p[2] + Math.sin(an) * sg * out]; }, (i, j) => (j < 2 ? groundColor(s, banks[i], rawGround(s, banks[i]), 0) : j === 2 ? 0x8fdc80 : mix(0xf0d2b0, 0xd4b0ac, j / K)), { flip: !!e }); }
 
   // ── 길
   {
-    const cols = [[-2.5, -0.13], [-2.3, -0.03], [-2.08, 0.0], [-1.88, 0.006], [-1.86, 0.007], [-1.7, 0.008], [-1.68, 0.009], [0, 0.02], [1.68, 0.009], [1.7, 0.008], [1.86, 0.007], [1.88, 0.006], [2.08, 0], [2.3, -0.03], [2.5, -0.13]];
-    let a = S0; const road = (a, b) => { for (let c = ci(a); c <= ci(b - 0.01); c++) { const u = Math.max(a, S0 + c * CHUNK), v = Math.min(b, S0 + (c + 1) * CHUNK), n = Math.max(1, Math.round((v - u) / (low ? 2 : 1))); if (v - u < 0.02) continue; const B = land[c]; B.grid(cols.length - 1, n, (i, j) => { const s = lerp(u, v, j / n); return P(s, cols[i][0], tab(baseT, s) + 0.012 + cols[i][1]); }, (i, j) => { const s = lerp(u, v, j / n), w = weights(s); let r = mix(0x858793, 0x7c7e88, noise(s * 0.2, i)); r = mix(r, 0xcfb794, w.village); r = mix(r, 0x7d7b86, w.forest); r = mix(r, 0x8d8492, w.descent); if (i < 2 || i > 12) return mix(0xc4b28c, 0xdcc592, noise(s * 0.6, i)); if (i === 4 || i === 5) return w.village > 0.5 ? 0xe9dcc2 : 0x45a8ee; if (i === 9 || i === 10) return 0xf6f1e4; return r; }); } };
+    const edge = [[2.5, -0.13], [2.36, -0.05], [2.355, -0.045], [2.2, -0.012], [2.195, -0.011], [2.05, 0], [2.045, 0], [1.9, 0.006], [1.895, 0.006]], cols = [...edge.map(([l, y]) => [-l, y]), [0, 0.02], ...edge.slice().reverse()], BAND = [0xfff0cc, 0xffb8d0, 0xffe48c]; // 길 테두리: 크림, 분홍, 노랑, 그리고 왼쪽은 하늘색 오른쪽은 민트
+    let a = S0; const road = (a, b) => { for (let c = ci(a); c <= ci(b - 0.01); c++) { const u = Math.max(a, S0 + c * CHUNK), v = Math.min(b, S0 + (c + 1) * CHUNK), n = Math.max(1, Math.round((v - u) / (low ? 2 : 1))); if (v - u < 0.02) continue; const B = land[c]; B.grid(cols.length - 1, n, (i, j) => { const s = lerp(u, v, j / n); return P(s, cols[i][0], tab(baseT, s) + 0.012 + cols[i][1]); }, (i, j) => { const s = lerp(u, v, j / n), w = weights(s); const e = Math.min(i, 18 - i) >> 1; if (e < 3) return BAND[e]; if (i === 6 || i === 7) return 0x8fd8ff; if (i === 11 || i === 12) return 0xa8ecc0; let r = mix(0xb4b2d2, 0xf0dcc4, w.village); r = mix(r, 0xbcb4d0, w.forest); return r; }); } };
     for (const q of G) { road(a, q[0]); a = q[1]; } road(a, S1 - 1);
     for (let s = -60; s < FIN + 90; s += 6) if (clearGap(s + 1.5, 2) && !def.ramps.some((r) => s + 3 > r.s && s < r.s + r.len) && (WD || weights(s).village < 0.5)) for (const L of WD ? [-1.875, -0.625, 0.625, 1.875] : [0]) land[ci(s)].grid(low ? 1 : 4, low ? 2 : 6, (i, j) => { const t = j / (low ? 2 : 6), u = (i / (low ? 1 : 4) - 0.5) * 2, k = low || j % 6 ? 1 : 0.6, q = s + t * 2.8; return P(q, L / WK + u * (WD ? 0.03 : 0.075) * k, tab(baseT, q) + 0.04); }, 0xfff6dc);
     for (const q of G) for (const e of [0, 1]) { const sg = e ? 1 : -1; put(q[e], 0, (b) => { // 끊긴 길의 둥근 단면, 경고 줄무늬, 말뚝
@@ -169,12 +161,12 @@ export function createWorld(THREE, scene, course, { low = false } = {}) {
   // ── 물
   const water = new Builder(55), Ls = LAT.filter((l) => l > -60 && l < 50);
   for (const q of G) {
-    water.grid(4, Ls.length - 1, (i, j) => P(lerp(q[0] - 0.3, q[1] + 0.3, i / 4), Ls[j], bed(q, Ls[j]) + 0.75 - ss(46, 58, Math.abs(Ls[j])) * 1.5), (i) => mix(0x5fb8d0, 0x2f8fc0, Math.sin(i / 4 * Math.PI)), { flip: true });
+    water.grid(4, Ls.length - 1, (i, j) => P(lerp(q[0] - 0.3, q[1] + 0.3, i / 4), Ls[j], bed(q, Ls[j]) + 0.75 - ss(46, 58, Math.abs(Ls[j])) * 1.5), (i) => mix(0xa8ecf4, 0x74cdf0, Math.sin(i / 4 * Math.PI)), { flip: true });
     for (let i = 0; i < 20 * D + 8; i++) { const lat = between(-34, 15), e = i % 3 ? (R() < 0.5 ? 0 : 1) : -1, s = e < 0 ? between(q[0] + 0.6, q[1] - 0.6) : q[e] + (e ? -1 : 1) * between(0.7, 1.4); add('stone', s, lat, { k: between(0.5, 1.3), ky: 0.85, abs: bed(q, lat) + 0.55, ry: R() * 6, c: tint(0xffffff, 0xd8dce4) }); }
   }
   let axis = null;
   if (LAKE > -1e3) { // 호수: 결승 지점 높이에 맞춘 넓은 수면과 건너편의 둥근 산
-    const mid = has('descent') ? (SEC.find((q) => q.id === 'descent').a + FIN) / 2 : FIN; axis = P(Math.max(0, mid), 0, LAKE); const n = low ? 24 : 44, z = 58 * 44 / n; water.grid(n, n, (i, j) => [axis[0] + (i - n / 2) * z, LAKE, axis[2] + (j - n / 2) * z], (i, j) => mix(0x1f6cb4, 0x3a98cc, noise(i * 0.6, j * 0.6)), { flip: true });
+    const mid = has('descent') ? (SEC.find((q) => q.id === 'descent').a + FIN) / 2 : FIN; axis = P(Math.max(0, mid), 0, LAKE); const n = low ? 24 : 44, z = 58 * 44 / n; water.grid(n, n, (i, j) => [axis[0] + (i - n / 2) * z, LAKE, axis[2] + (j - n / 2) * z], (i, j) => mix(0x6cc0ee, 0x88d4f4, noise(i * 0.6, j * 0.6)), { flip: true });
     const from = has('descent') ? 0 : FIN - 300;
     for (let i = 0; i < 26; i++) { const s = lerp(from - 150, S1 + 60, i / 25), l = -between(250, 330) - (i % 3) * 70, r = between(48, 88), p = P(clamp(s, S0, S1), l, LAKE - 5), h = r * between(0.42, 0.72); into(clamp(s, S0, S1), true, (B) => B.sph(p[0] + (s - clamp(s, S0, S1)), p[1], p[2], r * 1.25, h, r * 0.8, i & 1 ? 0x8fc060 : 0xb8c45e, 0x4d8258, { d: 3, lump: 0.17, seed: i * 3.1 })); if (i % 3 !== 2) for (let k = 0; k < 16; k++) { const u = between(-0.8, 0.8), v = between(-0.1, 0.75), q = 1 - u * u - v * v; if (q > 0.05) kinds[k % 3 ? 'maple' : 'pine'] && add(k % 3 ? 'maple' : 'pine', clamp(s, S0, S1), l, { k: between(1.6, 2.6), at: [p[0] + s - clamp(s, S0, S1) + u * r * 1.25, LAKE - 6.5 + h * 0.93 * Math.sqrt(q), p[2] + v * r * 0.8], c: tint(0xffffff, 0xd8e8b0) }); } }
     for (let i = 0; i < 5; i++) { const s = lerp(has('descent') ? 200 : FIN - 200, FIN + 40, i / 4), l = -between(120, 175), r = between(7, 13); put(s, l, (b) => { b.sph(0, 0, 0, r * 1.6, r * 0.55, r, 0xb4d468, 0x5d8f50, { d: 3, lump: 0.15, seed: i }); b.sph(0, -0.2, 0, r * 1.75, 0.9, r * 1.15, 0xf4dfae, 0xd9bd84, { d: 3, lump: 0.1, seed: i }); }, { abs: LAKE, f: true }); for (let k = 0; k < 7; k++) { const u = between(-0.9, 0.9), v = between(-0.6, 0.6); add(k & 1 ? 'pine' : 'maple', s + u * r, l + v * r, { k: between(0.9, 1.4), abs: LAKE + r * 0.55 * Math.sqrt(Math.max(0.05, 1 - (u / 1.6) ** 2 - v * v)) - 0.5, c: 0xffffff }); } }
@@ -183,76 +175,79 @@ export function createWorld(THREE, scene, course, { low = false } = {}) {
   // ── 구역별 풍경
   const chimneys = [], flat = (s, l) => clearGap(s, 2) && free(s, l);
   const scatter = (a, b, step, l0, l1, fn, r = 0.8) => { for (let s = a; s < b; s += step * between(0.6, 1.4) / D) { const l = between(l0, l1); if (clearGap(s, 1.5) && free(s, l, r)) fn(s, l); } };
-  const greens = () => tint(0xffffff, pick([0xe8f0a0, 0xd4f0b0, 0xc0e0b4])), COS = [0xff9ac4, 0xffffff, 0xf0609a, 0xffd0e4, 0xffe07a];
-  function grass(a, b, c1, c2, fl = COS, dens = 1) { scatter(a, b, 0.62 / dens, -8, -2.75, (s, l) => add('tuft', s, l, { k: between(0.8, 1.5), ry: R() * 6, c: tint(c1, c2) }), 0.1); for (let s = a; s < b; s += 7.5 * between(0.6, 1.4) / dens) { const l = between(3.4, 11), n = 2 + R() * 4; for (let i = 0; i < n * D; i++) if (clearGap(s, 2)) add(fl && R() < 0.75 ? 'flower' : 'tuft', s + between(-1, 1), l + between(-0.8, 0.8), { k: between(0.6, 0.95), ry: between(-0.5, 0.5), c: pick(fl || [c1, c2]) }); if (R() < 0.45 && clearGap(s, 3)) add('stone', s + 1.6, l + 0.5, { k: between(0.3, 0.7), ry: R() * 6, c: 0xffffff }); if (R() < 0.4 && clearGap(s, 3)) add('bush', s - 1.8, l + 1, { k: between(0.45, 0.7), ry: R() * 6, c: tint(c1, c2) }); }
-    scatter(a, b, 0.75 / dens, 2.8, 12, (s, l) => add('tuft', s, l, { k: between(0.7, 1.2), ry: R() * 6, c: tint(c1, c2) }), 0.1); if (fl) for (let s = a; s < b; s += 9 * between(0.7, 1.3) / dens) { const n = 3 + R() * 5, l = between(-5.2, -3.1); for (let i = 0; i < n * D; i++) { const u = s + between(-1.4, 1.4), v = l + between(-0.7, 0.4); if (flat(u, v)) add('flower', u, v, { k: between(0.85, 1.35), ry: between(-0.5, 0.5), c: pick(fl) }); } } }
+  const greens = () => pick(PAL.tree), COS = PAL.flower;
+  function grass(a, b, tufts = PAL.tuft, fl = COS, dens = 1) {
+    for (let s = a; s < b; s += 4 * between(0.7, 1.3) / dens) for (const sd of [-1, 1]) { const l = sd < 0 ? between(-5, -3.9) : between(4.2, 8.5), q = pick(fl); for (let i = 0, n = 2 + R() * 3; i < n * D; i++) { const u = s + between(-0.9, 0.9), v = l + between(-0.6, 0.6); if (flat(u, v)) add('flower', u, v, { k: between(0.9, 1.35), ry: between(-0.4, 0.4), c: q }); } }
+    scatter(a, b, 2.1 / dens, -8, -3.5, (s, l) => add('tuft', s, l, { k: between(0.9, 1.3), c: pick(tufts), ry: between(-0.5, 0.5) }), 0.1); scatter(a, b, 1 / dens, 3.5, 10, (s, l) => add('tuft', s, l, { k: between(1, 1.6), c: pick(tufts), ry: between(-0.5, 0.5) }), 0.1);
+    scatter(a, b, 5.5 / dens, 4.6, 7.5, (s, l) => { add('leafy', s, l, { k: between(0.7, 1.05), c: pick(PAL.leafy), ry: between(-0.4, 0.4) }); if (R() < 0.6) add('stone', s + 1.1, l + 0.3, { k: between(0.5, 0.9), c: pick(PAL.stone) }); });
+  }
   function hills(a, b, step, l0, l1, list) { scatter(a, b, step, l0, l1, (s, l) => add(...list(s, l)), 1); }
 
+  const woods = (a, b, step, l0, l1, mixT, name = 'tree', C = PAL.tree) => hills(a, b, step, l0, l1, (s, l) => R() < mixT ? [name, s, l, { k: between(1.7, 2.8), ry: R() * 6, c: pick(C) }] : ['pine', s, l, { k: between(1.7, 2.5), c: pick(PAL.pine) }]); // 먼 언덕의 숲
+  const mist = (a, b, l0, l1) => scatter(a, b, 26, l0, l1, (s, l) => add('puff', s, l, { k: between(1.2, 2.2), up: 0.4 })); // 언덕 밑 뭉게안개
   function orchard(a, b) {
-    const L = b - a, f = (t) => a + L * t; grass(a, b, 0x9fd45a, 0xd8ec86);
-    for (const [t, half, lat, dep, fn, o] of [[0.07, 4, -9.5, 7, A.giantApple], [0.2, 3.5, -8.6, 5, A.hut], [0.33, 4, -7.3, 3.4, (x) => A.truck(x, true)], [0.47, 5.5, -16, 12, (x) => A.hanok(x, 7.6, 4)], [0.6, 3.5, -8.6, 5, A.hut, { ry: 0.2 }], [0.74, 4, -7.3, 3.4, (x) => A.truck(x, true), { ry: Math.PI }], [0.88, 5.5, -17, 12, A.choga]]) { const s = place(f(t), half, lat, dep, fn, o); if (s !== null && lat < -12) chimneys.push([s + 2, lat - 1, 4.2]); if (s !== null && fn !== A.giantApple && lat > -9) for (const d of [-2.9, 2.7]) put(s + d, -5.6, A.crate, { ry: between(-0.4, 0.4) }); }
-    for (const t of [0.14, 0.4, 0.67]) { const s = site(f(t), 3, -8.5, -5.5); if (s !== null) for (let i = 0; i < 4; i++) put(s - 2.4 + i * 1.6, -7, A.hive, { ry: between(-0.15, 0.15) }); }
-    for (const l of [-8.8, -14.4, -20.4, -27, -34.5]) for (let s = a + (l === -14.4 || l === -27 ? 2.8 : 0); s < b; s += 5.6) if (clearGap(s, 3) && free(s, l, 1.6)) add('apple', s + between(-0.4, 0.4), l + between(-0.4, 0.4), { k: between(0.95, 1.2), ry: R() * 6 });
-    for (let s = a; s < b; s += 2.6) if (clearGap(s, 1.6) && free(s, -5.1, 1.2)) add('fence', s, -5.1, { len: 2.6 });
-    hills(a, b, 2.6, -120, -44, (s, l) => R() < 0.7 ? ['tree', s, l, { k: between(1.3, 2.1), ry: R() * 6, c: greens() }] : ['pine', s, l, { k: between(1.3, 1.9), c: tint(0xffffff, 0xd8f0d0) }]); hills(a, b, 9, 13, 40, (s, l) => ['apple', s, l, { k: 1, ry: R() * 6 }]);
-    scatter(a, b, 6, -7.5, -5.8, (s, l) => add('bush', s, l, { k: between(0.6, 1), c: tint(0x9fd45a, 0x7dbb4a) }));
+    const L = b - a, f = (t) => a + L * t; grass(a, b);
+    for (const [t, half, lat, dep, fn, o] of [[0.07, 4, -9.5, 7, A.giantApple], [0.2, 3.5, -8.6, 5, A.hut], [0.33, 4, -7.3, 3.4, (x) => A.truck(x, true)], [0.47, 5.5, -16, 12, (x) => A.hanok(x, 7.6, 4)], [0.6, 3.5, -8.6, 5, A.hut, { ry: 0.2 }], [0.74, 4, -7.3, 3.4, (x) => A.truck(x, true), { ry: Math.PI }], [0.88, 5.5, -17, 12, A.choga]]) { const s = place(f(t), half, lat, dep, fn, o); if (s !== null && lat < -12) chimneys.push([s + 2, lat - 1, 4.2]); }
+    for (const [l, st, k] of [[-10.5, 8.5, 1.25], [-19, 9.5, 1.45], [-30, 11, 1.7]]) for (let s = a + between(0, 5); s < b; s += st * between(0.85, 1.2)) if (clearGap(s, 3) && free(s, l, 2)) add('apple', s, l + between(-1.2, 1.2), { k: k * between(0.9, 1.1), ry: between(-0.5, 0.5) });
+    woods(a, b, 5.5, -125, -46, 0.7); hills(a, b, 13, 15, 42, (s, l) => ['tree', s, l, { k: between(0.9, 1.3), ry: R() * 6, c: greens() }]);
+    scatter(a, b, 7, -7.6, -5.2, (s, l) => add('bush', s, l, { k: between(0.8, 1.35), c: pick(PAL.bush), ry: between(-0.4, 0.4) })); mist(a, b, -44, -38); scatter(a, b, 11, -6.5, -4.4, (s, l) => add('stone', s, l, { k: between(0.6, 1.2), c: pick(PAL.stone), ry: R() * 6 }));
   }
   function paddy(a, b) {
-    const L = b - a, f = (t) => a + L * t; grass(a, b, 0xb4d45a, 0xe8dc78, COS, 0.8);
+    const L = b - a, f = (t) => a + L * t; grass(a, b, PAL.tuftWarm, COS, 0.8);
     place(f(0.24), 7.5, -17, 13, A.mill, { ry: 0.08 }); const pond = [f(0.5), f(0.86)].map((t) => site(t, 17, -46, -9)).filter((s) => s !== null); place(f(0.68), 5, -13, 9, A.hut); place(f(0.38), 3.2, -6.6, 2.8, (x) => A.truck(x, false)); place(f(0.95), 5.5, -16, 12, A.choga);
     for (const s of pond) { // 저수지: 둥근 둑과 갈대, 백로가 앉는 물
-      const y = ground(s, -26) + 0.35, c = P(s, -27, y), an = -tab(pa, s); water.in(c[0], c[1], c[2], () => water.grid(36, 6, (i, j) => { const q = i / 36 * Math.PI * 2, r = j / 6; return [Math.cos(q) * 15.2 * r, 0, Math.sin(q) * 14.2 * r]; }, (i, j) => mix(0x2f8fc0, 0x6cc4d8, (j / 6) ** 3), { wrap: true }), { ry: an });
-      put(s, -27, (B) => { B.path(A.loop(44, (q) => [Math.cos(q) * 16, 0.1, Math.sin(q) * 15]), [...Array(45)].map((_, i) => [0.95, 1.3 + 0.2 * Math.sin(i * 1.7)]), 12, 0xb4cf62, { closed: true, up: [0, 1, 0] }); B.rbox(-3, 0.55, 14.2, 1.4, 1.5, 1.2, 0.14, 0xa8a098, 0xe4dccf); B.path([[-3, 1.2, 14.2], [-3, 2.1, 14.2]], 0.05, 8, 0x3f86d8); B.path(A.loop(16, (q) => [-3 + Math.cos(q) * 0.3, 2.1, 14.2 + Math.sin(q) * 0.3]), 0.04, 7, 0x3f86d8, { closed: true, up: [0, 1, 0] }); }, { up: 0.1, f: false });
+      const y = ground(s, -26) + 0.35, c = P(s, -27, y), an = -tab(pa, s); water.in(c[0], c[1], c[2], () => water.grid(36, 6, (i, j) => { const q = i / 36 * Math.PI * 2, r = j / 6; return [Math.cos(q) * 15.2 * r, 0, Math.sin(q) * 14.2 * r]; }, (i, j) => mix(0x74cdf0, 0xb0eef4, (j / 6) ** 3), { wrap: true }), { ry: an });
+      put(s, -27, (B) => { B.path(A.loop(44, (q) => [Math.cos(q) * 16, 0.1, Math.sin(q) * 15]), [...Array(45)].map((_, i) => [0.95, 1.3 + 0.2 * Math.sin(i * 1.7)]), 12, 0xa8e488, { closed: true, up: [0, 1, 0] }); B.rbox(-3, 0.55, 14.2, 1.4, 1.5, 1.2, 0.14, 0xa8a098, 0xe4dccf); B.path([[-3, 1.2, 14.2], [-3, 2.1, 14.2]], 0.05, 8, 0x3f86d8); B.path(A.loop(16, (q) => [-3 + Math.cos(q) * 0.3, 2.1, 14.2 + Math.sin(q) * 0.3]), 0.04, 7, 0x3f86d8, { closed: true, up: [0, 1, 0] }); }, { up: 0.1, f: false });
       for (let i = 0; i < 46 * D; i++) { const q = R() * 6.28, r = between(0.84, 0.94); add('reed', s + Math.cos(q) * 15.4 * r, -27 + Math.sin(q) * 14.4 * r, { abs: y - 0.1, k: between(0.7, 1.05), ry: R() * 6 }); }
       put(s + 4, -20, (B) => { for (let i = 0; i < 9; i++) B.in((i % 3) * 1.5 - 1, 0.03, i * 0.7 - 3 + (i % 2), () => B.sph(0, 0, 0, 0.5, 0.04, 0.46, 0x9fd45a, 0x4f9444, { d: 2 })); for (const [x, z] of [[0, 0], [2, 1.6]]) B.sph(x, 0.16, z, 0.2, 0.17, 0.2, 0xffc4dc, 0xf07aa8, { d: 1 }); }, { abs: y, f: false });
     }
     for (const row of [[-7.4, -21, 1], [-23, -39, 2], [-41, -57, 3], [-59, -74, 4]]) for (let s = a + row[2] * 5, n = row[2]; s < b - 6; n++) { // 논: 도톰한 황금 방석
       let w = between(21, 30), g = G.find((q) => q[0] > s - 2 && q[0] < s + w + 2); if (g) w = g[0] - s - 2.5; const e = s + w; if (w > 6 && !taken.some((q) => e + 0.5 > q[0] && s - 0.5 < q[1] && row[0] > q[2] && row[1] < q[3])) {
         const [l0, l1] = row, cut = n % 5 === 2, nu = Math.round(w / (low ? 2.4 : 1.1)), nv = low ? 7 : 13, near1 = row[2] === 1, top = near1 ? 0.34 : 0.7, y0 = Math.min(ground(s, l0), ground(e, l1), ground((s + e) / 2, l0)), B = land[ci((s + e) / 2)], kk = (t) => 1 - (Math.abs(t * 2 - 1)) ** 14;
-        B.grid(nu, nv, (i, j) => { const u = i / nu, v = j / nv, h = Math.min(kk(u), kk(v)), x = lerp(s, e, u), l = lerp(l0, l1, v); return P(x, l, Math.max(y0, ground(x, l)) + (cut ? 0.1 : top) * h ** 0.4 + (h > 0.5 && !cut ? (noise(x * 0.9, l * 0.9) - 0.5) * 0.3 : 0) - 0.05); }, (i, j) => { const h = Math.min(kk(i / nu), kk(j / nv)), q = noise(i * 0.35 + s, j * 0.5); return cut ? mix(0xc9a866, 0xe0c582, q) : mix(0x9aa53e, mix(0xe6b83e, 0xffdc66, q), ss(0.1, 0.8, h)); }, {});
+        B.grid(nu, nv, (i, j) => { const u = i / nu, v = j / nv, h = Math.min(kk(u), kk(v)), x = lerp(s, e, u), l = lerp(l0, l1, v); return P(x, l, Math.max(y0, ground(x, l)) + (cut ? 0.1 : top) * h ** 0.4 + (h > 0.5 && !cut ? (noise(x * 0.4, l * 0.4) - 0.5) * 0.16 : 0) - 0.05); }, (i, j) => { const h = Math.min(kk(i / nu), kk(j / nv)), q = noise(i * 0.35 + s, j * 0.5); return cut ? mix(0xf2dcae, 0xf8e8c4, q) : mix(0xc8e48c, mix(0xffdc84, 0xffeca4, q), ss(0.1, 0.8, h)); }, {});
         if (cut) for (let k = 0; k < w / 3.4; k++) for (const l of [lerp(l0, l1, 0.25), lerp(l0, l1, 0.7)]) add('stook', s + 1.8 + k * 3.4, l, { up: 0.1, k: between(0.9, 1.15), ry: R() * 6 });
-        else { const rows = near1 ? [0.5, 1.15, 1.9, 2.8, 3.9, 5.2, 6.8, 8.6] : [0.5, 2.2, 5]; rows.forEach((d, r) => { for (let x = s + 0.7; x < e - 0.6; x += (near1 ? 0.62 + r * 0.1 : 1.5) / D) add('rice', x + between(-0.15, 0.15), l0 - d + between(-0.15, 0.15), { up: near1 ? 0.12 : 0.4, k: between(1.0, 1.35), ry: R() * 6, c: tint(0xffffff, 0xf4ffd0) }); }); if (near1 && n % 2 === 0) put((s + e) / 2, l0 - 3, A.scarecrow, { up: 0.1, ry: between(-1.9, -1.2) + Math.PI / 2 * 0 + 1.5 }); }
+        else { const rows = near1 ? [0.5, 1.15, 1.9, 2.8, 3.9, 5.2, 6.8, 8.6] : [0.5, 2.2, 5]; rows.forEach((d, r) => { for (let x = s + 0.7; x < e - 0.6; x += (near1 ? 0.62 + r * 0.1 : 1.5) / D) add('rice', x + between(-0.15, 0.15), l0 - d + between(-0.15, 0.15), { up: near1 ? 0.12 : 0.4, k: between(1.0, 1.35), ry: R() * 6, c: 0xffffff }); }); if (near1 && n % 2 === 0) put((s + e) / 2, l0 - 3, A.scarecrow, { up: 0.1, ry: between(-1.9, -1.2) + Math.PI / 2 * 0 + 1.5 }); }
       } s = (g ? g[1] + 2 : e) + 1.9;
     }
     let prev = null; for (let s = a + 14; s < b; s += 44) { let q = s; while (!clearGap(q, 3) || !free(q, -22.2, 1)) q += 2; put(q, -22.2, A.pole, { f: false }); const w = [-0.8, 0, 0.8].map((z) => P(q, -22.2 + z, ground(q, -22.2) + 7.05)); if (prev && q - s < 40) w.forEach((e, i) => { const p = prev[i]; into(s - 20, false, (B) => B.path(Array.from({ length: 9 }, (_, k) => { const t = k / 8; return [lerp(p[0], e[0], t), lerp(p[1], e[1], t) - 4.4 * t * (1 - t), lerp(p[2], e[2], t)]; }), 0.018, 4, 0x5a5460, { cap: false })); }); prev = w; }
-    hills(a, b, 2.8, -140, -80, (s, l) => R() < 0.6 ? ['tree', s, l, { k: between(1.3, 2.2), ry: R() * 6, c: greens() }] : ['pine', s, l, { k: between(1.3, 2), c: tint(0xffffff, 0xd8f0d0) }]); hills(a, b, 12, 12, 40, (s, l) => ['tree', s, l, { k: between(0.8, 1.2), ry: R() * 6, c: greens() }]);
+    woods(a, b, 5, -140, -80, 0.6); mist(a, b, -80, -74); hills(a, b, 13, 13, 40, (s, l) => ['tree', s, l, { k: between(0.9, 1.3), ry: R() * 6, c: greens() }]);
   }
   function village(a, b) {
-    const L = b - a, f = (t) => a + L * t; grass(a, b, 0xb8cf62, 0xe0d884, [0xffd45c, 0xff9a4a, 0xf0609a, 0xffffff], 0.55);
+    const L = b - a, f = (t) => a + L * t; grass(a, b, PAL.tuftWarm, [0xffd45c, 0xffb48c, 0xff9ccc, 0xffffff], 0.7);
     for (const t of [0.3, 0.78]) { const s = site(f(t), 7.5, -16, -4.4); if (s !== null) { put(s, -10.5, A.zelkova); put(s + 3.9, -6.6, A.pyeongsang, { ry: 0.15 }); put(s - 4.4, -6.8, A.pyeongsang, { ry: -0.2 }); } }
     for (const t of [0.48, 0.93]) { const s = site(f(t), 11.5, -14, -4.2); if (s !== null) { const C = [0xf0604c, 0x4a94e4, 0xffb02e, 0x5cb85a, 0xc470c8]; for (let i = 0; i < 5; i++) put(s - 8.8 + i * 4.4, -6.4, (x) => A.stall(x, C[i], i), { ry: between(-0.08, 0.08) }); for (let i = 0; i < 4; i++) put(s - 7 + i * 4.8, -11, (x) => A.stall(x, C[(i + 2) % 5], i + 1, true)); } }
     const houses = []; for (let s = a + 6; s < b; s += 13.5) for (const l of [-14.2, -26.5, -38.5]) { const x = s + (l === -26.5 ? 6 : 0) + between(-1, 1); if (clearGap(x, 7.2) && !taken.some((q) => x + 5.4 > q[0] && x - 5.4 < q[1] && l + 3.6 > q[2] && l - 3 < q[3])) houses.push([x, l]); }
     houses.forEach(([s, l], i) => { const th = i % 6 === 3, W = between(6.8, 8.4), ry = between(-0.1, 0.1); if (l > -20) put2(s, l, (x) => (th ? A.choga(x) : A.hanok(x, W, 4)), (x) => (th ? A.chogaFar(x) : A.hanokFar(x, W, 4)), { ry }); else put(s, l, (x) => (th ? A.chogaFar(x) : A.hanokFar(x, W, 4, l < -30)), { ry, up: l < -30 ? 0.2 : 0, k: th ? 1.05 : 1, f: true }); taken.push([s - 5, s + 5, l - 3, l + 3.4]); if (i % 5 === 1) chimneys.push([s + 2.4, l - 1, 4.7]); });
     for (let s = a; s < b; s += 2) if (clearGap(s, 1.8) && free(s, -6.2, 0.9) && Math.floor((s - a) / 11) % 4 !== 3) add('wall', s, -6.2, { len: 2 }); for (let s = a + 5; s < b; s += 13) if (flat(s, -3.4)) add('lamp', s, -3.4);
     scatter(a, b, 9, -10.2, -8.2, (s, l) => { for (let i = 0; i < 5; i++) add('jar', s + (i % 3) * 0.85, l + Math.floor(i / 3) * 0.8, { k: between(0.75, 1.1), ry: R() * 6 }); }, 1.6); scatter(a, b, 15, -11, -8.6, (s, l) => add('persimmon', s, l, { k: between(1, 1.3), ry: R() * 6 }), 1.6);
-    scatter(a, b, 30, -19.5, -18.6, (s, l) => { for (let i = 0; i < 24; i++) add('cabbage', s + (i % 8) * 0.8, l - Math.floor(i / 8) * 0.8, { k: 1.1, ry: R() * 6 }); }, 4); scatter(a, b, 10, -34, -20, (s, l) => add(R() < 0.5 ? 'persimmon' : 'tree', s, l, { k: between(1, 1.4), ry: R() * 6, c: 0xffffff }), 2);
-    hills(a, b, 3.7, -130, -46, (s, l) => R() < 0.55 ? ['pine', s, l, { k: between(1.3, 2), c: tint(0xffffff, 0xd8f0d0) }] : ['tree', s, l, { k: between(1.4, 2.2), ry: R() * 6, c: tint(0xffffff, 0xffd890) }]); hills(a, b, 10, 13, 40, (s, l) => ['tree', s, l, { k: between(0.8, 1.2), ry: R() * 6, c: greens() }]);
+    scatter(a, b, 30, -19.5, -18.6, (s, l) => { for (let i = 0; i < 24; i++) add('cabbage', s + (i % 8) * 0.8, l - Math.floor(i / 8) * 0.8, { k: 1.1, ry: R() * 6 }); }, 4); scatter(a, b, 10, -34, -20, (s, l) => add(R() < 0.5 ? 'persimmon' : 'tree', s, l, { k: between(1, 1.4), ry: R() * 6, c: greens() }), 2);
+    woods(a, b, 6, -130, -46, 0.55); mist(a, b, -46, -42); hills(a, b, 12, 13, 40, (s, l) => ['tree', s, l, { k: between(0.9, 1.3), ry: R() * 6, c: greens() }]);
   }
   function waterfall(s) { // 골짜기 폭포: 둥근 바위 사이로 흘러 못에 떨어진다
     const y0 = Math.max(ground(s, -14.6), (ground(s, -11.6) + ground(s, -17)) / 2) + 0.1, y1 = Math.max(y0 + 9, ground(s, -22) + 4); put(s, -17, (b) => { const H = y1 - y0; for (let i = 0; i < 16; i++) { const e = i & 1 ? 1 : -1, t = Math.floor(i / 2) / 7; b.pebble(e * (3.1 - t * 0.7 + b.r() * 0.6), t * H * 0.95, -1.6 - t * 1.2 + b.r(), 1.9 - t * 0.5, 1.5, 1.6, 0xd4ccc4, 0x7d7488, 2); } b.pebble(0, H * 0.42, -4.4, 3.4, H * 0.62, 2.6, 0xb8b0ac, 0x6f6880, 3); for (const e of [-1, 1]) for (let i = 0; i < 3; i++) b.sph(e * (2.6 + i * 0.7), H * (0.9 - i * 0.16), -1.4, 1.0, 0.42, 0.9, 0xb0d46a, 0x5f9048, { d: 2, lump: 0.1, seed: i }); }, { abs: y0 - 0.2, f: false });
-    const o = P(s, -17, y0), an = -tab(pa, s), H = y1 - y0; water.in(o[0], o[1], o[2], () => { water.grid(10, 14, (i, j) => { const t = j / 14, u = (i / 10 - 0.5) * 2; return [u * (1.25 + t * 0.35), H * (1 - t), -1.7 + 2.3 * Math.sqrt(t) + 0.16 * Math.cos(i * 1.9) - u * u * 0.3]; }, (i, j) => mix(0xf4fdff, 0x9fdcf0, (i & 1) * 0.6 + (j < 2 ? 0.3 : 0)), { flip: true }); water.grid(30, 4, (i, j) => { const q = i / 30 * 6.283, r = j / 4; return [Math.cos(q) * 4.2 * r, 0.35, 2.4 + Math.sin(q) * 3.0 * r]; }, (i, j) => mix(0xd8f6fc, 0x54b4d0, j / 4), { wrap: true, flip: true }); }, { ry: an });
+    const o = P(s, -17, y0), an = -tab(pa, s), H = y1 - y0; water.in(o[0], o[1], o[2], () => { water.grid(10, 14, (i, j) => { const t = j / 14, u = (i / 10 - 0.5) * 2; return [u * (1.25 + t * 0.35), H * (1 - t), -1.7 + 2.3 * Math.sqrt(t) + 0.16 * Math.cos(i * 1.9) - u * u * 0.3]; }, (i, j) => mix(0xf4fdff, 0x9fdcf0, (i & 1) * 0.6 + (j < 2 ? 0.3 : 0)), { flip: true }); water.grid(30, 4, (i, j) => { const q = i / 30 * 6.283, r = j / 4; return [Math.cos(q) * 4.2 * r, 0.35, 2.4 + Math.sin(q) * 3.0 * r]; }, (i, j) => mix(0xe8fafc, 0x8cdcf0, j / 4), { wrap: true, flip: true }); }, { ry: an });
     put(s, -17, (b) => { for (let i = 0; i < 15; i++) { const q = i / 15 * 6.283; b.pebble(Math.cos(q) * 4.4, -0.1, 2.4 + Math.sin(q) * 3.2, 0.8 + b.r() * 0.35, 1.05, 0.65, 0xe2dacf, 0x8a8294, 2); } for (let i = 0; i < 8; i++) b.sph(-1.3 + i * 0.37, 0.42 + (i & 1) * 0.12, 0.95, 0.36, 0.28, 0.36, 0xffffff, 0xd4eef6, { d: 2 }); }, { abs: y0, f: false }); chimneys.push([s, -15.5, -1e9, y0 + 0.5]);
   }
   function forest(a, b) {
-    const L = b - a, f = (t) => a + L * t, AUT = [0xffffff, 0xffc890, 0xff9a78, 0xfff0a0, 0xffb080]; grass(a, b, 0xb4b85a, 0xe8b860, [0xc9a4f0, 0xffffff, 0xffe07a], 0.8);
+    const L = b - a, f = (t) => a + L * t, AUT = PAL.maple; grass(a, b, PAL.tuftWarm, [0xc9b4ff, 0xffffff, 0xffe07a, 0xffb0c8], 0.8);
     for (const t of [0.22, 0.66]) { const s = site(f(t), 5.5, -24, -9); if (s !== null) waterfall(s); } for (const t of [0.1, 0.36, 0.56, 0.86]) { const s = site(f(t), 3, -9, -3.6); if (s !== null) for (let i = 0; i < 6; i++) put(s - 2.4 + i * 0.95, -5.2 - (i % 3) * 1.1, (x) => A.cairn(x, 6 + (i * 5) % 4, 0.4 + (i % 3) * 0.12)); }
     { const s = site(f(0.46), 6, -17, -6); if (s !== null) put(s, -11.5, (x) => A.pavilion(x, { W: 4.6 }), { up: 0.3 }); } { const s = site(FIN - 30, 6, -17, -5); if (s !== null) { put(s, -10, (x) => A.pavilion(x, { W: 5 }), { up: 0.2 }); } }
     for (const t of [0.16, 0.3, 0.52, 0.75, 0.94]) place(f(t), 2.4, -7.4, 3, A.oldPine, { ry: R() * 0.6, k: between(1, 1.25) }); for (let s = a; s < b; s += 2.6) if (clearGap(s, 1.6) && free(s, -3.5, 1.3) && Math.floor(s / 26) % 3 === 0) add('fence', s, -3.5, { len: 2.6 });
-    scatter(a, b, 2.1, -24, -6.6, (s, l) => { const m = R() < 0.72; add(m ? 'maple' : 'pine', s, l, { k: between(1.0, 1.55), ky: between(0.95, 1.15), ry: R() * 6, c: m ? pick(AUT) : tint(0xffffff, 0xd8f0d0) }); }, 1.3); hills(a, b, 1.25, -100, -24, (s, l) => R() < 0.7 ? ['maple', s, l, { k: between(1.4, 2.2), ry: R() * 6, c: pick(AUT) }] : ['pine', s, l, { k: between(1.5, 2.2), c: tint(0xffffff, 0xd8f0d0) }]);
-    scatter(a, b, 3.4, -8, -3.4, (s, l) => add('bush', s, l, { k: between(0.6, 1.2), ry: R() * 6, c: pick([0xd8b04a, 0xb8c45a, 0xe88a4a]) })); scatter(a, b, 4.2, -9, -3.3, (s, l) => add('stone', s, l, { k: between(0.6, 1.7), ry: R() * 6, c: 0xffffff })); hills(a, b, 5, 14, 45, (s, l) => ['maple', s, l, { k: between(0.9, 1.3), ry: R() * 6, c: pick(AUT) }]);
+    scatter(a, b, 3.6, -24, -7, (s, l) => { const m = R() < 0.75; add(m ? 'maple' : 'pine', s, l, { k: between(1.15, 1.7), ry: R() * 6, c: m ? pick(AUT) : pick(PAL.pine) }); }, 1.6); woods(a, b, 2.4, -100, -26, 0.75, 'maple', AUT);
+    scatter(a, b, 6, -8, -3.8, (s, l) => add('bush', s, l, { k: between(0.7, 1.3), ry: R() * 6, c: pick([0xffd49c, 0xd4ec9c, 0xffbcb4]) })); scatter(a, b, 7, -9, -3.6, (s, l) => add('stone', s, l, { k: between(0.6, 1.5), ry: R() * 6, c: pick(PAL.stone) })); hills(a, b, 5, 14, 45, (s, l) => ['maple', s, l, { k: between(0.9, 1.3), ry: R() * 6, c: pick(AUT) }]);
   }
   function descent(a, b) {
-    const L = b - a, f = (t) => a + L * t; grass(a, b, 0xb8cc5a, 0xf0d070, COS, 0.9); for (let s = a; s < b; s += 3) if (clearGap(s, 1.8) && free(s, -3.4, 1.4)) add('rail', s, -3.4, { len: 3 });
+    const L = b - a, f = (t) => a + L * t; grass(a, b, PAL.tuftWarm, COS, 0.9); for (let s = a; s < b; s += 3) if (clearGap(s, 1.8) && free(s, -3.4, 1.4)) add('rail', s, -3.4, { len: 3 });
     for (const t of [0.18, 0.34, 0.5, 0.63, 0.8]) place(f(t), 2.6, -7.6, 3.5, A.oldPine, { ry: R() * 0.8 - 0.4, k: between(0.95, 1.2) }); for (const t of [0.27, 0.72]) { const s = site(f(t), 4, -10.5, -4.4); if (s !== null) { put(s, -7.4, A.pyeongsang, { up: 0.1 }); put(s + 2.4, -6, (x) => A.cairn(x, 8, 0.5)); put(s - 2.6, -6.4, (x) => A.flag(x, 0x4a94e4)); } }
-    scatter(a, b, 5, -34, -9, (s, l) => { if (ground(s, l) > LAKE + 1.5) add(R() < 0.5 ? 'maple' : 'pine', s, l, { k: between(0.8, 1.15), ry: R() * 6, c: tint(0xffffff, 0xffd0a0) }); }, 1.3); scatter(a, b, 3.5, -12, -4.2, (s, l) => add('bush', s, l, { k: between(0.6, 1.1), ry: R() * 6, c: pick([0xb8c45a, 0xe0b050, 0x9fc45a]) })); scatter(a, b, 5, -10, -4, (s, l) => add('stone', s, l, { k: between(0.6, 1.5), ry: R() * 6, c: 0xffffff }));
-    hills(a, b, 3, 13, 120, (s, l) => ['maple', s, l, { k: between(1.1, 1.9), ry: R() * 6, c: pick([0xffffff, 0xffc890, 0xfff0a0]) }]);
+    scatter(a, b, 5, -34, -9, (s, l) => { if (ground(s, l) > LAKE + 1.5) { const m = R() < 0.6; add(m ? 'maple' : 'pine', s, l, { k: between(0.9, 1.3), ry: R() * 6, c: pick(m ? PAL.amber : PAL.pine) }); } }, 1.3); scatter(a, b, 3.5, -12, -4.2, (s, l) => add('bush', s, l, { k: between(0.6, 1.1), ry: R() * 6, c: pick([0xd4ec9c, 0xffe0a0, 0xb8e8a0]) })); scatter(a, b, 8, -10, -4, (s, l) => add('stone', s, l, { k: between(0.6, 1.4), ry: R() * 6, c: pick(PAL.stone) }));
+    hills(a, b, 5.5, 13, 120, (s, l) => ['maple', s, l, { k: between(1.1, 1.9), ry: R() * 6, c: pick(PAL.amber) }]);
     const y = LAKE + 9, bs = clamp(f(0.62), a + 80, b), O = P(bs, -165, y); put(bs, -165, (x) => { // 호수를 건너는 붉은 아치 다리
       x.path([[-95, 0, 0], [0, 1.6, 0], [95, 0, 0]], [[0.7, 2.2], [0.7, 2.2], [0.7, 2.2]], 10, 0xf0e8dc, { up: [0, 0, 1] }); for (let k = -1; k <= 1; k++) { for (const z of [-2, 2]) x.path(Array.from({ length: 17 }, (_, i) => { const t = i / 16; return [k * 56 - 26 + t * 52, 0.6 + 13 * Math.sin(t * Math.PI), z]; }), 0.62, 9, mix(0xf0604c, 0xff9a80, 0.2)); for (let i = 1; i < 8; i++) x.path([[k * 56 - 26 + i * 6.5, 1, 2], [k * 56 - 26 + i * 6.5, 0.6 + 13 * Math.sin(i / 8 * Math.PI), 2]], 0.16, 6, 0xfff3e4); } for (const px2 of [-84, -28, 28, 84]) x.path([[px2, 0, 0], [px2, -5, 0], [px2, -13, 0]], [[1.2, 2.4], [1.4, 2.6], [2, 3]], 14, 0xd8d0c4, { up: [0, 0, 1] }); }, { abs: O[1], f: true });
   }
   function goal(a, b) {
-    grass(a, b, 0xb8cc5a, 0xf0d070, COS, 1.1); const s = site(FIN - 24, 7, -20, -6); if (s !== null) put(s, -13, (x) => A.pavilion(x), { k: 1.15 }); for (const d of [-70, -46, -6, 22]) place(FIN + d, 2.6, -8.5, 3.5, A.oldPine, { k: between(1.1, 1.35), ry: R() * 0.6 }); const FC = [0xf0463a, 0xffb02e, 0x4a94e4, 0x5cb85a];
-    for (let i = 0; i < 16; i++) { const q = FIN - 78 + i * 8; if (flat(q, -3.6)) put(q, -3.6, (x) => A.flag(x, FC[i % 4])); } scatter(a, b, 2.4, -34, -22, (q, l) => { const y = ground(q, l); if (y < LAKE + 3 && y > LAKE - 0.6) add('reed', q, l, { k: between(1, 1.5), ry: R() * 6 }); }, 0.5); scatter(a, b, 4, -20, -5, (q, l) => add('bush', q, l, { k: between(0.6, 1), c: pick([0xb8c45a, 0xe0b050]) }));
-    hills(a, b, 3.4, 14, 120, (q, l) => ['maple', q, l, { k: between(1.1, 1.8), ry: R() * 6, c: pick([0xffffff, 0xffc890, 0xfff0a0]) }]);
+    grass(a, b, PAL.tuftWarm, COS, 1.1); const s = site(FIN - 24, 7, -20, -6); if (s !== null) put(s, -13, (x) => A.pavilion(x), { k: 1.15 }); for (const d of [-70, -46, -6, 22]) place(FIN + d, 2.6, -8.5, 3.5, A.oldPine, { k: between(1.1, 1.35), ry: R() * 0.6 }); const FC = [0xf0463a, 0xffb02e, 0x4a94e4, 0x5cb85a];
+    for (let i = 0; i < 16; i++) { const q = FIN - 78 + i * 8; if (flat(q, -3.6)) put(q, -3.6, (x) => A.flag(x, FC[i % 4])); } scatter(a, b, 2.4, -34, -22, (q, l) => { const y = ground(q, l); if (y < LAKE + 3 && y > LAKE - 0.6) add('reed', q, l, { k: between(1, 1.5), ry: R() * 6 }); }, 0.5); scatter(a, b, 4, -20, -5, (q, l) => add('bush', q, l, { k: between(0.6, 1), c: pick([0xd4ec9c, 0xffe0a0]) }));
+    hills(a, b, 5.5, 14, 120, (q, l) => ['maple', q, l, { k: between(1.1, 1.8), ry: R() * 6, c: pick(PAL.amber) }]);
   }
   const FILL = { orchard, paddy, village, forest, descent, goal };
 
@@ -275,7 +270,7 @@ export function createWorld(THREE, scene, course, { low = false } = {}) {
   const signMesh = new THREE.Mesh(textGeo(boards), textMat); root.add(signMesh);
 
   // 낮은 가지가 달린 나무
-  { const list = course.obstacles.filter((o) => o.type === 'branch'); for (const o of list) { put(o.s, -4.8, (b) => { A.trunk(b, [[0, -0.6, 0], [0.05, 1.0, 0], [-0.05, 2.6, 0], [0.1, 4.0, -0.2], [0.2, 5.4, -0.4]], 0.5, 0.2, 16, 0xa06a4a); for (const [x, y, z, r] of [[0, 5.8, -0.4, 1.7], [1.35, 5.0, -0.9, 1.2], [-1.35, 5.1, -0.7, 1.25], [0.2, 7.1, -0.7, 1.15], [-0.2, 5.0, 0.6, 1.0]]) b.sph(x, y, z, r, r * 0.82, r, 0xffc048, 0xd0502c, { d: 2, w: 0.1, lump: 0.1, seed: x + o.s, cn: [0, 5.4, -0.5], ck: 0.35, cy0: 4, cy1: 8 }); }, { f: false }); } }
+  { const list = course.obstacles.filter((o) => o.type === 'branch'); for (const o of list) { put(o.s, -4.8, (b) => { A.trunk(b, [[0, -0.6, 0], [0.05, 1.0, 0], [-0.05, 2.6, 0], [0.1, 4.0, -0.2], [0.2, 5.4, -0.4]], 0.5, 0.2, 16, 0xa06a4a); for (const [x, y, z, r] of [[0, 5.8, -0.4, 1.7], [1.35, 5.0, -0.9, 1.2], [-1.35, 5.1, -0.7, 1.25], [0.2, 7.1, -0.7, 1.15], [-0.2, 5.0, 0.6, 1.0]]) b.sph(x, y, z, r, r * 0.82, r, 0xffd49c, 0xff9c8c, { d: 2, w: 0.1, cn: [0, 5.4, -0.5], ck: 0.35, cy0: 4, cy1: 8 }); }, { f: false }); } }
 
   // 덩어리 → 메시
   const chunks = [];
@@ -287,15 +282,15 @@ export function createWorld(THREE, scene, course, { low = false } = {}) {
   land.length = near.length = far.length = fine.length = rough.length = 0;
   const waterMesh = new THREE.Mesh(water.geometry(THREE), waterMat); waterMesh.receiveShadow = !low; waterMesh.frustumCulled = false; root.add(waterMesh);
   // 소품 종류 → 거리별 InstancedMesh
-  const BACK = 60, sets = [];
+  const BACK = 60, sets = [], CLEAN = new Set(['tree', 'maple', 'apple', 'pine', 'bush', 'tuft', 'flower', 'stone', 'leafy', 'puff']); // 처음부터 파스텔로 만든 것
   for (const name in kinds) {
     const K = kinds[name], L = K.list; if (!L.length) continue; L.sort((p, q) => p.s - q.s); const side = K.side * (low ? 0.7 : 1), deep = (q) => Math.abs(q.lat) > side, nr = K.range * (low ? 0.6 : 1), mid = low && ['apple', 'pine'].includes(name);
     let cap = 0, j = 0; for (let i = 0; i < L.length; i++) { while (L[j].s < L[i].s - VIEW - BACK - 8) j++; cap = Math.max(cap, i - j + 1); } let cn = 0; j = 0; const Ln = L.filter((q) => !deep(q)); for (let i = 0; i < Ln.length; i++) { while (Ln[j].s < Ln[i].s - nr - 40) j++; cn = Math.max(cn, i - j + 1); }
-    const geo = (isFar, q = 1) => { const b = new Builder(77); b.q = low ? q : 1; K.fn(b, isFar); return b.geometry(THREE); }, fg = geo(!K.one, name === 'tree' || name === 'maple' ? 0.6 : 0.3);
+    const geo = (isFar, q = 1) => { const b = new Builder(77); b.q = low ? q : 1; if (!CLEAN.has(name)) b.soft = TONE; K.fn(b, isFar); return b.geometry(THREE); }, fg = geo(!K.one, name === 'tree' || name === 'maple' ? 0.6 : 0.3);
     const make = (g, cast, recv, n) => { const m = new THREE.InstancedMesh(g, mat, Math.max(1, n)); m.name = name; m.frustumCulled = false; m.castShadow = cast; m.receiveShadow = recv; if (K.color) m.setColorAt(0, new THREE.Color(1, 1, 1)); m.count = 0; root.add(m); return m; };
     sets.push({ L, K, deep, nr, t: [K.one ? null : make(geo(false, 0.6), K.cast, true, cn), make(fg, false, false, cap), ...(low ? (mid ? [make(geo(true, 0.6), false, false, cap)] : []) : K.cast ? [make(fg, true, true, cap)] : [])], n: [0, 0, 0] }); // 가까이 / 멀리 / 중간(단순한 모양 + 그림자)
   }
-  if (!low) { const q = kinds.wall && sets.find((q) => q.K === kinds.wall); if (q) { const b = new Builder(77), lo = new Builder(77); A.wallUnit(b); A.wallUnit(lo, true); const n = b.append(lo); q.t[0].geometry.dispose(); q.t[0].geometry = b.geometry(THREE); twin(q.t[0], n); } }
+  if (!low) { const q = kinds.wall && sets.find((q) => q.K === kinds.wall); if (q) { const b = new Builder(77), lo = new Builder(77); b.soft = lo.soft = TONE; A.wallUnit(b); A.wallUnit(lo, true); const n = b.append(lo); q.t[0].geometry.dispose(); q.t[0].geometry = b.geometry(THREE); twin(q.t[0], n); } }
   const ONE = [1, 1, 1], fr = new THREE.Frustum(), fm = new THREE.Matrix4(), cp = new THREE.Vector3(1e9, 0, 0), cd = new THREE.Vector3(), nd = new THREE.Vector3(); let fov = 0, asp = 0;
   function fill(s, camera) { // 카메라가 움직이면 화면에 들어오는 소품만 다시 채운다
     camera.getWorldDirection(nd); if (cp.distanceToSquared(camera.position) < (low ? 2.2 : 1) && cd.dot(nd) > 0.9996 && Math.abs(fov - camera.fov) < 1.5 && asp === camera.aspect) return; cp.copy(camera.position); cd.copy(nd); fov = camera.fov; asp = camera.aspect;
@@ -308,7 +303,7 @@ export function createWorld(THREE, scene, course, { low = false } = {}) {
   }
 
   // ── 장애물
-  const GEO = {}; for (const t of new Set(course.obstacles.map((o) => o.type))) { const b = new Builder(31); A.OBST[t](b); let n = 0; if (low) { const lo = new Builder(31); lo.q = 0.3; A.OBST[t](lo); n = b.append(lo); } GEO[t] = b.geometry(THREE); GEO[t].userData.n = n; }
+  const GEO = {}; for (const t of new Set(course.obstacles.map((o) => o.type))) { const b = new Builder(31); b.soft = 0.8; A.OBST[t](b); let n = 0; if (low) { const lo = new Builder(31); lo.q = 0.3; lo.soft = 0.8; A.OBST[t](lo); n = b.append(lo); } GEO[t] = b.geometry(THREE); GEO[t].userData.n = n; }
   const bannerCloth = GEO.banner ? [1, 2, 3].map((w) => { const sag = (u, v) => [-0.1 * Math.sin(u * 9.42) - 0.08, 1.72 + v * 1.84 - 0.05 * Math.sin(u * 3.14), (u - 0.5) * 5.3]; return textGeo([{ w, n: 28, f: sag }, { w, n: 28, f: (u, v) => { const q = sag(1 - u, v); q[0] += 0.05; return q; } }]); }) : [];
   let nb = 0;
   const obs = course.obstacles.map((o, i) => {
@@ -384,7 +379,7 @@ export function createWorld(THREE, scene, course, { low = false } = {}) {
       }` })); dome.renderOrder = 10; dome.frustumCulled = false; sky.add(dome);
   const layer = () => { const m = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, depthWrite: false }); m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n gl_Position.z = gl_Position.w*0.999999;'); }; m.customProgramCacheKey = () => 'sky'; return m; }, cb = new Builder(21);
 const cloudAt = [];
-  for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + R() * 0.3, e = between(0.12, 0.44), r = 110, k = between(0.7, 1.4) * (0.6 + e); cloudAt.push({ a, i: cb.ni }); cb.in(Math.cos(a) * r, e * r, Math.sin(a) * r, () => { for (const [u, v, q] of [[-8.6, -0.5, 2.3], [8.8, -0.6, 2.2], [-5.4, 0.4, 3.3], [5.6, 0.2, 3.2], [-2.0, 2.0, 4.2], [2.6, 1.5, 3.8], [0, -0.4, 3.6]]) cb.sph(0, v, u * (i & 1 ? 1 : -1), 2.6, q * 0.88, q * 1.12, 0xffffff, 0xc4cbe8, { d: 2, cy0: -3.4, cy1: 5.2 }); }, { ry: -a, s: k }); }
+  for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + R() * 0.3, e = between(0.12, 0.44), r = 110, k = between(0.7, 1.4) * (0.6 + e); cloudAt.push({ a, i: cb.ni }); cb.in(Math.cos(a) * r, e * r, Math.sin(a) * r, () => { for (const [u, v, q] of [[-8.6, -0.5, 2.3], [8.8, -0.6, 2.2], [-5.4, 0.4, 3.3], [5.6, 0.2, 3.2], [-2.0, 2.0, 4.2], [2.6, 1.5, 3.8], [0, -0.4, 3.6]]) cb.sph(0, v, u * (i & 1 ? 1 : -1), 2.6, q * 0.88, q * 1.12, 0xffffff, 0xdcecfa, { d: 3, cy0: -3.4, cy1: 5.2 }); }, { ry: -a, s: k }); }
   { let n = 0, h = 0; const X = cb.idx, p = cb.pos, q = cb.nor; for (let i = 0; i < cb.ni; i += 3) { while (h < 12 && cloudAt[h].i === i) cloudAt[h++].i = n; let d = -1; for (let k = 0; k < 3; k++) { const a = X[i + k] * 3; d = Math.max(d, -(p[a] * q[a] + p[a + 1] * q[a + 1] + p[a + 2] * q[a + 2])); } if (d > 0) { X[n] = X[i]; X[n + 1] = X[i + 1]; X[n + 2] = X[i + 2]; n += 3; } } cb.ni = n; for (let i = 0; i < n; i += 3) cb.f(X[i], X[i + 1], X[i + 2]); cloudAt.total = n; } // 안에서 보이지 않는 뒷면은 버린다. 색인은 두 바퀴 이어 붙여 보이는 구름만 한 번에 그린다
   const cloudMat = layer(), cg = cb.geometry(THREE), clouds = new THREE.Mesh(cg, cloudMat); clouds.renderOrder = 11; clouds.frustumCulled = false; sky.add(clouds);
   const rings = [[0.2, 0.62, 5, 0.105, 1], [0.135, 0.42, 8, 0.12, 2], [0.085, 0.2, 12, 0.13, 3]].filter((_, i) => !low || i !== 1).map(([amp, haze, fq, ro, sd], L) => {
@@ -410,7 +405,7 @@ const cloudAt = [];
   root.add(sun, sun.target, hemi); scene.fog = new THREE.Fog(0xffffff, 70, 560);
   const spotMat = new THREE.MeshBasicMaterial({ color: 0x1d1830, transparent: true, opacity: 0.35, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), spotG = new THREE.CircleGeometry(1, 28); spotG.rotateX(-Math.PI / 2); const spot = new THREE.Mesh(spotG, spotMat); spot.rotation.order = 'YXZ'; root.add(spot); const dogSpot = spot.clone(); dogSpot.material = spotMat; dogSpot.scale.set(0.62, 1, 0.3); dogSpot.visible = false; if (low) root.add(dogSpot); // 발밑 그림자: 점프 높이를 읽게 해 준다
 
-  const KEYS = TOD.map((k) => ({ ...k, ...Object.fromEntries(['top', 'mid', 'hor', 'sun', 'hs', 'hg', 'm', 'w'].map((n) => [n, new THREE.Color(k[n])])) }));
+  const KEYS = SOFT.TOD.map((k) => ({ ...k, ...Object.fromEntries(['top', 'mid', 'hor', 'sun', 'hs', 'hg', 'm', 'w'].map((n) => [n, new THREE.Color(k[n])])) }));
   const GREY = [0x7189a6, 0xa3b4c4, 0xd3dce2].map((c) => new THREE.Color(c));
   const Mx = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), Sc = new THREE.Vector3(), tc = new THREE.Color(), white = new THREE.Color(1, 1, 1), dir = new THREE.Vector3(), right = new THREE.Vector3(), upv = new THREE.Vector3(), Yup = new THREE.Vector3(0, 1, 0);
   const [T0, T1] = def.time || [0.2, 0.4]; let pos = -1e9, dimNow = 0, ka = KEYS[0], kb = KEYS[1], kt = 0; const C = (o, n) => o.copy(ka[n]).lerp(kb[n], kt);
@@ -427,7 +422,7 @@ const cloudAt = [];
     dimNow = c === undefined ? Math.max(0, dimNow - dt * 5) : dim; U.dim.value = dimNow;
     cineMesh.visible = ray > 0.01; if (cineMesh.visible) { V.set(tab(px, g.s), g.y + 1.1, tab(pz, g.s)); const dist = V.distanceTo(camera.position) + 1.9, e = camera.projectionMatrix.elements; cineU.uZ.value = Math.min(0.99999, (e[10] * -dist + e[14]) / dist); camera.updateMatrixWorld(); V.project(camera); cineU.uC.value.set(clamp(V.x, -0.8, 0.8), clamp(V.y, -0.8, 0.8)); cineU.uA.value = camera.aspect; cineU.uK.value = ray; cineU.uFast.value = fast; }
     skyU.big.value = dusk; skyU.dir.value.set(0.8, lerp(0.62, 0.2, dusk), -0.72); // 하늘의 해: 진행 방향 왼쪽 앞
-    scene.fog.color.copy(skyU.hor.value).lerp(skyU.mid.value, 0.5); scene.fog.near = 90 + dusk * 80; scene.fog.far = 620 + dusk * 780; U.dusk.value = dusk; U.sun.value.copy(skyU.dir.value); C(U.sky.value, 'w'); U.glint.value.copy(skyU.sun.value).multiplyScalar(0.55 + dusk * 1.1); leafMat.uniforms.uL.value.copy(sun.color).lerp(white, 0.4);
+    scene.fog.color.copy(skyU.hor.value).lerp(skyU.mid.value, 0.5); scene.fog.near = 38 + dusk * 60; scene.fog.far = 270 + dusk * 700; U.dusk.value = dusk; U.sun.value.copy(skyU.dir.value); C(U.sky.value, 'w'); U.glint.value.copy(skyU.sun.value).multiplyScalar(0.55 + dusk * 1.1); leafMat.uniforms.uL.value.copy(sun.color).lerp(white, 0.4);
     const dk = 1 - dimNow * 0.7; cloudMat.color.copy(white).lerp(skyU.sun.value, 0.12 + dusk * 0.45).lerp(skyU.mid.value, 0.06 + dusk * 0.2).multiplyScalar(dk); scene.fog.color.multiplyScalar(dk);
     for (const r of rings) { C(tc, 'm'); r.m.material.color.copy(skyU.mid.value).lerp(skyU.hor.value, 0.2 + dusk * 0.3).lerp(tc, 1 - r.haze).multiplyScalar(dk); r.m.rotation.y = g.s * 0.00016 / r.ro * 0.6; }
     clouds.rotation.y = time * 0.0035 + g.s * 0.00006; sky.position.copy(camera.position); const sink = clamp((camera.position.y - (LAKE > -1e3 ? LAKE + 18 : tab(smT, g.s) + 4)) * 0.09, -1, 5); for (const r of rings) r.m.position.y = -sink * (0.5 + r.ro * 4);

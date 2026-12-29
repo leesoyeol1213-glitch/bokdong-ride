@@ -38,7 +38,7 @@ export function createView(THREE, scene) {
       const k = shake * shake * 0.4;
       camera.position.x += Math.sin(time * 71) * k; camera.position.y += Math.sin(time * 83) * k;
     }
-    const f = (portrait ? 62 : 48) + Math.max(0, g.v - 14) * 0.55 + kick * 6;
+    const f = (portrait ? 62 : 48) * 0.9 + Math.max(0, g.v - 14) * 0.55 + kick * 6;
     if (Math.abs(f - camera.fov) > 0.02) { camera.fov = f; camera.updateProjectionMatrix(); }
     camera.lookAt(look);
   }

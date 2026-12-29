@@ -1,10 +1,10 @@
 // 배틀 화면: 선수 고르기, 조작 단추, 등수와 아이템, 순위표. 게임 상태는 읽기만 한다.
 import { ITEMS } from './battle.js';
-const S = (body) => `<svg viewBox="0 0 48 48" fill="none" stroke="#3a2417" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+const S = (body) => `<svg viewBox="0 0 48 48" fill="none" stroke="#5b6796" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 const ICON = {
   apple: S('<path d="M24 14c-9-5-17 1-17 12 0 10 8 17 13 16 2 0 3-1 4-1s2 1 4 1c5 1 13-6 13-16 0-11-8-17-17-12z" fill="#e8402f"/><path d="M24 14c0-4 1-7 3-9"/><path d="M27 10c3-5 8-6 12-4-2 5-7 7-12 4z" fill="#7cc05e"/>'),
-  dog: S('<path d="M12 14C6 12 3 20 6 28c3 3 6 0 7-4M36 14c6-2 9 6 6 14-3 3-6 0-7-4" fill="#a8713a"/><path d="M11 22c0-9 6-13 13-13s13 4 13 13c0 11-5 18-13 18S11 33 11 22z" fill="#e5b062"/><path d="M24 24c-6 0-9 4-9 8s4 8 9 8 9-4 9-8-3-8-9-8z" fill="#fff3dc"/><circle cx="18" cy="20" r="2" fill="#3a2417"/><circle cx="30" cy="20" r="2" fill="#3a2417"/><path d="M21 27h6l-3 3z" fill="#3a2417"/><path d="M24 30v3M20 34c3 2 5 2 8 0"/>'),
-  fish: S('<path d="M6 25c7-11 21-12 29-3l8-7c-1 6-1 14 0 20l-8-7c-8 9-22 8-29-3z" fill="#5fa8d8"/><path d="M10 25c7 6 16 7 24 1" stroke="#e8f6ff"/><circle cx="14" cy="23" r="1.8" fill="#3a2417"/><path d="M22 17l3 5M28 18l2 5" stroke-width="2"/>'),
+  dog: S('<path d="M12 14C6 12 3 20 6 28c3 3 6 0 7-4M36 14c6-2 9 6 6 14-3 3-6 0-7-4" fill="#a8713a"/><path d="M11 22c0-9 6-13 13-13s13 4 13 13c0 11-5 18-13 18S11 33 11 22z" fill="#e5b062"/><path d="M24 24c-6 0-9 4-9 8s4 8 9 8 9-4 9-8-3-8-9-8z" fill="#fff3dc"/><circle cx="18" cy="20" r="2" fill="#5b6796"/><circle cx="30" cy="20" r="2" fill="#5b6796"/><path d="M21 27h6l-3 3z" fill="#5b6796"/><path d="M24 30v3M20 34c3 2 5 2 8 0"/>'),
+  fish: S('<path d="M6 25c7-11 21-12 29-3l8-7c-1 6-1 14 0 20l-8-7c-8 9-22 8-29-3z" fill="#5fa8d8"/><path d="M10 25c7 6 16 7 24 1" stroke="#e8f6ff"/><circle cx="14" cy="23" r="1.8" fill="#5b6796"/><path d="M22 17l3 5M28 18l2 5" stroke-width="2"/>'),
   jar: S('<path d="M15 12h18l1 4c7 5 7 19-2 26H16c-9-7-9-21-2-26z" fill="#8a4b2f"/><rect x="13" y="7" width="22" height="6" rx="3" fill="#b06a44"/><path d="M12 27c8 3 16 3 24 0" stroke="#d99a6c"/>'),
   banner: S('<path d="M7 6v37M41 6v37"/><path d="M7 12c11 4 23-3 34 0v18c-11-3-23 4-34 0z" fill="#fffaf0"/><path d="M13 18c8 2 15-2 22 0M13 25c6 1 12-2 18-1" stroke="#d8362c"/>'),
   cloud: S('<path d="M14 29c-9 0-9-12 0-12 1-9 16-11 19-2 9-1 10 14 1 14z" fill="#9aa8c4"/><path d="M15 35l-2 6M24 35l-2 7M33 35l-2 6" stroke="#3f94e0"/>'),
