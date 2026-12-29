@@ -59,10 +59,13 @@ export function createBattleMode({ THREE, scene, view, audio, portraits, save, l
     if (e.type === 'break' && near) { snd(mine ? 'hit' : 'smash'); view.burst(at(e.s, e.x, course.height(e.s) + 0.7), 22, { colors: e.kind === 'jar' ? ['#7a4a34', '#a86a48', '#4a2c22'] : ['#ffffff', '#d8362c', '#fff0d8'], spread: 5, up: 6, size: 0.17, life: 0.7, fwd: r.v * 0.5 }); }
     if (e.type === 'hurt') { if (near) view.burst(P, 14, { colors: ['#ffffff', '#ffb03a', '#e8503a'], spread: 4, up: 5, size: 0.13, life: 0.6 }); if (mine) { snd(e.kind === 'dog' ? 'dogBite' : 'hit'); shake = 1; freeze = 0.07; ui.toast(HIT[e.kind](other(e.by)), 'bad'); } else if (e.by === me) { snd('star', { i: 2 }); ui.toast(`${nameOf(r.id)} 명중!`, 'good'); } }
     if (e.type === 'dodge' && mine) { snd('near'); ui.toast('피했다!', 'good'); } if (e.type === 'block') { if (near) view.burst(P, 14, { colors: ['#ffd98a', '#c08a48', '#fff3d6'], spread: 4, up: 4, size: 0.12, life: 0.5 }); if (mine) { snd('smash'); ui.toast('소쿠리가 막아 줬다!', 'good'); } }
-    if (e.type === 'bump' && (mine || e.to === me)) { snd('tap'); shake = Math.max(shake, 0.35); }
+    if (e.type === 'bump' && (mine || e.to === me)) { snd('tap'); shake = Math.max(shake, 0.3); }
+    if (e.type === 'shove' || e.type === 'slam') { const o = w.riders[e.to], hard = e.type === 'slam', me2 = mine || e.to === me; if (Math.abs(o.s - w.riders[me].s) < 30) view.burst(at((r.s + o.s) / 2, (r.x + o.x) / 2, o.y + 0.9), hard ? 12 : 7, { colors: ['#ffffff', '#ffd84d', '#ff9f45'], spread: 3.5, up: 3, size: 0.1, life: 0.35, fwd: o.v });
+      if (me2) { snd('land', { impact: hard ? 16 : 11, air: 0.3 }); if (hard) snd('smash'); shake = Math.max(shake, e.to === me ? (hard ? 0.85 : 0.6) : 0.4); } if (mine) ui.toast(hard ? `${nameOf(o.id)}${eul(nameOf(o.id))} 길가로 몰았다!` : `${nameOf(o.id)}${eul(nameOf(o.id))} 밀어냈다!`, 'good'); else if (e.to === me) ui.toast(`${nameOf(r.id)}${josa(nameOf(r.id))} 밀쳤다!`, 'bad'); }
     if (e.type === 'finish') { if (mine) { snd('finish'); endAt = time + 2.6; paid = r.apples + PRIZE[r.rank - 1]; for (let k = 0; k < 3; k++) view.burst(at(r.s + 4 + k * 3, 0, r.y + 3), 30, { colors: ['#ff5a4d', '#ffd84d', '#4fb3e8', '#6cc46a', '#ffffff'], spread: 5, up: 7, size: 0.12, life: 2.2, g: 5, fwd: 4, area: 2 }); ui.done(r.rank); } }
   }
   const josa = (n) => ((n.charCodeAt(n.length - 1) - 0xac00) % 28 ? '이' : '가');
+  const eul = (n) => (josa(n) === '이' ? '을' : '를');
   const HIT = { jar: (n) => (n === '나' ? '내가 놓은 장독이었다…' : `${n}의 장독에 걸렸다!`), banner: (n) => (n === '나' ? '내 현수막에 감겼다…' : `${n}의 현수막에 감겼다!`), dog: () => '누룽지에게 붙잡혔다!', wave: (n) => `${n}의 가야금에 휘청!` };
 
   function camera(r, dt, snap) {

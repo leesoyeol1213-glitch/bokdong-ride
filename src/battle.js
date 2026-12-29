@@ -7,7 +7,7 @@ export const ITEMS = {
 };
 const WEIGHT = [ // 등수가 낮을수록 센 아이템
   { jar: 38, basket: 27, banner: 20, apple: 15 }, { apple: 22, jar: 20, dog: 20, banner: 18, basket: 20 },
-  { apple: 30, dog: 28, gayageum: 20, banner: 8, cloud: 14 }, { apple: 42, dog: 20, cloud: 20, gayageum: 18 },
+  { apple: 30, dog: 28, gayageum: 13, banner: 12, cloud: 14 }, { apple: 42, dog: 20, cloud: 20, gayageum: 13 },
 ];
 export const PRIZE = [120, 90, 75, 60, 50, 40, 30, 20];
 export const laneX = (l) => (l - (B.lanes - 1) / 2) * B.laneW;
@@ -19,7 +19,7 @@ export function createBattle(course, { ids, humans = [0], seed = 1, level = 0.6 
   const w = { t: -B.countdown, seed: seed | 0, course, riders: [], things: [], boxes: [], apples: [], order: [], events: [], nid: 1, left: ids.length };
   const grid = ids.map((_, i) => i); for (let i = grid.length - 1; i > 0; i--) { const j = Math.floor(rand(w) * (i + 1)); [grid[i], grid[j]] = [grid[j], grid[i]]; } // 출발 자리는 뽑기
   ids.forEach((id, i) => { const g = grid[i], front = g < 4, lane = front ? [0, 1, 3, 4][g] : [0, 2, 3, 4][g - 4], s = front ? 6 : 2.4;
-    w.riders.push({ i, id, human: humans.includes(i), s, lane, x: laneX(lane), v: 0, y: course.height(s), vy: 0, grounded: true, buf: 0, stun: 0, safe: 0, boost: 0, slow: 0, shield: 0, slip: 0, item: null, roll: 0, apples: 0, time: 0, rank: i + 1, hits: 0, lastBy: -1, skill: clamp(level + (rand(w) - 0.5) * 0.3, 0.15, 1), think: rand(w) * 0.3, hold: 0, jumpAt: -1 }); });
+    w.riders.push({ i, id, human: humans.includes(i), s, lane, x: laneX(lane), v: 0, y: course.height(s), vy: 0, grounded: true, buf: 0, stun: 0, safe: 0, boost: 0, slow: 0, shield: 0, slip: 0, rest: 0, kick: 0, mean: 0.08 + rand(w) * 0.3, item: null, roll: 0, apples: 0, time: 0, rank: i + 1, hits: 0, lastBy: -1, skill: clamp(level + (rand(w) - 0.5) * 0.3, 0.15, 1), think: rand(w) * 0.3, hold: 0, jumpAt: -1 }); });
   for (let s = 95; s < course.finish - 60; s += B.boxEvery) if (!course.def.ramps.some((r) => s > r.s - 14 && s < r.s + 26)) { const skip = Math.floor(rand(w) * B.lanes); for (let l = 0; l < B.lanes; l++) if (l !== skip) w.boxes.push({ s, lane: l, x: laneX(l), back: 0 }); }
   for (let s = 45; s < course.finish - 40; s += 39) { const l = Math.floor(rand(w) * B.lanes); for (let k = 0; k < 5; k++) { const q = s + k * 2.4; if (!w.boxes.some((b) => Math.abs(b.s - q) < 5)) w.apples.push({ s: q, lane: l, x: laneX(l), back: 0 }); } }
   rank(w); return w;
@@ -46,11 +46,17 @@ function use(w, r) {
   else if (k === 'dog') { if (ahead && racing(ahead)) { w.things.push({ id: w.nid++, type: 'dog', s: r.s + 1.6, x: r.x, by: r.i, to: ahead.i, life: B.dogT, v: r.v + 4 }); emit(w, 'chased', ahead, { by: r.i }); } else r.boost = Math.max(r.boost, 0.9); } // 1등이면 누룽지가 끌어 준다
 }
 const taken = (w, r, lane, gap = 1.75) => w.riders.find((o) => o !== r && racing(o) && o.lane === lane && Math.abs(o.s - r.s) < gap);
-function shift(w, r, dir) { // 옆줄로. 누가 있으면 밀어내고, 밀려날 자리가 없으면 막힌다
+// 옆줄로. 누가 있으면 어깨로 밀어낸다. 밀린 사람이 또 옆 사람을 밀고(도미노), 길가에 몰려 갈 곳이 없으면 자리는 지키지만 크게 느려진다
+function shift(w, r, dir) {
   const to = r.lane + dir; if (to < 0 || to >= B.lanes || r.stun > 0) return false;
-  const o = taken(w, r, to);
-  if (o) { const on = to + dir; if (on < 0 || on >= B.lanes || taken(w, o, on)) { emit(w, 'bump', r, { to: o.i }); return false; } o.lane = on; emit(w, 'bump', r, { to: o.i, pushed: true }); }
+  const o = taken(w, r, to, B.reach); if (o && !shove(w, r, o, dir)) { r.kick = -dir * B.kick * 0.6; return false; }
   r.lane = to; return true;
+}
+function shove(w, r, o, dir) {
+  if (o.rest > 0) { emit(w, 'bump', r, { to: o.i }); return false; } // 막 밀린 사람은 잠깐 버틴다
+  const on = o.lane + dir, wall = on < 0 || on >= B.lanes, next = wall ? null : taken(w, o, on, B.reach), ok = !wall && (!next || (next !== r && shove(w, o, next, dir)));
+  o.rest = B.shoveRest; o.kick = dir * B.kick * (ok ? 0.5 : 0.8); o.v *= ok ? B.shoveSlow : B.slamSlow; if (ok) o.lane = on;
+  r.v = Math.min(Math.max(r.v, B.cruise + 3), r.v + B.shoveGain); emit(w, ok ? 'shove' : 'slam', r, { to: o.i }); return ok;
 }
 
 // ── AI: 사람처럼 늦게 보고 가끔 놓친다
@@ -72,7 +78,7 @@ function brain(w, r, dt) {
     if (t.type === 'wave' && t.by !== r.i && Math.abs(t.s - r.s) < B.waveR && t.life < 0.42) { r.saw = t.id; if (rand(w) < 0.4 + r.skill * 0.4) r.jumpAt = (1 - r.skill) * 0.5 * rand(w); }
   }
   if ((r.think -= dt) > 0) return out; r.think = 0.16 + (1 - r.skill) * 0.3 * rand(w);
-  let best = danger(w, r, r.lane) - 0.4, dir = 0; for (const d of rand(w) < 0.5 ? [-1, 1] : [1, -1]) { const l = r.lane + d; if (l < 0 || l >= B.lanes) continue; const c = danger(w, r, l) + (taken(w, r, l) ? 3 : 0); if (c < best) { best = c; dir = d; } } out.move = dir;
+  let best = danger(w, r, r.lane) - 0.4, dir = 0; for (const d of rand(w) < 0.5 ? [-1, 1] : [1, -1]) { const l = r.lane + d; if (l < 0 || l >= B.lanes) continue; const c = danger(w, r, l) + (taken(w, r, l, B.reach) ? (w.t > 3 && rand(w) < r.mean * (0.5 + r.skill * 0.5) ? -3 : 2.5) : 0); /* 성깔(mean)에 따라 일부러 밀친다 */ if (c < best) { best = c; dir = d; } } out.move = dir;
   if (r.item && r.roll <= 0) { // 쓸 만한 때를 조금 기다린다
     r.hold += 0.25; const near = (f, a, b) => w.riders.some((o) => o !== r && racing(o) && f(o) && Math.abs(o.s - r.s) > a && Math.abs(o.s - r.s) < b);
     const good = r.item === 'jar' ? near((o) => o.s < r.s && o.lane === r.lane, 2, 14) : r.item === 'banner' ? near((o) => o.s < r.s, 3, 20) : r.item === 'gayageum' ? near(() => true, 0, 16) : r.item === 'dog' ? r.rank > 1 && w.order[r.rank - 2].s - r.s < 45 : r.item === 'apple' ? r.slow > 0 || r.hold > 0.8 : r.item === 'basket' ? w.things.some((t) => t.type === 'dog' && t.to === r.i) || r.hold > 2 : true;
@@ -89,7 +95,7 @@ export function stepBattle(w, inputs = {}, dt = DT) {
   const mine = w.riders.find((r) => r.human && racing(r));
   for (const r of w.riders) {
     const inp = r.human && !r.time && !r.auto ? inputs[r.i] || NONE : brain(w, r, dt);
-    for (const k of ['stun', 'safe', 'boost', 'slow', 'shield', 'buf']) if (r[k] > 0) r[k] = Math.max(0, r[k] - dt);
+    for (const k of ['rest', 'stun', 'safe', 'boost', 'slow', 'shield', 'buf']) if (r[k] > 0) r[k] = Math.max(0, r[k] - dt);
     if (r.roll > 0 && (r.roll -= dt) <= 0) { r.roll = 0; emit(w, 'got', r, { item: r.item }); }
     if (inp.move && !r.time) shift(w, r, inp.move); if (inp.item) use(w, r); if (inp.jump) r.buf = B.buffer;
     // 속도
@@ -98,7 +104,7 @@ export function stepBattle(w, inputs = {}, dt = DT) {
     if (!r.human) { want += (r.skill - 0.6) * 1.6; if (mine) want *= 1 + clamp((mine.s - r.s) / 500, -B.catchUp, B.catchUp); }
     if (r.boost > 0) want = Math.max(want, B.boostV); if (r.slow > 0) want *= B.slowK; if (r.stun > 0) want = B.stunV; if (r.time) want = 9;
     r.v += (want - r.v) * (1 - Math.exp(-(r.boost > 0 ? 5 : r.stun > 0 ? 7 : r.slow > 0 ? 4 : B.accel) * dt));
-    const x = laneX(r.lane); r.x += clamp(x - r.x, -B.laneRate * dt, B.laneRate * dt);
+    const x = laneX(r.lane); r.x += clamp(x - r.x, -B.laneRate * dt, B.laneRate * dt) + r.kick * dt; r.kick *= Math.exp(-14 * dt); r.x = clamp(r.x, laneX(0) - 0.45, laneX(B.lanes - 1) + 0.45);
     r.s += r.v * dt; if (r.s > C.finish + 70) { r.s = C.finish + 70; r.v = 0; }
     // 위아래
     const h = C.height(r.s);
@@ -108,7 +114,7 @@ export function stepBattle(w, inputs = {}, dt = DT) {
   }
   // 앞사람을 뚫고 지나가지 못한다. 부스터는 옆으로 밀어낸다
   for (const r of w.riders) for (const o of w.riders) if (o !== r && racing(r) && racing(o) && o.lane === r.lane && r.grounded && o.grounded && o.s >= r.s && o.s - r.s < 1.7 && (o.s > r.s || o.i < r.i) && Math.abs(o.x - r.x) < 0.7) {
-    if (r.boost > 0 || o.stun > 0) { const d = o.lane <= 1 ? 1 : o.lane >= 3 ? -1 : o.i % 2 ? 1 : -1; for (const k of [d, -d]) { const l = o.lane + k; if (l >= 0 && l < B.lanes && !taken(w, o, l)) { o.lane = l; emit(w, 'bump', r, { to: o.i, pushed: true }); break; } } }
+    if ((r.boost > 0 || r.slip >= B.slipT || o.stun > 0) && o.rest <= 0) { const d = o.lane <= 1 ? 1 : o.lane >= 3 ? -1 : o.i % 2 ? 1 : -1; for (const k of [d, -d]) { const l = o.lane + k; if (l >= 0 && l < B.lanes && !taken(w, o, l)) { shove(w, r, o, k); break; } } } // 뒤에서 힘을 받아 들이받기
     if (o.lane === r.lane) { r.v = Math.min(r.v, o.v); r.s = Math.min(r.s, Math.max(r.s - 0.05, o.s - 1.7)); }
   }
   rank(w);

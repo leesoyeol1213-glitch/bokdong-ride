@@ -1,6 +1,7 @@
 // 배틀 소품: 사과 상자, 사과, 장독, 현수막, 누룽지, 먹구름, 가야금 물결. 종류마다 한 번에 그린다.
 import { Builder, mix, clay } from './art/clay.js';
 import * as A from './art/props.js';
+import { B } from './config.js';
 import { createDog } from './art/dog.js';
 
 export function createProps(THREE, { low = false } = {}) {
@@ -28,7 +29,7 @@ export function createProps(THREE, { low = false } = {}) {
       if (t.type === 'jar') set(jar, C, t.s, t.x, 0, { ry: t.id });
       if (t.type === 'banner') set(banner, C, t.s, t.x, 0, { k: Math.min(1, 0.2 + t.age * 3.2) });
       if (t.type === 'dog' && nd < (low ? 1 : 3) && t.s > s0 - 9) { const d = dogs[nd++], o = C.pose(t.s, t.x); d.group.visible = true; d.group.position.set(o.x, C.height(t.s), o.z); d.group.rotation.y = -o.ang; d.update(dt); }
-      if (t.type === 'wave' && nw < 2) { const r = waves[nw++], o = C.pose(t.s, t.x), k = 1 - t.life / 0.85; r.visible = true; r.position.set(o.x, C.height(t.s) + 0.35, o.z); r.scale.setScalar(1 + k * k * 25); r.material.opacity = 0.35 + 0.55 * k; }
+      if (t.type === 'wave' && nw < 2) { const r = waves[nw++], o = C.pose(t.s, t.x), k = 1 - t.life / B.waveT; r.visible = true; r.position.set(o.x, C.height(t.s) + 0.35, o.z); r.scale.setScalar(1 + k * k * 17); r.material.opacity = 0.35 + 0.55 * k; }
     }
     for (let i = nd; i < 3; i++) dogs[i].group.visible = false; for (let i = nw; i < 2; i++) waves[i].visible = false;
     for (const r of shown) if (r.slow > 0 && see(r.s)) set(cloud, C, r.s, r.x, 2.55 + Math.sin(time * 4 + r.i) * 0.05, { y: r.y, rz: 0, k: Math.min(1.45, r.slow * 4) });
