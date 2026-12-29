@@ -16,9 +16,9 @@ export const T = {
   coyote: 0.1,
   buffer: 0.13,
   diveGravity: 2.1,     // 공중에서 웅크리면 중력 배수
-  perfectAngle: 0.62,   // 진행각과 노면각 차이(rad)가 이보다 작고
-  perfectSlope: -0.12,  // 노면이 이만큼 내리막이면 퍼펙트 착지
-  perfectMinAir: 0.45,
+  perfectAngle: 0.9,   // 진행각과 노면각 차이(rad)가 이보다 작고
+  perfectSlope: -0.06,  // 노면이 이만큼 내리막이면 퍼펙트 착지
+  perfectMinAir: 0.4,    // 내리막에 앉기만 하면 길게 뛰든 2단이든 된다(shots/wide.mjs로 잰 값)
   perfectSpeed: 3.5,
   boostTime: 3.6,
   boostSpeed: 11,
@@ -34,6 +34,7 @@ export const T = {
   bodyHalf: 0.55,
   dogBase: 14.6,
 };
+export const STRICT = { perfectAngle: 0.62, perfectSlope: -0.12, perfectMinAir: 0.45 }; // 규칙 1, 2의 퍼펙트 범위. 그때 기록을 되살릴 때만 쓴다
 export const OBSTACLES = { // w: 길이, y0~y1: 충돌 높이(노면 기준)
   rock:    { w: 1.0, y0: 0,    y1: 0.75 },
   hay:     { w: 1.6, y0: 0,    y1: 1.25 },

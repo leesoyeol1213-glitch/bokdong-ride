@@ -7,7 +7,7 @@ let data = cleanSave(raw);
 const write = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* 저장 불가 */ } };
 // 스테이지별 내 최고 주행(고스트). 크기가 커서 따로 저장하고, 백업 코드에는 넣지 않는다
 const GKEY = 'bokdong-ride-ghost'; let ghosts = {};
-try { const d = JSON.parse(localStorage.getItem(GKEY)); if (d && d.runs && typeof d.runs === 'object') { if (d.rules === RULES) ghosts = d.runs; else if (d.rules === RULES - 1) for (const id in d.runs) { const k = carry(id, d.runs[id]); if (k) ghosts[id] = { ...d.runs[id], ...k }; } } } catch { /* 없음 */ }
+try { const d = JSON.parse(localStorage.getItem(GKEY)); if (d && d.runs && typeof d.runs === 'object') { if (d.rules === RULES) ghosts = d.runs; else for (const id in d.runs) { const q = d.runs[id], k = carry(id, { ...q, rules: q.old ? 1 : q.rules || d.rules }); if (k) { ghosts[id] = { ...q, ...k }; delete ghosts[id].old; } } } } catch { /* 없음 */ }
 const writeGhosts = () => { try { localStorage.setItem(GKEY, JSON.stringify({ rules: RULES, runs: ghosts })); } catch { /* 저장 불가 */ } };
 export const save = {
   ghost: (id) => ghosts[id] || null,

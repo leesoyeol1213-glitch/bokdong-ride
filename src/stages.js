@@ -15,7 +15,7 @@ export const STAGES = [
     ramps: [], gaps: [[590, 596]], checkpoints: [0, 430],
     obstacles: [['rock', 110], ['rock', 165], ['hay', 290], ['rock', 350], ['rock', 425], ['hay', 485], ['puddle', 560], ['rock', 640], ['hay', 672], ['rock', 765]],
     dark: 525, npcs: [{ s: 60, id: 'ky' }, { s: 400, id: 'hm' }, { s: 715, id: 'rk' }],
-    hints: [{ s: 78, id: 'jump' }, { s: 262, id: 'double' }, { s: 185, id: 'crest' }, { s: 215, id: 'pop' }, { s: 365, id: 'crest' }, { s: 395, id: 'pop' }, { s: 490, id: 'crest' }, { s: 520, id: 'pop' }, { s: 670, id: 'crest' }, { s: 700, id: 'pop' }],
+    hints: [{ s: 78, id: 'jump' }, { s: 262, id: 'double' }, { s: 185, id: 'crest' }, { s: 208, id: 'pop' }, { s: 365, id: 'crest' }, { s: 388, id: 'pop' }, { s: 490, id: 'crest' }, { s: 513, id: 'pop' }, { s: 670, id: 'crest' }, { s: 693, id: 'pop' }],
   },
   {
     id: 'c2', name: '황금 논길', length: 1000, par: 58, perfectPar: 4, time: [0.2, 0.4],
@@ -27,7 +27,7 @@ export const STAGES = [
     gaps: [[90, 96], [296, 309], [473, 480], [526, 541], [744, 760]], checkpoints: [0, 455],
     obstacles: [['rock', 130], ['hay', 250], ['tractor', 345], ['puddle', 375], ['rock', 440], ['tractor', 575], ['hay', 610], ['puddle', 700], ['rock', 715], ['tractor', 790], ['hay', 868]],
     dark: 645, npcs: [{ s: 55, id: 'gu' }, { s: 460, id: 'at' }],
-    hints: [{ s: 150, id: 'crest' }, { s: 180, id: 'pop' }, { s: 370, id: 'crest' }, { s: 400, id: 'pop' }, { s: 600, id: 'crest' }, { s: 630, id: 'pop' }],
+    hints: [{ s: 150, id: 'crest' }, { s: 173, id: 'pop' }, { s: 370, id: 'crest' }, { s: 393, id: 'pop' }, { s: 600, id: 'crest' }, { s: 623, id: 'pop' }],
   },
   {
     id: 'c3', name: '한옥마을 추격전', length: 1050, par: 62, perfectPar: 3, time: [0.4, 0.55],
@@ -62,7 +62,7 @@ export const STAGES = [
     gaps: [[57, 66], [402, 420], [642, 662], [1004, 1028]], checkpoints: [0, 490, 890],
     obstacles: [['rock', 155], ['branch', 200], ['rock', 270], ['hay', 330], ['branch', 460], ['rock', 505], ['rock', 575], ['branch', 700], ['hay', 745], ['rock', 820], ['branch', 868], ['rock', 965], ['rock', 1065], ['hay', 1110], ['jars', 1160], ['banner', 1210], ['tractor', 1265]],
     dark: 930, npcs: [{ s: 30, id: 'monk' }, { s: 1290, id: 'ky' }],
-    hints: [{ s: 85, id: 'dive' }, { s: 265, id: 'crest' }, { s: 295, id: 'pop' }, { s: 500, id: 'crest' }, { s: 530, id: 'pop' }],
+    hints: [{ s: 85, id: 'dive' }, { s: 265, id: 'crest' }, { s: 288, id: 'pop' }, { s: 500, id: 'crest' }, { s: 523, id: 'pop' }],
   },
   {
     id: 'c6', name: '대관령 양떼 목장', length: 1150, par: 66, perfectPar: 4, time: [0.68, 0.95],

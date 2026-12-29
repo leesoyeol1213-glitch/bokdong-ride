@@ -86,8 +86,8 @@ const HINTS = { // to: 안내를 띄워 두는 거리(m)
   sheep: { to: 26, act: 'jump', side: 'r', key: 'Space', ic: 'tapR', t: '양이 나와요! 폴짝!', tt: '양이 나와요!\n톡! 점프' },
   leap: { to: 28, act: 'crouch', side: 'l', key: '↓', ic: 'tapL', t: '뛰는 양 밑으로 숙이기!', hold: 1, tt: '뛰는 양 밑으로\n꾹! 웅크리기' },
   crouch: { to: 30, act: 'crouch', side: 'l', key: '↓', ic: 'tapL', t: '꾹 눌러 웅크리기', hold: 1, tt: '꾹! 웅크리기' },
-  crest: { to: 30, side: 'm', ic: 'hill', t: '꼭대기를 넘을 때까지 기다려요…', tt: '꼭대기를 넘을 때까지 기다려요…' },
-  pop: { to: 17, side: 'r', key: 'Space', ic: 'tapR', t: '지금! 짧게 톡!', tt: '지금!\n짧게 톡!' },
+  crest: { to: 23, side: 'm', ic: 'hill', t: '꼭대기를 넘으면서 점프해요…', tt: '꼭대기를 넘으면서 점프해요…' },
+  pop: { to: 22, side: 'r', key: 'Space', ic: 'tapR', t: '지금! 점프!', tt: '지금!\n점프!' },
   dive: { to: 58, act: 'crouch', side: 'l', key: '↓', ic: 'tapL', t: '공중에서 웅크리면 빨리 내려가요', hold: 1, tt: '공중에서 꾹!\n빨리 내려가기' },
   boost: { act: 'boost', side: 'm', key: 'D', ic: 'bolt', t: '부스터 터뜨리기!', tt: '번개를 눌러 부스터!' },
   escape: { act: 'boost', side: 'm', key: 'D', ic: 'bolt', t: '부스터로 따돌려요!', tt: '번개를 눌러 따돌려요!' },
@@ -100,10 +100,9 @@ const FEEL = ['쉬움', '딱 좋음', '어려움'];
 const RANK_LINE = { S: '산바람보다 빨랐어요!', A: '멋진 라이딩이었어요!', B: '무사히 도착했어요!', C: '천천히 가도 도착은 도착!' };
 
 // 언덕을 넘어 내리막에 앉는 그림. 자전거 자리의 동그라미가 길을 따라 움직인다
-const LANDING = `<svg viewBox="0 0 360 176" role="img" aria-label="꼭대기를 넘은 뒤 짧게 뛰어 내리막에 앉는 그림"><rect width="360" height="176" rx="18" fill="#bfe8fb"/><circle cx="336" cy="26" r="13" fill="#ffe48a"/><path d="M36 40q8-14 22-8 12-10 22 4 12 0 10 12H34q-8-2 2-8z" fill="#fff"/>
+const LANDING = `<svg viewBox="0 0 360 176" role="img" aria-label="꼭대기를 넘은 뒤 뛰어 내리막에 앉는 그림"><rect width="360" height="176" rx="18" fill="#bfe8fb"/><circle cx="336" cy="26" r="13" fill="#ffe48a"/><path d="M36 40q8-14 22-8 12-10 22 4 12 0 10 12H34q-8-2 2-8z" fill="#fff"/>
   <path d="M0 150C60 146 84 74 138 74S250 146 360 152V176H0z" fill="#8fd46f"/><path d="M0 150C60 146 84 74 138 74S250 146 360 152" fill="none" stroke="#fff" stroke-width="13"/><path d="M0 150C60 146 84 74 138 74S250 146 360 152" fill="none" stroke="#f3dcae" stroke-width="8"/>
   <path d="M212 110Q232 124 262 135" fill="none" stroke="#ffc93d" stroke-width="10" stroke-linecap="round"/><path d="M168 80Q206 62 238 118" fill="none" stroke="#f7665a" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 9"/>
-  <path d="M168 80Q236-34 318 140" fill="none" stroke="#8b93ad" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 9" opacity=".75"/><text x="268" y="42" class="lt" fill="#69728f">길게 누르면</text>
   ${[[138, 48, '1'], [163, 56, '2'], [226, 150, '3']].map(([x, y, n]) => `<circle cx="${x}" cy="${y}" r="11" fill="#fff" stroke="${INK}" stroke-width="2.500"/><text x="${x}" y="${y + 5}" class="ln">${n}</text>`).join('')}
   <g class="lball"><circle r="9" fill="#f7665a" stroke="#fff" stroke-width="3"/><animateMotion dur="2.6s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0.52;0.78;1" keyTimes="0;0.5;0.8;1" path="M0 143C60 139 84 67 138 67Q154 67 168 74Q206 54 238 112Q290 139 360 145"/></g></svg>`;
 
@@ -537,8 +536,8 @@ export function createUI(root) {
   const landArt = h('div', 'landart'); landArt.innerHTML = LANDING; let afterTeach = null;
   const teachGo = button('알겠어요!', 'main', () => { const f = afterTeach; afterTeach = null; closeModal(); f?.(); }), way = (n, ...t) => h('li', '', h('b', 'no', n), h('span', '', ...t));
   const teachBox = sheet('teach', '퍼펙트 착지', h('div', 'mbody', landArt,
-    h('ol', 'ways', way('1', '언덕 ', h('b', '', '꼭대기를 넘을 때까지'), ' 기다려요'), way('2', '내려가기 시작하면 ', h('b', '', '짧게 톡!'), ' 길게 누르면 높이 떠서 놓쳐요'), way('3', '내리막에 사뿐히 앉으면 퍼펙트!')),
-    h('p', 'note', '속도가 확 붙고 부스터도 차요. 부스터를 쓰는 동안에는 길게 뛰어도 잘 돼요.')), h('div', 'mfoot', teachGo));
+    h('ol', 'ways', way('1', '언덕을 올라 ', h('b', '', '꼭대기에 닿으면'), ' 준비!'), way('2', '넘어가면서 ', h('b', '', '점프!'), ' 짧게 뛰어도, 2단 점프도 좋아요'), way('3', h('b', '', '내리막에'), ' 내려앉으면 퍼펙트! 평지에 내리면 안 돼요')),
+    h('p', 'note', '속도가 확 붙고 부스터도 차요. 내리막이 길면 한 번 더 뛰어서 연속 퍼펙트!')), h('div', 'mfoot', teachGo));
   const openTeach = (f) => { afterTeach = typeof f === 'function' ? f : null; openModal(teachBox); teachGo.focus({ preventScroll: true }); };
   const goNext = () => teachFirst(def?.id === 'c1', () => emit('next')); // 2스테이지 미션이 퍼펙트 착지다
   function teachFirst(need, f) { let seen = perfects >= ENOUGH; try { seen ||= !!localStorage.getItem(PKEY + '-guide'); localStorage.setItem(PKEY + '-guide', need || seen ? '1' : ''); } catch { seen = true; } if (need && !seen) openTeach(f); else f(); }
@@ -647,13 +646,13 @@ export function createUI(root) {
 
   // 첫 코스 안내. 한 번 해 보면 다시 나오지 않는다.
   const learned = new Set();
-  // 퍼펙트 착지: 꼭대기를 넘은 내리막에서 짧게 뛰어야 된다. 몇 번 성공할 때까지 때를 알려 주고, 놓치면 이유를 말해 준다
+  // 퍼펙트 착지: 언덕을 넘으며 뛰어 내리막에 앉으면 된다. 몇 번 성공할 때까지 때를 알려 주고, 놓치면 이유를 말해 준다
   let hop = null, popRest = -1;
   function jumped(g) { hop = { s: g.s, slope: course.slope(g.s) }; if (hintId === 'pop') { popRest = g.s; setHint(''); } }
   function missed(e, g) {
     const q = hop; hop = null; if (!q || perfects >= ENOUGH || g.boost > 0 || course.obstacles.some((o) => o.s > q.s - 1 && o.s < g.s + 2) || course.gapAt(q.s + 4) || course.gapAt(g.s - 2)) return; // 무언가를 넘으려고 뛴 것은 빼고
     let near = false; for (let d = 4; d <= 28; d += 4) near ||= course.slope(q.s + d) < -0.05;
-    if (q.slope < -0.05) popup('아깝다!', e.air < T.perfectMinAir ? '조금 더 내려가서 톡!' : '조금 더 짧게 톡!', 'sky', 1); else if (q.slope > 0.02 && near) popup('조금 빨라요!', '꼭대기를 넘은 뒤에 톡!', 'sky', 1);
+    if (q.slope < -0.05) popup('아깝다!', e.air < T.perfectMinAir ? '조금 더 높이 뛰어요!' : '내리막에 내려야 해요!', 'sky', 1); else if (q.slope > 0.02 && near) popup('조금 빨라요!', '꼭대기를 넘으면서 뛰어요!', 'sky', 1);
   }
   let hintId = '', boostHintT = 0;
   const tried = { jump: false, crouch: false };
