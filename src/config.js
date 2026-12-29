@@ -51,7 +51,7 @@ export const B = {
   boostV: 25.5, boostT: 1.7, slowK: 0.62, slowT: 3.2, slipV: 1.9, slipNear: 1.8, slipFar: 9, slipT: 0.5,
   stunT: 0.95, stunV: 4.5, safeT: 1.9, shieldT: 3,
   boxEvery: 118, boxBack: 0.7, rollT: 0.9,       // 상자 줄 간격, 다시 생기는 시간, 아이템이 정해지는 시간
-  dogV: 8.5, dogX: 5, dogT: 4.5, dogR: 9, dogBites: 2, fishV: 13, fishX: 2.4, fishT: 5, fishH: 0.75, // 누룽지: 따라잡는 빠르기, 옆으로, 뛰는 시간, 냄새 맡는 거리, 무는 횟수 / 고등어: 앞사람보다 빠른 정도, 옆으로 휘는 정도, 나는 시간, 뛰어넘는 높이
+  dogV: 8.5, dogX: 5, dogT: 4.5, dogR: 9, dogBites: 1, fishV: 13, fishX: 2.4, fishT: 5, fishH: 0.75, // 누룽지: 따라잡는 빠르기, 옆으로, 뛰는 시간, 냄새 맡는 거리, 무는 횟수 / 고등어: 앞사람보다 빠른 정도, 옆으로 휘는 정도, 나는 시간, 뛰어넘는 높이
   jarLife: 45, bannerLife: 15, bannerH: 3, waveT: 1.05, waveR: 17,
   shoveSlow: 0.84, slamSlow: 0.66, shoveGain: 1.4, shoveRest: 0.7, kick: 6.5, reach: 1.9, // 몸싸움: 밀린 쪽이 느려지는 정도, 길가에 몰렸을 때, 민 쪽이 얻는 속도, 다시 밀리기까지, 튕기는 세기, 닿는 앞뒤 거리
   catchUp: 0.07, countdown: 3,

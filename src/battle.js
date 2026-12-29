@@ -129,7 +129,7 @@ export function stepBattle(w, inputs = {}, dt = DT) {
     if (t.type === 'wave') { const o = w.riders[t.by]; t.s = o.s; t.x = o.x; if (t.life <= 0) { emit(w, 'wave', o); for (const r of w.riders) if (r !== o && racing(r) && Math.abs(r.s - o.s) < B.waveR) { if (up(w, r) > 0.35) emit(w, 'dodge', r, { by: t.by, kind: 'wave' }); else hurt(w, r, t.by, 'wave'); } } }
     if (t.type === 'fish') { const r = w.riders[t.to]; t.v += (r.v + B.fishV - t.v) * Math.min(1, dt * 4); t.s += t.v * dt; t.x += clamp(r.x - t.x, -B.fishX * dt, B.fishX * dt); if (r.time) t.life = 0; // 천천히 휘므로 막판에 줄을 바꾸거나 뛰면 피한다
       if (t.life > 0 && t.s >= r.s - 0.6) { t.life = 0; if (Math.abs(t.x - r.x) > 0.65 || up(w, r) > B.fishH) emit(w, 'dodge', r, { by: t.by, kind: 'fish' }); else hurt(w, r, t.by, 'fish'); } }
-    if (t.type === 'dog') { // 주인 곁을 달리다가 가까운 자전거를 문다. 두 번 물거나 시간이 지나면 돌아간다
+    if (t.type === 'dog') { // 주인 곁을 달리다가 가까운 자전거를 문다. 한 번 달려들거나 시간이 지나면 돌아간다
       const own = w.riders[t.by]; t.wait = Math.max(0, t.wait - dt); let r = t.to >= 0 ? w.riders[t.to] : null; if (r && (r.time || r.safe > 0 || Math.abs(r.s - t.s) > B.dogR * 1.4)) { r = null; t.to = -1; }
       if (!r && t.wait <= 0) { for (const o of w.riders) if (o !== own && racing(o) && o.safe <= 0 && Math.abs(o.s - t.s) < B.dogR && (!r || Math.abs(o.s - t.s) < Math.abs(r.s - t.s))) r = o; if (r) { t.to = r.i; emit(w, 'chased', r, { by: t.by, kind: 'dog' }); } }
       const g = r || own, ds = g.s + (r ? 0 : 1) - t.s, x = r ? r.x : clamp(own.x + (own.lane < 2 ? 0.9 : -0.9), laneX(0), laneX(B.lanes - 1)); t.s += (g.v + clamp(ds * 5, -B.dogV, B.dogV)) * dt; t.x += clamp(x - t.x, -B.dogX * dt, B.dogX * dt);
