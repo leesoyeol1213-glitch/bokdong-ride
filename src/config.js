@@ -1,5 +1,6 @@
 // 손맛 수치는 전부 여기. 다른 파일에 숫자를 숨기지 말 것. 단위: 미터, 초.
 export const DT = 1 / 120;
+export const SERVER = ''; // 랭킹 서버 주소. 비어 있으면 내 기록과 내 고스트만 쓴다
 export const T = {
   gravity: 34,
   baseSpeed: 14,        // 평지 순항 속도

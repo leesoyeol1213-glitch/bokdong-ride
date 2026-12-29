@@ -12,6 +12,8 @@ import { createAudio } from './audio.js';
 import { createPortraits } from './portraits.js';
 import { save } from './save.js';
 import { tune, reward } from './garage.js';
+import { createLog, createGhost, bitsOf, levels, splits } from './ghost.js';
+import { online, board, ghostOf, join, leave, send as upload, sendRest } from './online.js';
 import { setupMobile } from './mobile.js';
 
 const canvas = document.getElementById('cv');
@@ -26,6 +28,9 @@ const mobile = setupMobile({ ui, canvas, touch: low }), VERSION = document.title
 let stage = -1, course, world, g;
 let mode = 'title', acc = 0, last = 0, time = 0, freeze = 0, prevS = 0, prevY = 0, overAt = 0, replay = null, manual = false;
 let cine = null, cineSeen = false, lineNo = 0, afterStory = null, paid = 0; // paid: 이번 판에서 이미 지갑에 넣은 사과
+// 고스트: rival은 함께 달릴 기록 { name, steps, bike, parts, log }, log는 지금 내 주행(이어하기를 쓰면 null)
+let rival = null, ghost = null, ghostRider = null, log = null, rig = null, prevGS = 0, prevGY = 0;
+const visG = {};
 const NONE = { jump: false, crouch: false, boost: false }, vis = {}; // vis: 물리 스텝 사이를 보간한 화면용 상태
 
 let ratio = Math.min(devicePixelRatio || 1, low ? 1.5 : 2);
@@ -58,6 +63,7 @@ function warm() {
 function reset(from, keep = null) {
   const { bike, parts } = save.garage; rider.setBike(bike);
   g = createState(course, from, tune(bike, parts)); if (!keep) paid = 0;
+  rig = { bike, parts: levels(parts) }; const fresh = from === 0 && !keep; log = fresh ? createLog() : null; ghost = fresh && rival ? createGhost(course, rival) : null; prevGS = prevGY = 0; ui.setGhost(ghost ? { name: rival.name, at: rival.at ||= splits(course, rival) } : null);
   if (keep) { g.got.set(keep.got); for (const f of ['apples', 't', 'hits', 'perfects', 'bestCombo', 'smashes', 'near', 'topSpeed']) g[f] = keep[f]; }
   prevS = g.s; prevY = g.y; acc = freeze = overAt = 0; cine = null; dog.group.visible = false; world.reset(g); view.cut();
 }
@@ -74,16 +80,24 @@ function map() {
   audio.setScene('map'); setMode('map', { purse: save.garage.apples, chapter: CHAPTER, stages: list, next: open < 0 ? stage : open });
 }
 function play(from = 0, keep = null) { reset(from, keep); audio.setScene(STAGES[stage].id); setMode('play'); }
-function enter(k) {
-  if (!STAGES[k] || !unlocked(k)) return;
+function readyGhost() { // 첫 대결 때만 만들고, 달리기 전에 한 번 그려 둔다
+  if (!ghostRider) { ghostRider = createRider(THREE); ghostRider.ghostly(); scene.add(ghostRider.group); }
+  ghostRider.setBike(rival.bike); ghostRider.group.visible = true; const p = course.pose(0, 0); ghostRider.group.position.set(p.x, course.height(0), p.z); ghostRider.update(g, 0, 0); renderer.render(scene, view.camera);
+}
+function enter(k, run = null) {
+  if (!STAGES[k] || !unlocked(k)) return; rival = run;
   const id = STAGES[k].id;
-  prepare(() => { load(k); cineSeen = false; lineNo = 0; }, () => { if (save.seen(id)) play(); else talk(STORY.stages[id].intro, () => { save.mark(id); play(); }); });
+  prepare(() => { load(k); if (rival) readyGhost(); cineSeen = false; lineNo = 0; }, () => { if (save.seen(id)) play(); else talk(STORY.stages[id].intro, () => { save.mark(id); play(); }); });
 }
 function finished() {
   const def = STAGES[stage], r = grade(g, course), rec = save.record(def.id, r);
   const pay = reward({ apples: g.apples, first: rec.first, newStars: rec.newStars }) - paid, purse = save.earn(pay);
+  // 처음부터 이어하기 없이 달린 주행만 기록이 된다
+  const run = log && { steps: log.steps, ...rig, log: log.text() }, better = run && save.keepGhost(def.id, run);
+  const duel = run && rival && ghost ? { name: rival.name, diff: run.steps - rival.steps } : null;
+  ui.setRank(null); if (better && online && save.me) upload(def.id).then((r) => ui.setRank(r && !r.error ? r : null));
   const end = def.id + '-end', seenEnd = () => save.mark(end); // 끝 대화를 다 봤을 때만 표시한다. 중간에 닫으면 다음 완주 때 다시 나온다
-  const result = () => { audio.setScene(def.id); setMode('finish', { ...r, time: g.t, best: rec.best, isBest: rec.isBest, pay, purse, bonus: (rec.first ? 100 : 0) + rec.newStars * 50, missionText: def.mission.text, hasNext: stage < STAGES.length - 1 }); };
+  const result = () => { audio.setScene(def.id); setMode('finish', { ...r, time: g.t, steps: run?.steps, better, duel, joined: !!save.me, online, best: rec.best, isBest: rec.isBest, pay, purse, bonus: (rec.first ? 100 : 0) + rec.newStars * 50, missionText: def.mission.text, hasNext: stage < STAGES.length - 1 }); };
   overAt = 0; mode = 'coast'; coast = 1.6; coastThen = () => {
     if (save.seen(end)) return result();
     talk(STORY.stages[def.id].outro, () => stage === STAGES.length - 1 ? talk(STORY.epilogue, () => { seenEnd(); result(); }) : (seenEnd(), result()));
@@ -98,6 +112,13 @@ tap('next', () => enter(stage + 1));
 // 자전거 가게: 뒤에 서 있는 복동이가 고른 자전거를 바로 타 본다
 const shop = (d) => ui.setGarage({ ...save.garage, ...d });
 tap('garage', () => { reset(0); audio.setScene('map'); setMode('garage'); shop(); });
+// 랭킹과 대결. ui는 그리기만 하고 서버 일은 여기서 한다
+let sending = false;
+ui.on('board', async (done) => { const mine = Object.fromEntries(STAGES.map((d) => [d.id, save.ghost(d.id)])), base = { online, me: save.me, mine }; done(base); if (!online) return;
+  if (save.me && !sending && Object.values(mine).some((q) => q && !q.sent)) { sending = true; await sendRest(STAGES.map((d) => d.id)); sending = false; }
+  const r = await board(); done({ ...base, me: save.me, ...r }); });
+ui.on('join', async (d) => d.done(await join(d.name))); ui.on('leave', async (d) => d.done(await leave()));
+tap('duel', async (d) => { const k = STAGES.findIndex((q) => q.id === d.stage), own = save.ghost(d.stage), r = d.id === 'mine' ? own && { ...own, name: '내 최고 기록' } : await ghostOf(d.stage, d.id); if (!r || r.error) return d.done(r?.error || 'none'); d.done(null); enter(k, { name: r.name, steps: r.steps, bike: r.bike, parts: r.parts, log: r.log }); });
 tap('tryBike', (id) => rider.setBike(id));
 for (const [name, fn] of [['equip', 'equip'], ['buyBike', 'buyBike'], ['buyPart', 'buyPart']]) tap(name, (id) => { if (save[fn](id)) audio.onEvent({ type: name === 'equip' ? 'equip' : 'buy' }, g); rider.setBike(name === 'buyPart' ? ui.trying || save.garage.bike : save.garage.bike); shop(); });
 ui.on('backup', (d) => d(save.code())); ui.on('restore', (d) => { const ok = save.restore(d.code); d.done(ok); if (ok) { reset(0); map(); } });
@@ -133,7 +154,8 @@ function simulate(dt) {
   acc = Math.min(acc + dt, 0.1);
   while (acc >= DT && g.status === 'run' && !cine) {
     acc -= DT; prevS = g.s; prevY = g.y;
-    step(g, replay ? replay.shift() || NONE : readInput(), course, DT);
+    const inp = replay ? replay.shift() || NONE : readInput(); log?.push(bitsOf(inp)); step(g, inp, course, DT);
+    if (ghost) { prevGS = ghost.g.s; prevGY = ghost.g.y; ghost.step(); }
     if (g.events.length) for (const e of g.events.slice()) dispatch(e);
   }
 }
@@ -152,6 +174,10 @@ function frame(dt, draw = true) {
   const vdt = mode === 'pause' ? 0 : dt, p = course.pose(vis.s, 0), slope = course.slope(vis.s);
   rider.group.position.set(p.x, vis.y, p.z); rider.group.rotation.y = -p.ang; rider.update(vis, vdt, slope);
   rider.group.visible = mode !== 'story'; // 대화 초상화와 겹치지 않게
+  if (ghostRider) {
+    const on = !!ghost && mode !== 'story' && mode !== 'garage' && mode !== 'map'; ghostRider.group.visible = on;
+    if (on) { const q = Object.assign(visG, ghost.g); q.s = prevGS + (q.s - prevGS) * k; q.y = prevGY + (q.y - prevGY) * k; const o = course.pose(q.s, -0.95); ghostRider.group.position.set(o.x, q.y, o.z); ghostRider.group.rotation.y = -o.ang; ghostRider.update(q, cine ? 0 : vdt, course.slope(q.s)); }
+  }
   dog.group.visible = !!g.dog;
   if (g.dog) { const d = course.pose(g.dog.s, 0.5); dog.group.position.set(d.x, course.height(g.dog.s), d.z); dog.group.rotation.set(0, -d.ang, 0); dog.update(cine ? 0 : vdt); }
   view.update(vis, vdt, running ? 'play' : g.status === 'finish' ? 'finish' : g.status === 'over' || mode === 'pause' ? 'play' : 'title', time, calm, slope);
@@ -174,7 +200,8 @@ load(0); resize(); setMode('title'); requestAnimationFrame((t) => { last = t; lo
 // 자동 검사용 (tools/shot.mjs)
 window.__ride = {
   get g() { return g; }, get mode() { return mode; }, get stage() { return stage; }, get course() { return course; }, get cine() { return cine; }, info: renderer.info, camera: view.camera, STAGES, save,
-  manual(b) { manual = b; }, frame, map, enter,
+  manual(b) { manual = b; }, frame, map, enter, get ghost() { return ghost; }, get rival() { return ghostRider; }, get log() { return log; },
   seek(k, s, patch = {}) { load(k); play(s); Object.assign(g, { v: 15 }, patch); prevS = g.s; prevY = g.y; view.cut(); },
+  feed(list) { replay = list; },
   replay(k, list) { load(k); cineSeen = false; replay = null; play(); g.hearts = 99; replay = list; },
 };

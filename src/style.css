@@ -454,6 +454,36 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #bfe3ee; ove
   .bui .backup .mbody { padding-top: 1em; }
 }
 
+/* ---------- 랭킹과 고스트 ---------- */
+.bui .rstage { font-size: 1.15em; }
+.bui .rlist { list-style: none; margin: 0; padding: 0; display: grid; gap: .35em; align-content: start; min-height: 9em; }
+.bui .rlist li { display: grid; grid-template-columns: 1.8em 1em 1fr auto auto; align-items: center; gap: .55em; padding: .15em .2em .15em .6em; border-radius: 1em; background: #f7ebcb; font-weight: 700; }
+.bui .rlist li.me { background: #ffe08a; box-shadow: inset 0 0 0 2.5px var(--ink); }
+.bui .rlist li.none { display: block; padding: 1em; text-align: center; word-break: keep-all; }
+.bui .rn { text-align: center; font-weight: 900; }
+.bui .rsw { width: 1em; height: 1em; border-radius: 50%; box-shadow: 0 0 0 2px var(--ink); }
+.bui .rname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bui .rtime { font-variant-numeric: tabular-nums; }
+.bui .btn.duel { min-height: 44px; padding: .1em .8em .2em; font-size: 1em; box-shadow: 0 0 0 2.5px var(--ink); }
+.bui .btn.duel:disabled { opacity: .45; }
+.bui .rform { display: flex; gap: .6em; align-items: center; margin-bottom: .7em; }
+.bui .rform[hidden] { display: none; }
+.bui .rform > b { flex: 1; font-size: 1.15em; }
+.bui .rform .btn { white-space: nowrap; padding-inline: .9em; font-size: 1em; }
+.bui input.say1 { font: inherit; font-size: max(16px, 1em); font-weight: 700; color: var(--ink); flex: 1; min-width: 0; min-height: 48px; padding: .3em .8em; border: 2.5px solid var(--ink); border-radius: .9em; background: #fff; user-select: text; -webkit-user-select: text; }
+.bui input.say1:focus { outline: 3px solid #1c6fa8; outline-offset: 1px; }
+.bui .gap { position: absolute; right: var(--r); top: calc(var(--t) + var(--tap) + .7em); display: none; align-items: baseline; gap: .5em; background: rgba(255, 246, 224, .94); border-radius: 1em; padding: .2em .8em .28em; box-shadow: 0 0 0 2.5px var(--ink); white-space: nowrap; }
+.bui .gap.on { display: flex; }
+.bui .gname { font-size: max(13px, .85em); font-weight: 700; }
+.bui .gap b { min-width: 3.1em; text-align: right; font-size: 1.15em; font-variant-numeric: tabular-nums; }
+.bui .gap.ahead b { color: #2f7a22; }
+.bui .gap.behind b { color: var(--apple-d); }
+.bui .gdot { position: absolute; width: .9em; height: .9em; margin: -.45em 0 0 -.45em; border-radius: 50%; background: #a8dcff; box-shadow: 0 0 0 2px var(--ink); }
+.bui .gdot[hidden], .bui .best[hidden] { display: none; }
+.bui[data-screen="map"] .gap, .bui[data-screen="garage"] .gap, .bui[data-screen="story"] .gap, .bui[data-screen="title"] .gap { display: none; }
+@media (orientation: portrait) { .bui .gap { top: calc(var(--t) + var(--tap) + 3.1em); } .bui.dueling .stage { top: calc(var(--t) + var(--tap) + 6em); } }
+@media (orientation: landscape) and (max-height: 480px) { .bui .ranking .mhead { display: none; } .bui .ranking .mbody { padding-top: .8em; } .bui .rlist { min-height: 0; } .bui .ranking .sheet { width: min(100%, 36em); } }
+
 /* 타이틀 등장: 제목, 부제, 버튼 순서로 */
 .bui .title .titlebox > * { animation: bui-rise .5s cubic-bezier(.2, 1.3, .4, 1) backwards; }
 .bui .title .titlebox > :nth-child(2) { animation-delay: .12s; }

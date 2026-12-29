@@ -23,7 +23,7 @@ export function buildCourse(def) {
   const R = def.ramps;
   function height(s) { // 점프대 포함 노면 높이
     let y = base(s);
-    for (let i = 0; i < R.length; i++) { const r = R[i]; if (s >= r.s && s < r.s + r.len) y += r.h * Math.pow((s - r.s) / r.len, 1.5); }
+    for (let i = 0; i < R.length; i++) { const r = R[i]; if (s >= r.s && s < r.s + r.len) y += r.h * ((s - r.s) / r.len) * Math.sqrt((s - r.s) / r.len); }
     return y;
   }
   const slope = (s) => (height(s) - height(s - 0.2)) / 0.2;

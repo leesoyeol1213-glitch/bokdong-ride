@@ -46,17 +46,18 @@ export function cleanSave(raw) { // 어떤 값이 들어와도 게임이 되는 
   if (Array.isArray(d.owned)) for (const b of BIKES) if (b.price && d.owned.includes(b.id)) out.owned.push(b.id);
   if (out.owned.includes(d.bike)) out.bike = d.bike;
   for (const p of PARTS) out.parts[p.id] = int(obj(d.parts)[p.id], COST.length);
+  const me = obj(d.me); if (/^[\w-]{22,64}$/.test(me.key) && typeof me.name === 'string' && me.name.length <= 8) out.me = { key: me.key, name: me.name, id: String(me.id || '') }; // 랭킹 신분
   return out;
 }
 const sum = (s) => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return (h % 46656).toString(36).padStart(3, '0'); };
 export function encodeSave(d) {
-  const body = btoa(JSON.stringify([Object.entries(d.stages).map(([k, r]) => [k, r.best, r.rank, r.stars]), Object.keys(d.seen), d.apples, d.bike, d.owned, PARTS.map((p) => d.parts[p.id] || 0)])).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const body = btoa(JSON.stringify([Object.entries(d.stages).map(([k, r]) => [k, r.best, r.rank, r.stars]), Object.keys(d.seen), d.apples, d.bike, d.owned, PARTS.map((p) => d.parts[p.id] || 0), d.me ? [d.me.key, encodeURIComponent(d.me.name), d.me.id] : 0])).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   return `BR1.${body}.${sum(body)}`;
 }
 export function decodeSave(code) { // 틀린 코드면 null. 카톡이 넣은 줄바꿈이나 앞뒤 글은 무시한다
   const m = String(code).replace(/\s+/g, '').match(/BR1\.([\w-]+)\.([0-9a-z]{3})/); if (!m || sum(m[1]) !== m[2]) return null;
   try {
-    const [st, seen, apples, bike, owned, parts] = JSON.parse(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')));
-    return cleanSave({ stages: Object.fromEntries(st.map(([k, best, rank, stars]) => [k, { best, rank, stars }])), seen: Object.fromEntries(seen.map((k) => [k, 1])), apples, bike, owned, parts: Object.fromEntries(PARTS.map((p, i) => [p.id, parts[i]])) });
+    const [st, seen, apples, bike, owned, parts, me] = JSON.parse(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')));
+    return cleanSave({ stages: Object.fromEntries(st.map(([k, best, rank, stars]) => [k, { best, rank, stars }])), seen: Object.fromEntries(seen.map((k) => [k, 1])), apples, bike, owned, parts: Object.fromEntries(PARTS.map((p, i) => [p.id, parts[i]])), me: me ? { key: me[0], name: decodeURIComponent(me[1]), id: me[2] } : undefined });
   } catch { return null; }
 }

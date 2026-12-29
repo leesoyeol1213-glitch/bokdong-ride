@@ -212,6 +212,10 @@ export function createRider(THREE) {
     group.add(temp); group.traverse((o) => { o.visible = true; o.frustumCulled = false; });
     return () => { temp.removeFromParent(); for (const [o, v, f] of keep) { o.visible = v; o.frustumCulled = f; } };
   }
+  // 고스트: 옅은 하늘색으로 비치고 그림자가 없다
+  function ghostly() { for (const m of [mat, paint]) { m.transparent = true; m.opacity = 0.85; m.color.setHex(0xb8e4ff); const old = m.onBeforeCompile, key = m.customProgramCacheKey();
+    m.onBeforeCompile = (sh, r) => { old(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'diffuseColor.a = opacity; outgoingLight = mix(outgoingLight, vec3(.55, .85, 1.), .35);\n#include <opaque_fragment>'); }; // 점토 재질은 꼭짓점 색의 알파를 다른 용도로 쓰므로 투명도를 직접 정한다
+    m.customProgramCacheKey = () => key + 'ghost'; m.needsUpdate = true; } group.traverse((o) => { o.castShadow = false; o.renderOrder = 2; }); }
   face.all(['normal', 'happy', 'surprised', 'determined', 'sad', 'shout', 'bite', 'chew']);
-  return { group, update, onEvent, warm, setBike };
+  return { ghostly, group, update, onEvent, warm, setBike };
 }
