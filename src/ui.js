@@ -19,7 +19,6 @@ const ICON = {
   check: svg('0 0 24 24', '<path d="M5 13l5 5 9.500-11" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/>'),
   cross: svg('0 0 24 24', '<path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>'),
   next: svg('0 0 24 24', '<path d="M6 8.500h12L12 17z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>'),
-  hill: svg('0 0 44 28', `<path d="M2 25c8 0 9-16 17-16s10 15 23 16z" fill="#8cc152" stroke="${INK}" stroke-width="2.600" stroke-linejoin="round"/><path d="M20 5c8-4 14 1 16 11m0 0l-5-3.500m5 3.500l3-5.500" fill="none" stroke="#f7665a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`),
   wheel: svg('0 0 100 100', `<circle cx="50" cy="50" r="42" fill="none" stroke="${INK}" stroke-width="11"/><circle cx="50" cy="50" r="33" fill="none" stroke="#fffdf5" stroke-width="5"/><path d="M50 18v64M18 50h64M27.400 27.400l45.200 45.200M72.600 27.400L27.400 72.600" stroke="#fffdf5" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="50" r="8" fill="#f7665a" stroke="${INK}" stroke-width="4"/>`),
   tapR: svg('0 0 44 28', `<rect x="2" y="2" width="40" height="24" rx="4" fill="#fffdf5" stroke="${INK}" stroke-width="3"/><path d="M22 3.500h15a3.500 3.500 0 0 1 3.500 3.500v14a3.500 3.500 0 0 1-3.500 3.500H22z" fill="#f7665a"/><circle cx="31" cy="14" r="4.500" fill="#fff"/>`),
   tapL: svg('0 0 44 28', `<rect x="2" y="2" width="40" height="24" rx="4" fill="#fffdf5" stroke="${INK}" stroke-width="3"/><path d="M22 3.500H7A3.500 3.500 0 0 0 3.500 7v14A3.500 3.500 0 0 0 7 24.500h15z" fill="#4aa868"/><circle cx="13" cy="14" r="4.500" fill="#fff"/>`),
@@ -86,8 +85,6 @@ const HINTS = { // to: 안내를 띄워 두는 거리(m)
   sheep: { to: 26, act: 'jump', side: 'r', key: 'Space', ic: 'tapR', t: '양이 나와요! 폴짝!', tt: '양이 나와요!\n톡! 점프' },
   leap: { to: 28, act: 'crouch', side: 'l', key: '↓', ic: 'tapL', t: '뛰는 양 밑으로 숙이기!', hold: 1, tt: '뛰는 양 밑으로\n꾹! 웅크리기' },
   crouch: { to: 30, act: 'crouch', side: 'l', key: '↓', ic: 'tapL', t: '꾹 눌러 웅크리기', hold: 1, tt: '꾹! 웅크리기' },
-  crest: { to: 23, side: 'm', ic: 'hill', t: '꼭대기를 넘으면서 점프해요…', tt: '꼭대기를 넘으면서 점프해요…' },
-  pop: { to: 22, side: 'r', key: 'Space', ic: 'tapR', t: '지금! 점프!', tt: '지금!\n점프!' },
   dive: { to: 58, act: 'crouch', side: 'l', key: '↓', ic: 'tapL', t: '공중에서 웅크리면 빨리 내려가요', hold: 1, tt: '공중에서 꾹!\n빨리 내려가기' },
   boost: { act: 'boost', side: 'm', key: 'D', ic: 'bolt', t: '부스터 터뜨리기!', tt: '번개를 눌러 부스터!' },
   escape: { act: 'boost', side: 'm', key: 'D', ic: 'bolt', t: '부스터로 따돌려요!', tt: '번개를 눌러 따돌려요!' },
@@ -95,16 +92,8 @@ const HINTS = { // to: 안내를 띄워 두는 거리(m)
 const css = (n) => '#' + n.toString(16).padStart(6, '0');
 const PACE = { tk: 1.7, hm: 1.25, rk: 1.2, at: 1.15, gu: 1.1, ky: 0.72 }; // 인물마다 말하는 빠르기(글자 간격 배수)
 const VIBE = 'bokdong-ride-vibe'; // '0'이면 진동 끔
-const PKEY = 'bokdong-ride-perfect', ENOUGH = 3; // 퍼펙트 착지를 이만큼 해 보면 안내를 그만둔다
 const FEEL = ['쉬움', '딱 좋음', '어려움'];
 const RANK_LINE = { S: '산바람보다 빨랐어요!', A: '멋진 라이딩이었어요!', B: '무사히 도착했어요!', C: '천천히 가도 도착은 도착!' };
-
-// 언덕을 넘어 내리막에 앉는 그림. 자전거 자리의 동그라미가 길을 따라 움직인다
-const LANDING = `<svg viewBox="0 0 360 176" role="img" aria-label="꼭대기를 넘은 뒤 뛰어 내리막에 앉는 그림"><rect width="360" height="176" rx="18" fill="#bfe8fb"/><circle cx="336" cy="26" r="13" fill="#ffe48a"/><path d="M36 40q8-14 22-8 12-10 22 4 12 0 10 12H34q-8-2 2-8z" fill="#fff"/>
-  <path d="M0 150C60 146 84 74 138 74S250 146 360 152V176H0z" fill="#8fd46f"/><path d="M0 150C60 146 84 74 138 74S250 146 360 152" fill="none" stroke="#fff" stroke-width="13"/><path d="M0 150C60 146 84 74 138 74S250 146 360 152" fill="none" stroke="#f3dcae" stroke-width="8"/>
-  <path d="M212 110Q232 124 262 135" fill="none" stroke="#ffc93d" stroke-width="10" stroke-linecap="round"/><path d="M168 80Q206 62 238 118" fill="none" stroke="#f7665a" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 9"/>
-  ${[[138, 48, '1'], [163, 56, '2'], [226, 150, '3']].map(([x, y, n]) => `<circle cx="${x}" cy="${y}" r="11" fill="#fff" stroke="${INK}" stroke-width="2.500"/><text x="${x}" y="${y + 5}" class="ln">${n}</text>`).join('')}
-  <g class="lball"><circle r="9" fill="#f7665a" stroke="#fff" stroke-width="3"/><animateMotion dur="2.6s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0.52;0.78;1" keyTimes="0;0.5;0.8;1" path="M0 143C60 139 84 67 138 67Q154 67 168 74Q206 54 238 112Q290 139 360 145"/></g></svg>`;
 
 export function createUI(root) {
   let course = null, def = null, END = 1, npcLines = [], cast = {};
@@ -246,7 +235,6 @@ export function createUI(root) {
   const toggleMute = () => { muted = !muted; paintMute(); emit('mute', muted); };
   const soundBtn = hudButton('sound', '소리', toggleMute); soundBtn.classList.add('soundbtn');
   // 진동. 지원하지 않는 기기(아이폰)에서는 조용히 넘어간다
-  let perfects = 0; try { perfects = Math.min(ENOUGH, +localStorage.getItem(PKEY) || 0); } catch { /* 저장소 차단 */ }
   const canBuzz = typeof navigator.vibrate === 'function';
   let vibe = true;
   try { vibe = localStorage.getItem(VIBE) !== '0'; } catch { /* 저장소 차단 */ }
@@ -269,7 +257,7 @@ export function createUI(root) {
   // 진행바: 코스 높낮이 모양 그대로
   let yOf = () => 29;
   const barPaths = [], profile = (c) => { const e = h('div', c); e.innerHTML = '<svg viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke"/></svg>'; barPaths.push(e.querySelector('path')); return e; };
-  const barDone = profile('done'), meDot = h('span', 'me'), dogDot = icon('dog', 'dogdot'), ticks = h('div', 'ticks');
+  const barDone = profile('done'), meDot = h('span', 'medot'), dogDot = icon('dog', 'dogdot'), ticks = h('div', 'ticks');
   const bar = h('div', 'bar', profile('back'), barDone, ticks, dogDot, meDot);
   bar.setAttribute('role', 'img'); bar.setAttribute('aria-label', '코스 진행');
   function setCourse(c, extra = {}) {
@@ -342,7 +330,7 @@ export function createUI(root) {
   const finRank = h('span', 'best'), finDuel = h('span', 'best'); finRank.hidden = finDuel.hidden = true;
   const setRank = (r) => { finRank.hidden = !r; if (r) { text(finRank, `${r.rank}위 ${r.name || ''}`.trim()); cls(finRank, 'new', true); } };
   const finPurse = purseBtn(), overPurse = purseBtn(), mapPurse = purseBtn();
-  const nextBtn = button('다음 스테이지', 'main', () => goNext()), finMap = mapBtn();
+  const nextBtn = button('다음 스테이지', 'main', () => emit('next')), finMap = mapBtn();
 
   // 지도
   const mapTitle = h('h2'), mapStars = h('b', 'num'), nodesBox = h('div', 'nodes');
@@ -350,7 +338,7 @@ export function createUI(root) {
   const MAPS = [[NODES, ROAD, mapArt], [NODES2, ROAD2, mapArt2]].map(([at, R, art]) => { const box = h('div', 'mapart'); box.innerHTML = `<svg viewBox="0 0 800 700" aria-hidden="true">${art()}${road(R)}</svg>`; return { at, R, box, went: box.querySelector('.went') }; });
   const turn = h('button', 'btn sub turn'), mapFit = h('div', 'mapfit', ...MAPS.map((m) => m.box), nodesBox); turn.type = 'button'; turn.addEventListener('click', () => { chap = 1 - chap; sound('tap'); drawMap(); });
   let chap = 0, chapters = [], nextStage = -1;
-  const cardNo = h('span', 'cardno'), cardName = h('h3'), cardRec = h('p', 'rec'), cardGoals = [0, 1, 2].map(() => h('span')), howBtn = button('방법', 'sub how', () => openTeach()), goBtn = button('출발', 'main big go', () => depart());
+  const cardNo = h('span', 'cardno'), cardName = h('h3'), cardRec = h('p', 'rec'), cardGoals = [0, 1, 2].map(() => h('span')), goBtn = button('출발', 'main big go', () => depart());
   const champ = h('p', 'champ'), finTop = h('p', 'champ'); let nodes = [], stages = [], sel = 0, top = null;
   // 1위와 내 순위를 별명과 기록으로 함께 보여 준다
   function paintChamp(el, id) {
@@ -364,10 +352,10 @@ export function createUI(root) {
     text(cardNo, `스테이지 ${i + 1 - chapters[chap].from}`); text(cardName, q.def.name);
     text(cardRec, !q.unlocked ? '아직 갈 수 없어요' : q.best ? `최고 ${q.best.toLocaleString('ko-KR')}점 · ${q.rank || '-'}등급` : '첫 도전!');
     ['완주하기', '사과 80% 모으기', q.def.mission.text].forEach((t, k) => text(cardGoals[k], t));
-    howBtn.hidden = q.def.mission.type !== 'perfects'; howBtn.setAttribute('aria-label', '퍼펙트 착지 방법 보기'); goBtn.disabled = !q.unlocked; text(goBtn, q.unlocked ? '출발' : '앞 스테이지를 먼저 깨요'); cls(goBtn, 'big', q.unlocked);
+    goBtn.disabled = !q.unlocked; text(goBtn, q.unlocked ? '출발' : '앞 스테이지를 먼저 깨요'); cls(goBtn, 'big', q.unlocked);
     paintChamp(champ, q.def.id); if (!quiet) sound('select', { i });
   }
-  function depart() { if (stages[sel]?.unlocked) teachFirst(stages[sel].def.mission.type === 'perfects', () => emit('stage', sel)); }
+  function depart() { if (stages[sel]?.unlocked) emit('stage', sel); }
   function openMap(d) {
     stages = d.stages || []; chapters = d.chapters; nextStage = d.next ?? -1; chap = Math.max(0, chapters.findIndex((c) => nextStage >= c.from && nextStage < c.to));
     mapPurse.set(won(d.purse), '');
@@ -532,15 +520,6 @@ export function createUI(root) {
   // 홈 화면에 추가: 함수면 그 함수를 부르고, 'ios'면 그림으로 안내한다
   let install = null;
   const step3 = (n, name, ...t) => h('li', '', h('b', 'stepn', n), name ? icon(name) : null, h('span', '', ...t));
-  // 퍼펙트 착지 배우기. 이 미션이 있는 스테이지로 처음 떠날 때 한 번 저절로 열린다
-  const landArt = h('div', 'landart'); landArt.innerHTML = LANDING; let afterTeach = null;
-  const teachGo = button('알겠어요!', 'main', () => { const f = afterTeach; afterTeach = null; closeModal(); f?.(); }), way = (n, ...t) => h('li', '', h('b', 'no', n), h('span', '', ...t));
-  const teachBox = sheet('teach', '퍼펙트 착지', h('div', 'mbody', landArt,
-    h('ol', 'ways', way('1', '언덕을 올라 ', h('b', '', '꼭대기에 닿으면'), ' 준비!'), way('2', '넘어가면서 ', h('b', '', '점프!'), ' 짧게 뛰어도, 2단 점프도 좋아요'), way('3', h('b', '', '내리막에'), ' 내려앉으면 퍼펙트! 평지에 내리면 안 돼요')),
-    h('p', 'note', '속도가 확 붙고 부스터도 차요. 내리막이 길면 한 번 더 뛰어서 연속 퍼펙트!')), h('div', 'mfoot', teachGo));
-  const openTeach = (f) => { afterTeach = typeof f === 'function' ? f : null; openModal(teachBox); teachGo.focus({ preventScroll: true }); };
-  const goNext = () => teachFirst(def?.id === 'c1', () => emit('next')); // 2스테이지 미션이 퍼펙트 착지다
-  function teachFirst(need, f) { let seen = perfects >= ENOUGH; try { seen ||= !!localStorage.getItem(PKEY + '-guide'); localStorage.setItem(PKEY + '-guide', need || seen ? '1' : ''); } catch { seen = true; } if (need && !seen) openTeach(f); else f(); }
   const iosBox = sheet('ios', '홈 화면에 추가', h('div', 'mbody', h('ol', 'steps', step3('1', 'share', '공유 버튼을 눌러요 (안 보이면 … 안에 있어요)'), step3('2', 'plus', '목록에서 "홈 화면에 추가"를 골라요'), step3('3', 'check', '오른쪽 위 "추가"를 누르면 끝!'))),
     h('div', 'mfoot', button('알겠어요', 'main', () => closeModal())));
   const installBtn = button('홈 화면에 추가', 'sub', async () => { if (install === 'ios') openModal(iosBox); else try { await install?.(); } catch { /* 설치 창을 띄울 수 없음 */ } });
@@ -602,7 +581,7 @@ export function createUI(root) {
       h('div', 'titlebox' + (inapp ? ' two' : ''), h('h1', 'ol', '복동 ', h('span', '', '라이드')), h('p', 'sub', '충주 — 탄금대 가는 길'),
         h('div', 'modes', button('스토리 모드', 'main big', () => emit('start')), button('아이템 배틀', 'sub big2', () => emit('battle')), button('주간 대결', 'sub week', () => openRank(true))), installBtn, controls, inapp)),
     pause: panel('pause', '일시정지', h('div', 'card', h('h2', '', '잠깐 쉬어가기'),
-      button('계속 달리기', 'main', resume), h('div', 'pair', restartBtn(), mapBtn(), talkBtn()), h('div', 'pair', soundSet, vibeSet), button('퍼펙트 착지 방법', 'sub how', () => openTeach()))),
+      button('계속 달리기', 'main', resume), h('div', 'pair', restartBtn(), mapBtn(), talkBtn()), h('div', 'pair', soundSet, vibeSet))),
     over: panel('over', '게임 오버', h('div', 'card', h('h2', '', '아이고, 넘어졌다!'), overLeft, overPurse.el,
       retryBtn, h('div', 'pair', restartBtn(), mapBtn(), talkBtn()))),
     finish: panel('finish', '완주', h('div', 'card book',
@@ -613,7 +592,7 @@ export function createUI(root) {
         nextBtn, h('div', 'pair', button('다시', 'sub', () => emit('restart')), finMap, rankBtn(), button('의견', 'sub', openTalk))))),
     map: panel('map', '여행 지도', h('div', 'maparea', mapFit),
       h('div', 'maphead', mapTitle, h('span', 'total', icon('star', 'star on'), mapStars)), turn,
-      h('div', 'stagecard', h('div', 'cardhead', cardNo, cardName, cardRec, champ), h('ul', 'todo', ...cardGoals.map((q, i) => h('li', '', icon('star', 'star on'), q, i === 2 ? howBtn : null))), goBtn, mapPurse.el, h('div', 'pair', rankBtn(), button('백업', 'sub', openBackup), button('의견', 'sub', openTalk)))),
+      h('div', 'stagecard', h('div', 'cardhead', cardNo, cardName, cardRec, champ), h('ul', 'todo', ...cardGoals.map((q) => h('li', '', icon('star', 'star on'), q))), goBtn, mapPurse.el, h('div', 'pair', rankBtn(), button('백업', 'sub', openBackup), button('의견', 'sub', openTalk)))),
     garage: panel('garage', '자전거 가게', h('div', 'maphead', h('h2', '', '자전거 가게'), h('span', 'total', icon('apple'), gPurse)),
       h('div', 'gcard', h('div', 'tabs', ...tabs.map((t) => t.b)), bikeTab, partTab, h('div', 'gfoot', button('지도로', 'sub', () => emit('map')), gBuy))),
     story: panel('story', '대화', face, sayBox, button('건너뛰기', 'sub skip', () => endStory())),
@@ -623,7 +602,7 @@ export function createUI(root) {
   paintMute();
 
   root.classList.add('bui');
-  root.replaceChildren(hud, cineBox, ...Object.values(screens), soundBtn, talkBox, iosBox, backBox, rankBox, teachBox);
+  root.replaceChildren(hud, cineBox, ...Object.values(screens), soundBtn, talkBox, iosBox, backBox, rankBox);
   setTouch(touch);
 
   // ---------- 짧은 연출 ----------
@@ -646,14 +625,6 @@ export function createUI(root) {
 
   // 첫 코스 안내. 한 번 해 보면 다시 나오지 않는다.
   const learned = new Set();
-  // 퍼펙트 착지: 언덕을 넘으며 뛰어 내리막에 앉으면 된다. 몇 번 성공할 때까지 때를 알려 주고, 놓치면 이유를 말해 준다
-  let hop = null, popRest = -1;
-  function jumped(g) { hop = { s: g.s, slope: course.slope(g.s) }; if (hintId === 'pop') { popRest = g.s; setHint(''); } }
-  function missed(e, g) {
-    const q = hop; hop = null; if (!q || perfects >= ENOUGH || g.boost > 0 || course.obstacles.some((o) => o.s > q.s - 1 && o.s < g.s + 2) || course.gapAt(q.s + 4) || course.gapAt(g.s - 2)) return; // 무언가를 넘으려고 뛴 것은 빼고
-    let near = false; for (let d = 4; d <= 28; d += 4) near ||= course.slope(q.s + d) < -0.05;
-    if (q.slope < -0.05) popup('아깝다!', e.air < T.perfectMinAir ? '조금 더 높이 뛰어요!' : '내리막에 내려야 해요!', 'sky', 1); else if (q.slope > 0.02 && near) popup('조금 빨라요!', '꼭대기를 넘으면서 뛰어요!', 'sky', 1);
-  }
   let hintId = '', boostHintT = 0;
   const tried = { jump: false, crouch: false };
   function pressed(a) {
@@ -673,8 +644,7 @@ export function createUI(root) {
   }
   function updateHint(g, dt) {
     let id = '';
-    const well = perfects >= ENOUGH, rest = popRest >= 0 && g.s >= popRest && g.s < popRest + 40;
-    for (const q of def.hints || []) if (HINTS[q.id] && !learned.has(q.id) && !((q.id === 'crest' || q.id === 'pop') && (well || !g.grounded || rest)) && g.s >= q.s && g.s < q.s + HINTS[q.id].to) id = q.id;
+    for (const q of def.hints || []) if (HINTS[q.id] && !learned.has(q.id) && g.s >= q.s && g.s < q.s + HINTS[q.id].to) id = q.id;
     if (!id && g.dog && g.gauge >= 100 && g.boost <= 0) id = 'escape'; // 추격 중에는 부스터가 답이다
     else if (!id && g.gauge >= 100 && g.boost <= 0 && !learned.has('boost')) {
       boostHintT += dt; id = 'boost';
@@ -688,7 +658,7 @@ export function createUI(root) {
 
   // 새 판이 시작되면 남은 연출을 지운다. update에는 매번 같은 화면용 사본이 오므로 객체 비교로는 알 수 없다
   function clearShow() {
-    hop = null; popRest = -1; signT = flagT = npcT = speedT = popT = lastT = 0; npcWait = false; popNext = null;
+    signT = flagT = npcT = speedT = popT = lastT = 0; npcWait = false; popNext = null;
     popAnim.forEach((a) => a.cancel()); popAnim.length = 0;
     setCine(false); cls(sign, 'on', false); cls(flag, 'on', false); cls(bubble, 'on', false); setHint(''); setZone('l'); setZone('r');
   }
@@ -710,13 +680,12 @@ export function createUI(root) {
       case 'checkpoint': flagT = signT > 0 ? Math.max(signT, 1.1) : 1.7; cls(flag, 'on', true); break;
       case 'cineStart': setCine(true, e); break;
       case 'npc': { const id = def.npcs[e.i]?.id, line = npcLines[e.i]; if (!line) break; text(npcName, cast[id]?.name || ''); text(npcLine, line); npcT = 2.5; npcWait = true; break; }
-      case 'jump': jumped(g); break;
-      case 'land': if (!e.perfect) { missed(e, g); break; } hop = null; if (perfects < ENOUGH) { perfects++; try { localStorage.setItem(PKEY, String(perfects)); } catch { /* 저장소 차단 */ } } buzz(18); popup('퍼펙트!', g.combo > 1 ? `${g.combo}연속!` : '', 'gold', 3); break;
+      case 'land': if (e.perfect) { buzz(18); popup('퍼펙트!', g.combo > 1 ? `속도 업! ${g.combo}연속` : '속도 업!', 'gold', 3); } break; // 내리막에 앉으면 저절로 받는 덤
       case 'hit': case 'fall': buzz(60); break;
       case 'dogBite': buzz([40, 30, 40]); break;
       case 'near': popup('아슬아슬!', '', 'sky', 1); break;
       case 'dogEscape': popup('따돌렸다!', '', 'leaf', 2); break;
-      case 'double': hop = null; learned.add('double'); break;
+      case 'double': learned.add('double'); break;
       case 'boost': learned.add('boost'); buzz([25, 25, 70]); break;
     }
   }

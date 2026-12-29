@@ -156,12 +156,12 @@ function fall(g, c) {
 
 export function missionDone(g, c) {
   const m = c.def.mission;
-  return m.type === 'nohit' ? g.hits === 0 : m.type === 'sheep' ? g.bumps === 0 : m.type === 'time' ? g.t <= m.n : g[m.type] >= m.n; // perfects, near, smashes, bestCombo
+  return m.type === 'nohit' ? g.hits === 0 : m.type === 'sheep' ? g.bumps === 0 : m.type === 'time' ? g.t <= m.n : g[m.type] >= m.n; // near, smashes
 }
 // 별: 완주 1개 + 사과 80% 1개 + 스테이지 임무 1개
 export function grade(g, c) {
   const pct = g.apples / c.apples.length, par = c.def.par, mission = missionDone(g, c);
   const score = Math.max(0, Math.round(g.apples * 100 + g.perfects * 500 + g.near * 200 + g.smashes * 150 + Math.max(0, par * 1.4 - g.t) * 100 - g.hits * 1000));
-  const p = pct * 50 + Math.min(1, g.perfects / c.def.perfectPar) * 20 + Math.min(1, Math.max(0, (par * 1.3 - g.t) / (par * 0.25))) * 30 - g.hits * 10;
+  const p = pct * 60 + Math.min(1, Math.max(0, (par * 1.3 - g.t) / (par * 0.25))) * 40 - g.hits * 10;
   return { score, rank: p >= 84 ? 'S' : p >= 66 ? 'A' : p >= 42 ? 'B' : 'C', pct, mission, stars: 1 + (pct >= 0.8 ? 1 : 0) + (mission ? 1 : 0) };
 }
