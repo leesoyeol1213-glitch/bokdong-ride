@@ -280,7 +280,7 @@ export function createUI(root) {
   const R = 44, LEN = 2 * Math.PI * R;
   const ring = h('span', 'ring'); ring.innerHTML = svg('0 0 100 100', `<circle cx="50" cy="50" r="${R}" class="rback"/><circle cx="50" cy="50" r="${R}" class="rfill" stroke-dasharray="${LEN}" transform="rotate(-90 50 50)"/>`);
   const rfill = ring.querySelector('.rfill');
-  const boost = h('div', 'boost', ring, icon('bolt'), h('span', 'blabel ol', '부스터!'));
+  const boost = h('div', 'boost', ring, icon('bolt'), h('span', 'blabel ol', '부스터!')), blabel = boost.querySelector('.blabel');
 
   // 손가락 안내: 화면 반쪽을 옅게 물들이고 그 자리에서 할 일을 보여 준다
   const makeZone = (side) => { const t = h('b', 'ol'), el = h('div', 'zone ' + side, h('div', 'zin', icon('hand', 'hand'), t)); return { el, t }; };
@@ -580,9 +580,9 @@ export function createUI(root) {
   const screens = {
     title: panel('title', '복동 라이드',
       h('div', 'titlebox' + (inapp ? ' two' : ''), h('h1', 'ol', '복동 ', h('span', '', '라이드')), h('p', 'sub', '충주 — 탄금대 가는 길'),
-        h('div', 'modes', button('스토리 모드', 'main big', () => emit('start')), button('아이템 배틀', 'sub big2', () => emit('battle')), button('주간 대결', 'sub week', () => openRank(true))), installBtn, controls, inapp), homeLink),
+        h('div', 'modes', button('스토리 모드', 'main big', () => emit('start')), button('아이템 배틀', 'sub big2', () => emit('battle')), button('주간 대결', 'sub week', () => openRank(true))), installBtn, controls, inapp), homeLink, h('p', 'thanks', '각성 모드 영감: 고슴도치')),
     pause: panel('pause', '일시정지', h('div', 'card', h('h2', '', '잠깐 쉬어가기'),
-      button('계속 달리기', 'main', resume), h('div', 'pair', restartBtn(), mapBtn(), talkBtn()), h('div', 'pair', soundSet, vibeSet))),
+      button('계속 달리기', 'main', resume), h('div', 'pair', restartBtn(), mapBtn(), talkBtn()), h('div', 'pair', soundSet, vibeSet), h('p', 'thanks', '각성 모드 영감: 고슴도치'))),
     over: panel('over', '게임 오버', h('div', 'card', h('h2', '', '아이고, 넘어졌다!'), overLeft, overPurse.el,
       retryBtn, h('div', 'pair', restartBtn(), mapBtn(), talkBtn()))),
     finish: panel('finish', '완주', h('div', 'card book',
@@ -667,7 +667,7 @@ export function createUI(root) {
 
   function setCine(on, e) {
     if (!on && !cine) return;
-    cine = on; settle(); cineAt = on ? performance.now() : 0; cls(root, 'cine', on); cls(root, 'cinefull', on && e.full); cineBox.dataset.phase = '';
+    cine = on; settle(); cineAt = on ? performance.now() : 0; cls(root, 'cine', on); cls(root, 'cinefull', on && e.full); cls(root, 'awake', on && e.awake); cineBox.dataset.phase = '';
     if (!on) return;
     cineGrace = e.full ? 300 : 180; // 부스터와 함께 연타한 키가 바로 넘기지 않게
     const line = e.full ? e.line || '' : ''; text(shout, line); cls(shout, 'none', !line); shout.style.setProperty('--n', Math.max(6, line.length));
@@ -688,6 +688,8 @@ export function createUI(root) {
       case 'dogEscape': popup('따돌렸다!', '', 'leaf', 2); break;
       case 'double': learned.add('double'); break;
       case 'boost': learned.add('boost'); buzz([25, 25, 70]); break;
+      case 'smash': if (e.chain) { buzz(35); popup(e.chain > 1 ? `${e.chain}연속!` : '와장창!', e.line, 'fire', 4); } break;
+      case 'boostEnd': if (e.awake) popup('후유...', '방금 그거 나야?', 'sky', 2); break;
     }
   }
 
@@ -716,7 +718,7 @@ export function createUI(root) {
       const d = Math.max(0, Math.round(g.s - g.dog.s));
       style(dogDot, 'left', pc(g.s - 30 - 2.5 * d) + '%'); text(dogM, d + 'm'); cls(dogWarn, 'close', d <= 7);
     }
-    const on = g.boost > 0, ready = !on && g.gauge >= 100;
+    const on = g.boost > 0, ready = !on && g.gauge >= 100; text(blabel, g.hits ? '부스터!' : '각성!'); // 하트를 하나도 안 잃었으면 각성
     style(rfill, 'stroke-dashoffset', (LEN * (1 - (on ? g.boost / T.boostTime : g.gauge / 100))).toFixed(0));
     cls(boost, 'active', on); cls(boost, 'ready', ready);
     if (screen !== 'play' || cine) return; // 멈춘 동안에는 연출 시간도 멈춘다

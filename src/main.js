@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { DT } from './config.js';
 import { CHAPTERS, STAGES, RANKED } from './stages.js';
-import { CAST, STORY, SECRET, BOOST_LINES } from './story.js';
+import { CAST, STORY, SECRET, BOOST_LINES, AWAKE_LINES, SMASH_LINES } from './story.js';
 import { buildCourse } from './course.js';
 import { createState, step, grade } from './sim.js';
 import { createWorld } from './world.js';
@@ -22,7 +22,7 @@ const canvas = document.getElementById('cv');
 const low = matchMedia('(pointer: coarse)').matches, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.shadowMap.enabled = !low; renderer.shadowMap.type = THREE.PCFShadowMap;
-const scene = new THREE.Scene(), rider = createRider(THREE), dog = createDog(THREE), view = createView(THREE, scene);
+const scene = new THREE.Scene(), rider = createRider(THREE, true), dog = createDog(THREE), view = createView(THREE, scene);
 scene.add(rider.group, dog.group); dog.group.visible = false;
 const ui = createUI(document.getElementById('ui')), audio = createAudio(), portraits = createPortraits(THREE, renderer, createPerson);
 
@@ -70,7 +70,7 @@ function reset(from, keep = null) {
   g = createState(course, from, tune(bike, parts)); if (!keep) paid = 0;
   rig = { bike, parts: levels(parts) }; const fresh = from === 0 && !keep; log = fresh ? createLog() : null; ghost = fresh && rival ? createGhost(course, rival) : null; prevGS = prevGY = 0; ui.setGhost(ghost ? { name: rival.name, at: rival.at ||= splits(course, rival) } : null);
   if (keep) { g.got.set(keep.got); for (const f of ['apples', 't', 'hits', 'perfects', 'bestCombo', 'smashes', 'near', 'topSpeed', 'bumps']) g[f] = keep[f]; }
-  prevS = g.s; prevY = g.y; acc = freeze = overAt = 0; cine = null; dog.group.visible = false; world.reset(g); view.cut();
+  prevS = g.s; prevY = g.y; acc = freeze = overAt = 0; cine = null; awake = false; chain = 0; dog.group.visible = false; world.reset(g); view.cut();
 }
 // 무거운 준비(세계 생성, 초상화)는 로딩 화면이 한 번 그려진 다음에 한다
 function prepare(work, then) { setMode('loading'); const run = () => { work(); then(); }; if (manual) run(); else requestAnimationFrame(() => setTimeout(run, 30)); }
@@ -110,6 +110,7 @@ function finished() {
   };
 }
 let coast = 0, coastThen = null;
+let awake = false, chain = 0; // 각성: 보이는 모습과 소리만 바뀐다. 속도, 시간, 점수는 보통 부스터와 같다(랭킹 기록이 그대로 통하도록)
 const tap = (name, fn) => ui.on(name, (d) => { audio.unlock(); fn(d); });
 tap('start', () => { mobile.fullscreen(); if (save.seen('prologue')) map(); else talk(STORY.prologue, () => { save.mark('prologue'); map(); }); });
 tap('stage', (k) => enter(k)); tap('map', () => { const home = weekly && !save.seen('prologue'); weekly = null; ui.setWeek(null); reset(0); if (home) setMode('title'); else map(); });
@@ -152,12 +153,13 @@ tap('battle', () => openBattle());
 function send(e) { world.onEvent(e, g); rider.onEvent(e); view.onEvent(e, g); ui.onEvent(e, g); audio.onEvent(e, g); }
 function dispatch(e) {
   if (e.type === 'boost') { // 부스터는 컷신이 끝나는 순간 터진다
-    const full = !cineSeen && !calm; cineSeen = true;
-    cine = { t: 0, dur: full ? 1.7 : 0.6, full }; send({ type: 'cineStart', full, line: BOOST_LINES[lineNo++ % BOOST_LINES.length] }); return;
+    const full = !cineSeen && !calm; cineSeen = true; awake = g.hits === 0; chain = 0;
+    cine = { t: 0, dur: full ? 1.7 : 0.6, full }; send({ type: 'cineStart', full, awake, line: awake ? AWAKE_LINES[lineNo++ % AWAKE_LINES.length] : BOOST_LINES[lineNo++ % BOOST_LINES.length] }); return;
   }
+  if (awake && e.type === 'smash') { chain++; e = { ...e, chain, line: SMASH_LINES[(lineNo + chain) % SMASH_LINES.length] }; } else if (awake && e.type === 'boostEnd') e = { ...e, awake };
   send(e);
   if (e.type === 'hit' || e.type === 'dogBite') freeze = 0.09;
-  if (e.type === 'smash') freeze = 0.04;
+  if (e.type === 'smash') freeze = e.chain ? 0.075 : 0.04;
   if (e.type === 'fall' || e.type === 'respawn') { prevS = g.s; prevY = g.y; }
   if (e.type === 'gameover') overAt = time + 0.9;
   if (e.type === 'finish') finished();
@@ -166,7 +168,7 @@ function dispatch(e) {
 const pad = { jump: false, crouch: false, boost: false };
 function readInput() { const i = ui.input; pad.jump = i.jump; pad.crouch = i.crouch; pad.boost = i.boost; return pad; }
 function simulate(dt) {
-  if (cine) { cine.t += dt; if (cine.t < cine.dur) return; cine = null; view.cut(); send({ type: 'cineEnd' }); send({ type: 'boost' }); return; }
+  if (cine) { cine.t += dt; if (cine.t < cine.dur) return; cine = null; view.cut(); send({ type: 'cineEnd' }); send({ type: 'boost', awake }); return; }
   if (freeze > 0) { freeze -= dt; return; }
   acc = Math.min(acc + dt, 0.1);
   while (acc >= DT && g.status === 'run' && !cine) {
@@ -188,7 +190,7 @@ function frame(dt, draw = true) {
   }
   const running = mode === 'play' && g.status === 'run', k = running && !cine ? Math.min(1, acc / DT) : 1;
   Object.assign(vis, g); vis.s = prevS + (g.s - prevS) * k; vis.y = prevY + (g.y - prevY) * k;
-  vis.cine = cine ? Math.min(1, cine.t / cine.dur) : undefined; vis.cineFull = !!cine?.full;
+  vis.cine = cine ? Math.min(1, cine.t / cine.dur) : undefined; vis.cineFull = !!cine?.full; if (awake && !cine && g.boost <= 0) awake = false; vis.awake = awake && (!cine?.full || vis.cine > 0.42);
   if (!running && g.status !== 'finish') vis.v = 0;
   const vdt = mode === 'pause' ? 0 : dt, p = course.pose(vis.s, 0), slope = course.slope(vis.s);
   rider.group.position.set(p.x, vis.y, p.z); rider.group.rotation.y = -p.ang; rider.update(vis, vdt, slope);

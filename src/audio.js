@@ -449,11 +449,12 @@ export function createAudio() {
       case 'hit': duck(0.3, 0.45); hit(kit.buk, t, 0.75, 0.9); hit(kit.wood, t, 0.45, 0.55); hiss('lowpass', 3000, 260, t, 0.24, 0.5); tone('triangle', 260, 70, t, 0.26, 0.3); for (let i = 0; i < 3; i++) hit(kit.wood, t + 0.09 + i * 0.07, 0.16 - i * 0.04, 1.2 + i * 0.2); break;
       case 'dogBite': duck(0.3, 0.45); bark(t, 0.32, 1.15); hit(kit.buk, t + 0.05, 0.6, 1); hiss('bandpass', 2400, 900, t + 0.05, 0.14, 0.35, { q: 3 }); break;
       case 'fall': duck(0.3, 0.7); tone('sine', 760, 130, t, 0.5, 0.32); hiss('bandpass', 900, 260, t, 0.45, 0.2); hit(kit.buk, t + 0.36, 0.7, 0.8); hiss('lowpass', 1500, 250, t + 0.34, 0.35, 0.4); break;
-      case 'smash': duck(0.5, 0.25); hit(kit.buk, t, 0.8, 0.85); hiss('lowpass', 5200, 300, t, 0.28, 0.55); for (let i = 0; i < 5; i++) hit(kit.wood, t + 0.02 + i * 0.035, 0.36 - i * 0.05, (0.6 + Math.random() * 0.8)); pluck(48, t, 0.4, { dur: 0.4 }); break;
+      case 'smash': duck(0.5, 0.25); hit(kit.buk, t, 0.8, 0.85); hiss('lowpass', 5200, 300, t, 0.28, 0.55); for (let i = 0; i < 5; i++) hit(kit.wood, t + 0.02 + i * 0.035, 0.36 - i * 0.05, (0.6 + Math.random() * 0.8)); pluck(48, t, 0.4, { dur: 0.4 });
+        if (e.chain) { const n = Math.min(e.chain, 7); hit(kit.kung, t, 0.6, 0.75); tone('triangle', 150, 46, t, 0.3, 0.34); strum([deg(n), deg(n + 2), deg(n + 4)], t + 0.03, 0.018, 0.34, { dur: 0.5 }); } break; // 각성: 부술 때마다 한 음씩 올라간다
       case 'splash': hiss('bandpass', 900, 3200, t, 0.32, 0.55, { q: 0.8 }); hiss('highpass', 3500, 5000, t + 0.05, 0.3, 0.14); for (let i = 0; i < 4; i++) tone('sine', (420 + i * 170) * r, (900 + i * 230) * r, t + 0.06 + i * 0.05, 0.06, 0.12); break;
       case 'boost': // 큰 북 + 치솟는 바람 + 현을 쓸어 올림
         duck(0.35, 0.4); hit(kit.buk, t, 0.9, 0.8); hit(kit.kung, t + 0.09, 0.5, 1.3); hiss('bandpass', 300, 5000, t, 0.7, 0.6, { a: 0.03, q: 0.9 }); tone('sawtooth', 70, 240, t, 0.55, 0.24, { lp: 700, a: 0.02 });
-        strum([60, 64, 67, 69, 72, 76, 79, 84], t + 0.02, 0.026, 0.42, { dur: 0.8 }); sparkle(91, t + 0.24, 0.5, 0.12); break;
+        strum([60, 64, 67, 69, 72, 76, 79, 84], t + 0.02, 0.026, 0.42, { dur: 0.8 }); sparkle(91, t + 0.24, 0.5, 0.12); if (e.awake) { hit(kit.kung, t + 0.2, 0.7, 0.8); hit(kit.buk, t + 0.3, 0.8, 0.65); tone('sawtooth', 110, 330, t, 0.4, 0.2, { lp: 1200, a: 0.01 }); } break;
       case 'boostEnd': hiss('bandpass', 2600, 350, t, 0.45, 0.22); strum([72, 67, 60], t, 0.05, 0.2, { dur: 0.4 }); break;
       case 'sheep': baa(t, 0.1); break;
       case 'dogStart': duck(0.4, 0.5); bark(t, 0.34); hit(kit.buk, t + 0.36, 0.4, 1); hit(kit.buk, t + 0.5, 0.5, 1); barkT = 1; break;

@@ -51,6 +51,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #bfe3ee; ove
 .bui .soundbtn { position: absolute; top: var(--t); right: var(--r); }
 .bui .homelink { position: absolute; top: var(--t); left: var(--l); min-height: 44px; display: flex; align-items: center; gap: .45em; padding: 0 1.1em 0 .95em; border-radius: 99px; background: var(--paper); box-shadow: 0 0 0 2px var(--line); color: inherit; font-size: max(14px, .9em); font-weight: 800; text-decoration: none; pointer-events: auto; }
 .bui .homelink::before { content: ''; width: .5em; height: .5em; border: solid currentColor; border-width: 0 0 .18em .18em; transform: rotate(45deg); }
+.bui .thanks { position: absolute; right: var(--l); bottom: max(.5em, env(safe-area-inset-bottom)); margin: 0; font-size: 12px; font-weight: 700; opacity: .75; }
+@media (orientation: portrait) { .bui .title .thanks { display: none; } }
+.bui .card .thanks { position: static; text-align: center; margin-top: .4em; }
+@media (max-height: 480px) and (orientation: landscape) { .bui .homelink { left: auto; right: calc(var(--l) + 66px); } }
 .bui .homelink:active { transform: translateY(2px); }
 .bui:is([data-screen="play"], [data-screen="pause"]) .soundbtn { right: calc(var(--r) + var(--tap) + .75em); }
 .bui.cine .soundbtn { visibility: hidden; }
@@ -90,6 +94,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #bfe3ee; ove
 .bui .popbox[data-tone="gold"] .pop { color: var(--gold); }
 .bui .popbox[data-tone="sky"] .pop { color: #9fe0f5; font-size: 2.3em; }
 .bui .popbox[data-tone="leaf"] .pop { color: #b9e86b; }
+.bui .popbox[data-tone="fire"] .pop { color: #ffcf3a; font-size: 3.7em; }
 
 .bui .dogwarn { position: absolute; left: var(--l); bottom: var(--b); transform: translateX(-2em); display: flex; align-items: center; gap: .5em; background: var(--paper); padding: .35em .9em .35em .5em; border-radius: 2em; box-shadow: 0 0 0 3px var(--line); white-space: nowrap; }
 .bui .dogwarn .ic { width: 2em; height: 1.9em; }

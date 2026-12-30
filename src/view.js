@@ -94,7 +94,8 @@ export function createView(THREE, scene) {
     if (e.type === 'double') burst(here(g.s, g.y + 0.4), 10, { colors: ['#ffffff', '#cfefff'], spread: 2.5, up: 0.5, size: 0.12, life: 0.4, fwd: v * 0.6 });
     if (e.type === 'apple') burst(here(course.apples[e.i].s, course.apples[e.i].y), 5, { colors: ['#ff5a4d', '#ffd84d', '#ffffff'], spread: 2, up: 3, size: 0.08, life: 0.4, fwd: v * 0.8 });
     if (e.type === 'hit' || e.type === 'dogBite') { shake = 1; burst(here(g.s + 0.6, g.y + 0.8), 16, { colors: ['#ffffff', '#ffb03a', '#e8503a'], spread: 5, up: 5, size: 0.14, life: 0.6 }); }
-    if (e.type === 'smash') { shake = 0.7; burst(here(g.s + 1, g.y + 0.8), 28, { colors: ['#c98b4a', '#ffd84d', '#fff3b0', '#8b5a2b'], spread: 6, up: 7, size: 0.2, life: 0.8, fwd: v * 0.8 }); }
+    if (e.type === 'smash') { shake = 0.7; burst(here(g.s + 1, g.y + 0.8), 28, { colors: ['#c98b4a', '#ffd84d', '#fff3b0', '#8b5a2b'], spread: 6, up: 7, size: 0.2, life: 0.8, fwd: v * 0.8 }); if (e.chain) { shake = Math.min(1.25, 0.85 + e.chain * 0.1); kick = Math.min(1.7, kick + 0.45); burst(here(g.s + 1.2, g.y + 1), 26, { colors: ['#ff4d3a', '#ffd84d', '#ffffff', '#ff9a2f'], spread: 9, up: 9, size: 0.26, life: 0.9, fwd: v * 0.9 }); } }
+    if (e.type === 'boostEnd' && e.awake) burst(here(g.s, g.y + 1.2), 22, { colors: ['#ffffff', '#ffe3b0', '#f2d2d0'], spread: 3, up: 2.5, size: 0.2, life: 0.6, g: 0, fwd: v * 0.9 });
     if (e.type === 'splash') burst(here(g.s, g.y), 22, { colors: ['#a9dcf0', '#ffffff', '#6fb9dc'], spread: 3, up: 5, size: 0.13, life: 0.6, fwd: v * 0.5 });
     if (e.type === 'fall') shake = 0.8;
     if (e.type === 'boost') { shake = 0.5; burst(here(g.s, g.y + 0.6), 30, { colors: ['#ff7a2f', '#ffd84d', '#ffffff'], spread: 6, up: 4, size: 0.16, life: 0.6 }); }

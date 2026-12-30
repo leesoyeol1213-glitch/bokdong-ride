@@ -4,6 +4,7 @@ import { createHead, hairCap, lock, helmet } from './art/face.js';
 import { hand, pack, SKIN } from './art/people.js';
 import { frameOf, wheelOf, R, RX, FX, WY, BBX, BBY } from './art/bike.js';
 import { bikeOf } from './garage.js';
+import { awakeHair, shades, vest, scarfTails } from './art/awake.js';
 export { createPerson } from './art/people.js';
 export { createDog } from './art/dog.js';
 
@@ -11,7 +12,7 @@ const SKY = 0x4fb4ee, SKYD = 0x2b7fc4, NAVY = 0x3f55ad, NAVYL = 0x4a62bd, BLACK 
 const damp = (a, b, k, dt) => b + (a - b) * Math.exp(-k * dt);
 const back = (t) => { const c = 1.9, u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u; };
 
-export function createRider(THREE) {
+export function createRider(THREE, dress = false) { // dress: 각성 차림까지 만든다(내 복동이만)
   const group = new THREE.Group(), tilt = new THREE.Group(), flip = new THREE.Group(), sq = new THREE.Group();
   group.add(tilt); tilt.add(flip); flip.add(sq);
   const mat = clay(THREE, { wrap: 0.28, rim: 0.32, gloss: 0.06 }), paint = clay(THREE, { wrap: 0.2, rim: 0.3, gloss: 0.3 }); // paint: 자전거 도장
@@ -39,7 +40,12 @@ export function createRider(THREE) {
 
   // ── 머리: 얼굴은 +X, 카메라 쪽으로 살짝 돌린다
   const face = createHead(THREE, mat, { skin: SKIN, hair: HAIR, blush: 0.55 }, (b) => { hairCap(b, HAIR, { front: 0.27, side: 0.47, back: 0.68, th: 0.017 }); for (const [z0, z1, r] of [[-0.05, -0.085, 0.024], [-0.01, -0.035, 0.026], [0.035, 0.012, 0.025], [0.075, 0.062, 0.023]]) lock(b, 0.145, z0, 0.092, z1, r, HAIR); helmet(b, SKY); });
-  const head = face.group; sq.add(head);
+  const head = new THREE.Group(); head.add(face.group); sq.add(head);
+  // 각성 차림(art/awake.js). 보통 때는 숨겨 둔다
+  const wild = dress && { face: createHead(THREE, mat, { skin: SKIN, hair: HAIR, blush: 0.55, brow: 1.35 }, (b) => { awakeHair(b, HAIR); shades(b); }), vest: make(vest, torso, mat), scarf: scarfTails(THREE, mat, sq) }; let awake = false, shy_ = 0;
+  if (wild) head.add(wild.face.group);
+  function wear(on) { awake = on; face.group.visible = !on; if (wild) { wild.face.group.visible = wild.vest.visible = on; wild.scarf.show(on); } }
+  wear(false);
 
   // ── 팔다리: 관절에서 매끈하게 휜다
   const TH = 0.46, SH = 0.42, UA = 0.355, FA = 0.345;
@@ -101,6 +107,7 @@ export function createRider(THREE) {
   function update(g, dt, slope) {
     group.scale.setScalar(g.cine === undefined ? 1.13 : 1); // 보이는 크기만 키운다(판정은 sim.js 그대로). 컷신 구도는 원래 크기에 맞춰져 있다
     dt = Math.min(dt, 0.05); clock += dt;
+    if (wild && !!g.awake !== awake) { wear(!!g.awake); stv += awake ? 4 : -2; shy_ = awake ? 0 : 1.3; } shy_ = Math.max(0, shy_ - dt); // 풀리면 잠깐 머쓱하게 웃는다
     const run = g.status === 'run', C = act(g), ch = C ? C.charge : 0, up1 = C ? C.up : 0;
     if (C) { cr = damp(cr, 0, 20, dt); wob = 0; } else cr = damp(cr, g.crouch && run ? 1 : 0, 16, dt);
     air = damp(air, g.grounded || C ? 0 : 1, 12, dt); cheer = damp(cheer, g.status === 'finish' ? 1 : 0, 6, dt); sad = damp(sad, g.status === 'over' ? 1 : 0, 6, dt);
@@ -137,7 +144,8 @@ export function createRider(THREE) {
     const hs = lerp(1.07, 0.9, cr) * (1 + (C?.pop || 0) * 0.05); head.scale.set(hs, hs, hs);
     const yaw = C ? (g.cineFull && g.cine < 0.42 ? -0.5 : ch > 0 ? -0.22 : -0.3) : -0.6 - cheer * 0.45;
     head.rotation.set(Math.sin(clock * 17) * 0.3 * w2 + (C ? (C.crunch || 0) * 0.05 : 0), yaw, lerp(0.02, 0.06, cr) - sad * 0.6 - pitch * 0.35 - nod * 2.5 - ch * 0.05 + (C?.pop || 0) * 0.05);
-    face.setMood(C ? C.mood : wob > 0.3 ? 'surprised' : sad > 0.5 ? 'sad' : cheer > 0.5 ? 'happy' : g.boost > 0 ? 'shout' : g.crouch && run ? 'determined' : 'normal'); if (!C) face.blink(clock);
+    if (awake) { wild.face.setMood(C && g.cineFull && g.cine < 0.6 ? 'determined' : 'shout'); wild.scarf.update(torso.position.x + (sx - hx) * 1.02 - 0.03, torso.position.y + (shy - hy) * 1.12 + 0.08, clock, C ? 22 : g.v); }
+    face.setMood(C ? C.mood : wob > 0.3 ? 'surprised' : sad > 0.5 ? 'sad' : cheer > 0.5 ? 'happy' : g.boost > 0 ? 'shout' : shy_ > 0 && run ? 'happy' : g.crouch && run ? 'determined' : 'normal'); if (!C) face.blink(clock);
     for (const L of legs) {
       const a = -ph + (L.s > 0 ? 0 : Math.PI), px = BBX + Math.sin(a) * CR, py = BBY - Math.cos(a) * CR, z = L.s * 0.125, ax = px - 0.035, ay = py + 0.1; // 발목
       ik(hx, hy - 0.02, ax, ay, TH, SH, 1); L.L.set(hx, hy - 0.02, L.s * 0.088, J.x, J.y, L.s * 0.135, ax, ay, z);
@@ -158,7 +166,7 @@ export function createRider(THREE) {
     if (!C) apple.visible = false;
     flip.visible = !(g.inv > 0 && run && g.boost <= 0 && !C && Math.sin(clock * 38) > 0.35); // 무적 깜빡임
     const p = clamp(glow) * (0.75 + Math.sin(clock * 30) * 0.25); mat.emissive.setRGB(0.035 * p, 0.012 * p, 0);
-    flame(glow, clock, ch);
+    flame(glow * (awake ? 1.3 : 1), clock, Math.max(ch, awake ? 0.45 : 0));
   }
   function onEvent(e) {
     if (e.type === 'jump') stv += 3.6;
@@ -171,7 +179,7 @@ export function createRider(THREE) {
   // world.warm()과 같은 약속: 표정, 손, 사과, 불꽃을 한 번에 보이게 하고, 원래대로 돌리는 함수를 돌려준다
   function warm() {
     const keep = [], temp = new THREE.Group(); group.traverse((o) => keep.push([o, o.visible, o.frustumCulled]));
-    for (const g of [...face.all(['normal', 'happy', 'surprised', 'determined', 'sad', 'shout', 'bite', 'chew']), ...arms.flatMap((A) => Object.values(A.g))]) { const m = new THREE.Mesh(g, mat); m.castShadow = true; temp.add(m); }
+    for (const g of [...face.all(['normal', 'happy', 'surprised', 'determined', 'sad', 'shout', 'bite', 'chew']), ...(wild ? wild.face.all(['determined', 'shout']) : []), ...arms.flatMap((A) => Object.values(A.g))]) { const m = new THREE.Mesh(g, mat); m.castShadow = true; temp.add(m); }
     group.add(temp); group.traverse((o) => { o.visible = true; o.frustumCulled = false; });
     return () => { temp.removeFromParent(); for (const [o, v, f] of keep) { o.visible = v; o.frustumCulled = f; } };
   }
