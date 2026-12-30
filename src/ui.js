@@ -576,10 +576,11 @@ export function createUI(root) {
     if (story.n < len) { cancelAnimationFrame(sayRaf); paintSay(len); } else nextLine();
   }
   function endStory() { if (!story) return; story = null; cancelAnimationFrame(sayRaf); emit('storyDone'); }
+  const homeLink = h('a', 'homelink', '다른 게임'); homeLink.href = '../'; // 게임을 고르는 대표 페이지
   const screens = {
     title: panel('title', '복동 라이드',
       h('div', 'titlebox' + (inapp ? ' two' : ''), h('h1', 'ol', '복동 ', h('span', '', '라이드')), h('p', 'sub', '충주 — 탄금대 가는 길'),
-        h('div', 'modes', button('스토리 모드', 'main big', () => emit('start')), button('아이템 배틀', 'sub big2', () => emit('battle')), button('주간 대결', 'sub week', () => openRank(true))), installBtn, controls, inapp)),
+        h('div', 'modes', button('스토리 모드', 'main big', () => emit('start')), button('아이템 배틀', 'sub big2', () => emit('battle')), button('주간 대결', 'sub week', () => openRank(true))), installBtn, controls, inapp), homeLink),
     pause: panel('pause', '일시정지', h('div', 'card', h('h2', '', '잠깐 쉬어가기'),
       button('계속 달리기', 'main', resume), h('div', 'pair', restartBtn(), mapBtn(), talkBtn()), h('div', 'pair', soundSet, vibeSet))),
     over: panel('over', '게임 오버', h('div', 'card', h('h2', '', '아이고, 넘어졌다!'), overLeft, overPurse.el,

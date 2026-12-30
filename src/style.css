@@ -49,6 +49,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #bfe3ee; ove
 .bui .round .ic { width: 1.35em; height: 1.35em; }
 /* 소리 버튼은 모든 화면에서 같은 버튼 하나. 달릴 때는 일시정지 버튼 왼쪽에 선다 */
 .bui .soundbtn { position: absolute; top: var(--t); right: var(--r); }
+.bui .homelink { position: absolute; top: var(--t); left: var(--l); min-height: 44px; display: flex; align-items: center; gap: .45em; padding: 0 1.1em 0 .95em; border-radius: 99px; background: var(--paper); box-shadow: 0 0 0 2px var(--line); color: inherit; font-size: max(14px, .9em); font-weight: 800; text-decoration: none; pointer-events: auto; }
+.bui .homelink::before { content: ''; width: .5em; height: .5em; border: solid currentColor; border-width: 0 0 .18em .18em; transform: rotate(45deg); }
+.bui .homelink:active { transform: translateY(2px); }
 .bui:is([data-screen="play"], [data-screen="pause"]) .soundbtn { right: calc(var(--r) + var(--tap) + .75em); }
 .bui.cine .soundbtn { visibility: hidden; }
 .bui .speed { margin-right: calc(var(--tap) + .85em); }
