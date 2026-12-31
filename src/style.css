@@ -581,7 +581,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #bfe3ee; ove
   .bui .title { place-items: stretch center; padding-top: calc(var(--t) + 8vh); }
   .bui .titlebox { padding-bottom: 4.4em; } .bui .titlebox.two { padding-bottom: 7.4em; }
   .bui .modes { margin-top: auto; flex-direction: row; gap: .9em; align-items: stretch; } .bui .modes .btn { font-size: 1.35em; padding-inline: 1.15em; white-space: nowrap; margin: 0; }
-  .bui .here { bottom: calc(100% - 1em); right: calc(50% + .6em); padding-inline: .6em; } .bui .here::before { display: none; }
+  .bui .here { bottom: calc(100% - 1.1em); left: -3em; right: -3em; width: max-content; margin: 0 auto; padding-inline: .6em; } .bui .here::before { display: none; }
   .btl .pick .bfoot { row-gap: .95em; }
 }
 @media (orientation: portrait) and (min-aspect-ratio: 19/40) {
@@ -605,7 +605,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #bfe3ee; ove
   .bui .stats { display: grid; grid-template-columns: 1fr 1.2fr; gap: .55em .6em; align-content: center; } .bui .stats > * { grid-column: 1 / -1; } .bui .stats > .btn { grid-column: auto; min-width: 0; width: 100%; margin: 0; font-size: 1.05em; padding-inline: .5em; } .bui .stats > .btn.purse:has(+ [hidden]) { grid-column: 1 / -1; } .bui .stats :is(.fline, .pt span, .pbike) { display: none; }
   .btl .bcard.friends { gap: .5em; } .btl .friends .btip { min-height: 0; } .btl .friends .btip:empty { display: none; }
   .bui .stagecard { grid-template-columns: 1fr 1.6fr; } .bui .stagecard .btn.purse { gap: .3em; padding-inline: .55em; } .bui .stagecard .pt b { font-size: 1em; } .bui .stagecard .pgo .ic { display: none; }
-  .bui .here { bottom: calc(100% - 1em); right: calc(50% + .6em); padding-inline: .6em; } .bui .here::before { display: none; }
+  .bui .here { bottom: calc(100% - 1.1em); left: -3em; right: -3em; width: max-content; margin: 0 auto; padding-inline: .6em; } .bui .here::before { display: none; }
 }
 /* 랭킹 1위와 내 순위 */
 .bui .champ { display: flex; flex-wrap: wrap; gap: .3em .45em; margin-top: .4em; font-size: max(13px, .92em); font-weight: 700; } .bui .champ[hidden] { display: none; }
