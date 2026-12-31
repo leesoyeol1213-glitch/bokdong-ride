@@ -36,9 +36,9 @@ const KEYS = {
   ShiftLeft: 'boost', ShiftRight: 'boost', ArrowRight: 'boost', KeyD: 'boost',
 };
 // ---------- 충주 여행 지도 그림 (800 x 700) ----------
-const NODES = [[135, 540], [405, 580], [655, 465], [415, 300], [145, 225]]; // 스테이지 자리
-const ROAD = [NODES[0], [275, 610], NODES[1], [545, 590], NODES[2], [570, 335], NODES[3], [270, 375], NODES[4], [215, 100], [400, 70], [625, 118]];
-const NODES2 = [[150, 215], [365, 130], [395, 385], [545, 545], [600, 290]], ROAD2 = [NODES2[0], [255, 140], NODES2[1], [470, 260], NODES2[2], [420, 500], NODES2[3], [645, 430], NODES2[4]]; // 2장: 대관령에서 동해까지
+const NODES = [[135, 520], [405, 552], [655, 450], [415, 290], [145, 225]]; // 스테이지 자리
+const ROAD = [NODES[0], [275, 588], NODES[1], [545, 566], NODES[2], [570, 335], NODES[3], [270, 375], NODES[4], [215, 100], [400, 70], [625, 118]];
+const NODES2 = [[130, 225], [385, 140], [365, 410], [575, 545], [630, 270]], ROAD2 = [NODES2[0], [255, 155], NODES2[1], [455, 275], NODES2[2], [440, 520], NODES2[3], [665, 410], NODES2[4]]; // 2장: 대관령에서 동해까지
 const roadPath = (upto, ROAD) => { // 점들을 부드럽게 잇는 길
   let d = `M${ROAD[0]}`;
   for (let i = 0; i < upto; i++) {
@@ -333,10 +333,13 @@ export function createUI(root) {
   const nextBtn = button('다음 스테이지', 'main', () => emit('next')), finMap = mapBtn();
 
   // 지도
-  const mapTitle = h('h2'), mapStars = h('b', 'num'), nodesBox = h('div', 'nodes');
+  const chapTabs = h('div', 'ctabs'), mapStars = h('b', 'num'), nodesBox = h('div', 'nodes');
   const road = (R) => `<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${roadPath(R.length - 1, R)}" stroke="#d9b48c" stroke-width="30"/><path d="${roadPath(R.length - 1, R)}" stroke="#fdf0d4" stroke-width="22"/><path class="went" stroke="#ffb35c" stroke-width="22"/><path d="${roadPath(R.length - 1, R)}" stroke="#fff" stroke-width="4" stroke-dasharray="3 17"/></g>`;
   const MAPS = [[NODES, ROAD, mapArt], [NODES2, ROAD2, mapArt2]].map(([at, R, art]) => { const box = h('div', 'mapart'); box.innerHTML = `<svg viewBox="0 0 800 700" aria-hidden="true">${art()}${road(R)}</svg>`; return { at, R, box, went: box.querySelector('.went') }; });
-  const turn = h('button', 'btn sub turn'), mapFit = h('div', 'mapfit', ...MAPS.map((m) => m.box), nodesBox); turn.type = 'button'; turn.addEventListener('click', () => { chap = 1 - chap; sound('tap'); drawMap(); });
+  const mapFit = h('div', 'mapfit', ...MAPS.map((m) => m.box), nodesBox);
+  // 지도는 남은 자리에 꼭 맞게. 브라우저가 오래돼도(cqw를 몰라도) 되도록 직접 잰다
+  function fitMap() { const box = mapFit.parentElement, w = box?.clientWidth, hh = box?.clientHeight; if (!w || !hh) return; const m = Math.floor(Math.min(w, hh * 8 / 7)); mapFit.style.setProperty('--mw', m + 'px'); cls(mapFit, 'tiny', m < 345); }
+  const mapArea = h('div', 'maparea', mapFit); new ResizeObserver(fitMap).observe(mapArea);
   let chap = 0, chapters = [], nextStage = -1;
   const cardNo = h('span', 'cardno'), cardName = h('h3'), cardRec = h('p', 'rec'), cardGoals = [0, 1, 2].map(() => h('span')), goBtn = button('출발', 'main big go', () => depart());
   const champ = h('p', 'champ'), finTop = h('p', 'champ'); let nodes = [], stages = [], sel = 0, top = null;
@@ -350,19 +353,19 @@ export function createUI(root) {
     sel = i; const q = stages[i]; if (!q) return;
     nodes.forEach((b, k) => { const on = k + chapters[chap].from === i; cls(b, 'sel', on); b.setAttribute('aria-pressed', on); });
     text(cardNo, `스테이지 ${i + 1 - chapters[chap].from}`); text(cardName, q.def.name);
-    text(cardRec, !q.unlocked ? '아직 갈 수 없어요' : q.best ? `최고 ${q.best.toLocaleString('ko-KR')}점 · ${q.rank || '-'}등급` : '첫 도전!');
+    text(cardRec, !q.unlocked ? '앞 스테이지를 먼저 깨요' : q.best ? `최고 ${q.best.toLocaleString('ko-KR')}점 · ${q.rank || '-'}등급` : '첫 도전!');
     ['완주하기', '사과 80% 모으기', q.def.mission.text].forEach((t, k) => text(cardGoals[k], t));
-    goBtn.disabled = !q.unlocked; text(goBtn, q.unlocked ? '출발' : '앞 스테이지를 먼저 깨요'); cls(goBtn, 'big', q.unlocked);
+    goBtn.disabled = !q.unlocked; text(goBtn, q.unlocked ? '출발' : '잠겼어요'); cls(goBtn, 'big', q.unlocked);
     paintChamp(champ, q.def.id); if (!quiet) sound('select', { i });
   }
   function depart() { if (stages[sel]?.unlocked) emit('stage', sel); }
   function openMap(d) {
     stages = d.stages || []; chapters = d.chapters; nextStage = d.next ?? -1; chap = Math.max(0, chapters.findIndex((c) => nextStage >= c.from && nextStage < c.to));
-    mapPurse.set(won(d.purse), '');
+    mapPurse.set(won(d.purse), ''); chapTabs.replaceChildren(...chapters.map((c, k) => { const b = h('button', 'ctab', c.name); b.type = 'button'; b.addEventListener('click', () => { if (k === chap) return; chap = k; sound('tap'); drawMap(); }); return b; }));
     drawMap();
   }
   function drawMap() { // 장마다 지도 한 장. 아직 만드는 중인 자리는 이름만 보여 준다
-    const C = chapters[chap], M = MAPS[chap], list = stages.slice(C.from, C.to); text(mapTitle, `${C.name} 여행 지도`); MAPS.forEach((m, k) => { m.box.hidden = k !== chap; });
+    const C = chapters[chap], M = MAPS[chap], list = stages.slice(C.from, C.to); [...chapTabs.children].forEach((b, k) => { cls(b, 'on', k === chap); b.setAttribute('aria-pressed', k === chap); }); MAPS.forEach((m, k) => { m.box.hidden = k !== chap; });
     text(mapStars, `${list.reduce((n, q) => n + (q.stars || 0), 0)} / ${list.length * 3}`);
     const next = nextStage - C.from, done = list.every((q) => q.stars) && !C.soon;
     nodes = list.map((q, i) => {
@@ -377,9 +380,9 @@ export function createUI(root) {
       return b;
     });
     const soon = (C.soon || []).map((name, k) => { const p = M.at[list.length + k], b = h('div', 'node locked soon', h('span', 'dot', icon('lock')), h('span', 'nname', name)); b.style.left = p[0] / 8 + '%'; b.style.top = p[1] / 7 + '%'; return b; });
-    nodesBox.replaceChildren(...nodes, ...soon); const o = chapters[1 - chap]; text(turn, chap ? `‹ ${o.name}` : `${o.name} ›`); cls(turn, 'back', !!chap);
+    nodesBox.replaceChildren(...nodes, ...soon);
     M.went.setAttribute('d', roadPath(done ? M.R.length - 1 : list.reduce((m, q, i) => (q.unlocked ? i : m), 0) * 2, M.R));
-    select(next >= 0 && next < list.length ? nextStage : Math.max(C.from, Math.min(sel, C.to - 1)), true); loadTop(champ, () => stages[sel]?.def.id);
+    fitMap(); select(next >= 0 && next < list.length ? nextStage : Math.max(C.from, Math.min(sel, C.to - 1)), true); loadTop(champ, () => stages[sel]?.def.id);
   }
 
   // ---------- 자전거 가게 ----------
@@ -591,8 +594,8 @@ export function createUI(root) {
         h('div', 'scorebox', finScore, finBest, stat('시간', finTime), finDuel, finRank), finTop,
         h('ul', 'goals', ...goals.map((q) => q.el)), finPurse.el,
         nextBtn, h('div', 'pair', button('다시', 'sub', () => emit('restart')), finMap, rankBtn(), button('의견', 'sub', openTalk))))),
-    map: panel('map', '여행 지도', h('div', 'maparea', mapFit),
-      h('div', 'maphead', mapTitle, h('span', 'total', icon('star', 'star on'), mapStars)), turn,
+    map: panel('map', '여행 지도', mapArea,
+      h('div', 'maphead', chapTabs, h('span', 'total', icon('star', 'star on'), mapStars)),
       h('div', 'stagecard', h('div', 'cardhead', cardNo, cardName, cardRec, champ), h('ul', 'todo', ...cardGoals.map((q) => h('li', '', icon('star', 'star on'), q))), goBtn, mapPurse.el, h('div', 'pair', rankBtn(), button('백업', 'sub', openBackup), button('의견', 'sub', openTalk)))),
     garage: panel('garage', '자전거 가게', h('div', 'maphead', h('h2', '', '자전거 가게'), h('span', 'total', icon('apple'), gPurse)),
       h('div', 'gcard', h('div', 'tabs', ...tabs.map((t) => t.b)), bikeTab, partTab, h('div', 'gfoot', button('지도로', 'sub', () => emit('map')), gBuy))),
