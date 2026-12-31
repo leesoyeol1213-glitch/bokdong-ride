@@ -73,10 +73,12 @@ export function buildCourse(def) {
   for (let s = 25; s < def.length - 60; s += 34) for (let i = 0; i < 5; i++) { const q = s + i * 2.2; if (!near(q)) apples.push({ s: q, up: 0.9 }); }
   for (let i = apples.length - 1; i >= 0; i--) if (apples[i].s > def.length - 102) apples.splice(i, 1); // 결승선 뒤는 먹을 수 없다
   if (def.wide) apples.length = 0; // 배틀 코스의 사과는 battle.js가 줄마다 놓는다
+  const lamps = def.lamps || []; // 뛰어서 치면 켜지는 등
+  for (const s of lamps) if (!near(s)) { for (let i = apples.length - 1; i >= 0; i--) if (Math.abs(apples[i].s - s) < 8) apples.splice(i, 1); for (let i = -2; i <= 2; i++) apples.push({ s: s + i * 1.9, up: 1.5 + 0.8 * (1 - i * i / 4) }); }
   apples.sort((p, q) => p.s - q.s);
   for (const p of apples) p.y = base(p.s) + p.up;
 
   const sectionAt = (s) => { let r = def.sections[0]; for (const q of def.sections) if (s >= q.s) r = q; return r; };
   const movers = obstacles.flatMap((o, i) => (o.move ? [i] : [])); // 양처럼 스스로 움직이는 것
-  return { def, zoneAt, windAt, winds: WZ, movers, base, height, slope, gapAt, pose, obstacles, apples, sectionAt, length: def.length, finish: def.length - 100 };
+  return { def, zoneAt, windAt, winds: WZ, lamps, movers, base, height, slope, gapAt, pose, obstacles, apples, sectionAt, length: def.length, finish: def.length - 100 };
 }

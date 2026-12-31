@@ -18,7 +18,7 @@ export function createView(THREE, scene) {
   function update(g, dt, mode, time, still, slope) {
     if (g.cine !== undefined) return cinema(g, slope);
     const portrait = camera.aspect < 1;
-    const want = portrait ? 1 : course.def.sections.some((q) => q.id === 'descent' && g.s >= q.s + 6) && course.sectionAt(g.s).id === 'descent' ? 0.85 : 0;
+    const want = portrait ? 1 : course.def.lamps ? 0.85 : course.def.sections.some((q) => q.id === 'descent' && g.s >= q.s + 6) && course.sectionAt(g.s).id === 'descent' ? 0.85 : 0;
     const base = course.base(g.s), high = g.y - base, focus = base + Math.min(high, 1.8) * 0.45 + Math.max(0, high - 1.8) * 0.95;
     if (snap) { camS = g.s; camY = focus; chase = want; front = mode === 'title' ? 1 : 0; snap = false; }
     camS += (g.s - camS) * ease(13, dt); camY += (focus - camY) * ease(9, dt);

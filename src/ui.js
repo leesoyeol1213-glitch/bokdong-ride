@@ -26,6 +26,7 @@ const ICON = {
   // 안내용 손가락. p는 닿은 자리의 물결
   hand: svg('0 0 48 58', `<circle class="p" cx="20.500" cy="14" r="12" fill="none" stroke="#fff" stroke-width="4"/><path d="M15 15a5.500 5.500 0 0 1 11 0v14l10 2.500c3 .8 4.500 3 4 6l-1.500 9c-.6 3.500-3 5.500-6.500 5.500H22c-3 0-5-1-6.800-3.500L7 36c-2-3 1.500-6.500 4.500-4.500L15 34z" fill="#ffe2bd" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`),
   chev: svg('0 0 24 24', '<path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'),
+  lamp: svg('0 0 24 24', '<path d="M12 2v3M8 5h8l3 5a7 7 0 0 1-3 8H8a7 7 0 0 1-3-8z" fill="currentColor"/><path d="M9 21h6" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>'),
   buzz: svg('0 0 24 24', '<rect x="7.500" y="3" width="9" height="18" rx="2.500" fill="currentColor"/><path d="M4 8v8M1 10v4M20 8v8M23 10v4" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>'),
   share: svg('0 0 24 24', '<path d="M8 9H5.500v12h13V9H16M12 15V2.500M8 6.500l4-4 4 4" fill="none" stroke="#1c6fa8" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/>'),
   plus: svg('0 0 24 24', '<rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2.400"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/>'),
@@ -87,6 +88,7 @@ const HINTS = { // to: 안내를 띄워 두는 거리(m)
   leap: { to: 28, act: 'crouch', side: 'l', key: '↓', ic: 'tapL', t: '뛰는 양 밑으로 숙이기!', hold: 1, tt: '뛰는 양 밑으로\n꾹! 웅크리기' },
   tail: { to: 40, act: 'jump', side: 'r', key: 'Space', ic: 'tapR', t: '등바람! 뛰면 멀리 날아요', tt: '등바람!\n뛰면 멀리' },
   head: { to: 46, side: 'r', key: 'Space', ic: 'tapR', t: '맞바람! 두 번 뛰어 넘어요', tt: '맞바람!\n톡톡! 두 번' },
+  lamp: { to: 27, act: 'jump', side: 'r', key: 'Space', ic: 'tapR', t: '등 밑에서 뛰면 불이 켜져요', tt: '등 밑에서\n톡! 점프' },
   crouch: { to: 30, act: 'crouch', side: 'l', key: '↓', ic: 'tapL', t: '꾹 눌러 웅크리기', hold: 1, tt: '꾹! 웅크리기' },
   dive: { to: 58, act: 'crouch', side: 'l', key: '↓', ic: 'tapL', t: '공중에서 웅크리면 빨리 내려가요', hold: 1, tt: '공중에서 꾹!\n빨리 내려가기' },
   boost: { act: 'boost', side: 'm', key: 'D', ic: 'bolt', t: '부스터 터뜨리기!', tt: '번개를 눌러 부스터!' },
@@ -245,10 +247,13 @@ export function createUI(root) {
   const toggleVibe = () => { vibe = !vibe; paintVibe(); try { localStorage.setItem(VIBE, vibe ? '1' : '0'); } catch { /* 저장소 차단 */ } buzz(35); };
   const toggle = (name, label, fn) => { const b = h('button', 'toggle', icon(name), h('span', 'tlabel', label), h('span', 'track')); b.type = 'button'; b.setAttribute('role', 'switch'); b.setAttribute('aria-label', label); b.addEventListener('click', () => { fn(); sound('tap'); }); return b; };
   const setToggle = (b, v) => { cls(b, 'on', v); b.setAttribute('aria-checked', v); };
+  const NIGHTV = 'bokdong-ride-bright'; let bright = false; try { bright = localStorage.getItem(NIGHTV) === '1'; } catch { /* 저장소 차단 */ } // 밤 스테이지를 밝게 보기
+  const brightSet = toggle('lamp', '밤길 밝게', () => { bright = !bright; setToggle(brightSet, bright); try { localStorage.setItem(NIGHTV, bright ? '1' : '0'); } catch { /* 저장소 차단 */ } emit('bright', bright); });
   const soundSet = toggle('sound', '소리', toggleMute), vibeSet = toggle('buzz', '진동', toggleVibe);
   const paintVibe = () => setToggle(vibeSet, vibe && canBuzz);
   if (!canBuzz) { vibeSet.disabled = true; vibeSet.querySelector('.tlabel').textContent = '진동 미지원'; vibeSet.setAttribute('aria-label', '이 기기는 진동을 지원하지 않아요'); }
   paintVibe();
+  setToggle(brightSet, bright);
   const paintMute = () => { setToggle(soundSet, !muted); cls(soundBtn, 'off', muted); soundBtn.setAttribute('aria-label', muted ? '소리 켜기' : '소리 끄기'); };
   const pauseBtn = hudButton('pause', '일시정지', () => emit('pause'));
 
@@ -271,7 +276,7 @@ export function createUI(root) {
     const d = `M0 40${hs.map((v, i) => `L${(i / 160 * 1000).toFixed(1)} ${yOf(v).toFixed(1)}`).join('')}L1000 40z`;
     for (const q of barPaths) q.setAttribute('d', d);
     ticks.replaceChildren(...def.sections.slice(1).map((q) => { const t = h('i', 'tick'); t.style.left = q.s / END * 100 + '%'; return t; }));
-    bar._p = ''; clearShow();
+    bar._p = ''; brightSet.hidden = !def.lamps; emit('bright', bright); clearShow();
   }
 
   const signName = h('span', 'signname'), sign = h('div', 'sign', signName);
@@ -590,7 +595,7 @@ export function createUI(root) {
       h('div', 'titlebox' + (inapp ? ' two' : ''), h('h1', 'ol', '복동 ', h('span', '', '라이드')), h('p', 'sub', '충주 — 탄금대 가는 길'),
         h('div', 'modes', button('스토리 모드', 'main big', () => emit('start')), button('아이템 배틀', 'sub big2', () => emit('battle')), button('주간 대결', 'sub week', () => openRank(true))), installBtn, controls, inapp), homeLink, h('p', 'thanks', '각성 모드 영감: 고슴도치')),
     pause: panel('pause', '일시정지', h('div', 'card', h('h2', '', '잠깐 쉬어가기'),
-      button('계속 달리기', 'main', resume), h('div', 'pair', restartBtn(), mapBtn(), talkBtn()), h('div', 'pair', soundSet, vibeSet), h('p', 'thanks', '각성 모드 영감: 고슴도치'))),
+      button('계속 달리기', 'main', resume), h('div', 'pair', restartBtn(), mapBtn(), talkBtn()), h('div', 'pair', soundSet, vibeSet), brightSet, h('p', 'thanks', '각성 모드 영감: 고슴도치'))),
     over: panel('over', '게임 오버', h('div', 'card', h('h2', '', '아이고, 넘어졌다!'), overLeft, overPurse.el,
       retryBtn, h('div', 'pair', restartBtn(), mapBtn(), talkBtn()))),
     finish: panel('finish', '완주', h('div', 'card book',
@@ -694,6 +699,7 @@ export function createUI(root) {
       case 'dogBite': buzz([40, 30, 40]); break;
       case 'near': popup('아슬아슬!', '', 'sky', 1); break;
       case 'wind': popup(e.dir > 0 ? '등바람 »' : '« 맞바람', e.dir > 0 ? '뛰면 멀리!' : '두 번 뛰기!', e.dir > 0 ? 'sky' : 'gold', 2); break;
+      case 'lamp': popup('등을 켰다!', e.n < def.mission.n ? `${e.n} / ${def.mission.n}` : e.n === def.mission.n ? '임무 성공!' : `${e.n}개`, 'gold', 1); break;
       case 'glide': if (def?.mission.type === 'glides') popup('바람 탔다!', e.n < def.mission.n ? `${e.n} / ${def.mission.n}` : e.n === def.mission.n ? '임무 성공!' : `${e.n}번`, 'leaf', 1); break;
       case 'dogEscape': popup('따돌렸다!', '', 'leaf', 2); break;
       case 'double': learned.add('double'); break;

@@ -69,7 +69,7 @@ function reset(from, keep = null) {
   const { bike, parts } = weekly ? { bike: 'first', parts: {} } : save.garage; rider.setBike(bike); // 주간 대결은 모두 같은 자전거
   g = createState(course, from, tune(bike, parts)); if (!keep) paid = 0;
   rig = { bike, parts: levels(parts) }; const fresh = from === 0 && !keep; log = fresh ? createLog() : null; ghost = fresh && rival ? createGhost(course, rival) : null; prevGS = prevGY = 0; ui.setGhost(ghost ? { name: rival.name, at: rival.at ||= splits(course, rival) } : null);
-  if (keep) { g.got.set(keep.got); for (const f of ['apples', 't', 'hits', 'perfects', 'bestCombo', 'smashes', 'near', 'topSpeed', 'bumps', 'glides']) g[f] = keep[f]; }
+  if (keep) { g.got.set(keep.got); for (const f of ['apples', 't', 'hits', 'perfects', 'bestCombo', 'smashes', 'near', 'topSpeed', 'bumps', 'glides', 'lamps']) g[f] = keep[f]; }
   prevS = g.s; prevY = g.y; acc = freeze = overAt = 0; cine = null; awake = false; chain = 0; dog.group.visible = false; world.reset(g); view.cut();
 }
 // 무거운 준비(세계 생성, 초상화)는 로딩 화면이 한 번 그려진 다음에 한다
@@ -135,6 +135,7 @@ ui.on('skip', () => { if (cine && cine.t > 0.15) cine.t = cine.dur; });
 ui.on('sound', (e) => audio.onEvent(e, g));
 const pause = () => { if (mode === 'play' && g.status === 'run') setMode('pause'); };
 ui.on('pause', pause); ui.on('resume', () => { if (mode === 'pause') { setMode('play'); freeze = 0.5; } }); // 재개 직후 잠깐 숨 고를 시간
+ui.on('bright', (v) => world?.setBright?.(v));
 ui.on('mute', () => audio.setMuted(!audio.muted));
 addEventListener('blur', () => { if (!manual) pause(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && !manual) pause(); });

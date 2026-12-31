@@ -190,13 +190,25 @@ export class Builder {
   }
 }
 
+// 밤길(c8): 전조등이 닿는 만큼과 켜진 등 둘레만 밝다. 거리는 월드 좌표(m)로 재서 PC와 휴대폰이 똑같이 보인다. night: { b 자전거 위치와 닿는 거리, d 비추는 쪽, l 켜진 등 셋(위치, 세기), a 어둠의 빛깔 }
+export const nightU = (THREE) => ({ b: { value: new THREE.Vector4(0, 0, 0, 35) }, d: { value: new THREE.Vector3(1, 0, 0) }, l: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, a: { value: new THREE.Vector3(0.2, 0.25, 0.46) } });
+export const nightBind = (sh, n) => { sh.uniforms.uNB = n.b; sh.uniforms.uND = n.d; sh.uniforms.uNL = n.l; sh.uniforms.uNA = n.a; };
+export const NIGHT = `uniform vec4 uNB, uNL[3]; uniform vec3 uND, uNA;
+  vec3 night(vec3 p, float own){
+    vec3 d = p - uNB.xyz; float a = dot(d, uND), r = length(d - uND*a), w = 1.6 + max(a, 0.0)*0.3;
+    float l = smoothstep(uNB.w, uNB.w*0.35, a)*smoothstep(-1.5, 2.0, a)*smoothstep(w, w*0.4, r); l = max(l, 0.7*smoothstep(6.0, 1.0, length(d)));
+    vec3 c = uNA + vec3(1.0,0.9,0.66)*l;
+    for (int i = 0; i < 3; i++) { float q = max(0.0, 1.0 - distance(p, uNL[i].xyz)/17.0); c += vec3(1.0,0.72,0.42)*(q*q*1.6*uNL[i].w); }
+    return max(min(c, vec3(1.25)), vec3(own));
+  }
+`;
 // 부드러운 재질: 감싸는 빛(wrap), 은은한 가장자리 빛, 옅은 윤기. U: { t, dim } 공유 uniform
-export function clay(THREE, { U, wrap = 0.2, rim = 0.22, gloss = 0, wind = false, lite = false, tint = false, lawn = false, ...opt } = {}) {
-  const m = new THREE.MeshLambertMaterial({ vertexColors: true, ...opt }), key = [wrap, rim, gloss, wind, lite, tint, lawn, !!U].join();
+export function clay(THREE, { U, wrap = 0.2, rim = 0.22, gloss = 0, wind = false, lite = false, tint = false, lawn = false, own = 0, ...opt } = {}) { // own: 밤에도 스스로 내는 밝기
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true, ...opt }), key = [wrap, rim, gloss, wind, lite, tint, lawn, !!U].join() + (U?.night ? 'night' + own : ''), NT = U?.night ? `outgoingLight *= night(cameraPosition - vViewPosition*mat3(viewMatrix), ${own.toFixed(2)});` : '';
   m.onBeforeCompile = (sh) => {
-    if (U) { sh.uniforms.uT = U.t; sh.uniforms.uDim = U.dim; }
+    if (U) { sh.uniforms.uT = U.t; sh.uniforms.uDim = U.dim; if (U.night) nightBind(sh, U.night); }
     let vs = sh.vertexShader, fs = sh.fragmentShader, vp = '', fp = '';
-    if (U) { vp += 'uniform float uT;\n'; fp += 'uniform float uDim;\n'; }
+    if (U) { vp += 'uniform float uT;\n'; fp += 'uniform float uDim;\n'; if (U.night) fp += NIGHT; }
     if (wind) vs = vs.replace('#include <begin_vertex>', `#include <begin_vertex>
       #ifdef USE_INSTANCING
         vec3 wq = instanceMatrix[3].xyz + position; float wk = 1.0/max(0.2, length(instanceMatrix[0].xyz));
@@ -219,7 +231,7 @@ export function clay(THREE, { U, wrap = 0.2, rim = 0.22, gloss = 0, wind = false
         float d = length(f*vec2(1.0,1.7)) - 0.035 - 0.05*fract(h*31.7), w = fwidth(d) + 0.006; diffuseColor.rgb *= mix(vec3(1.0), vec3(0.88,0.96,0.92), k*on*(1.0-smoothstep(-w, w, d))*(1.0-smoothstep(16.0,34.0,far)));
       }`); }
     fs = fs.replace('#include <lights_lambert_pars_fragment>', THREE.ShaderChunk.lights_lambert_pars_fragment.replace('saturate( dot( geometryNormal, directLight.direction ) )', `saturate( (dot( geometryNormal, directLight.direction ) + ${wrap.toFixed(3)}) / ${(1 + wrap).toFixed(3)} )`));
-    if (lite) fs = fs.replace('#include <opaque_fragment>', `outgoingLight += (diffuseColor.rgb*0.75 + 0.1) * ${(rim * 0.22).toFixed(3)}; ${U ? 'outgoingLight = mix(outgoingLight, outgoingLight*vec3(0.3,0.3,0.55), uDim);' : ''}
+    if (lite) fs = fs.replace('#include <opaque_fragment>', `outgoingLight += (diffuseColor.rgb*0.75 + 0.1) * ${(rim * 0.22).toFixed(3)}; ${NT} ${U ? 'outgoingLight = mix(outgoingLight, outgoingLight*vec3(0.3,0.3,0.55), uDim);' : ''}
     #include <opaque_fragment>`); // 가장자리 빛은 평균값만 더한다
     else fs = fs.replace('#include <opaque_fragment>', `{
       vec3 cv = normalize(vViewPosition); float fr = 1.0 - saturate(dot(normal, cv)); float upk = 0.4 + 0.6*saturate((vec4(normal,0.0)*viewMatrix).y*0.5+0.6);
@@ -227,7 +239,7 @@ export function clay(THREE, { U, wrap = 0.2, rim = 0.22, gloss = 0, wind = false
       ${gloss ? `#if NUM_DIR_LIGHTS > 0
         vec3 hv = normalize(directionalLights[0].direction + cv); outgoingLight += directionalLights[0].color * pow(saturate(dot(normal, hv)), 26.0) * ${gloss.toFixed(3)};
       #endif` : ''}
-      ${U ? 'outgoingLight = mix(outgoingLight, outgoingLight*vec3(0.3,0.3,0.55), uDim);' : ''}
+      ${NT} ${U ? 'outgoingLight = mix(outgoingLight, outgoingLight*vec3(0.3,0.3,0.55), uDim);' : ''}
     }
     #include <opaque_fragment>`);
     sh.vertexShader = vp + vs; sh.fragmentShader = fp + fs;

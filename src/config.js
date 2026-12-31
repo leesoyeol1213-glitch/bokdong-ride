@@ -49,6 +49,7 @@ export const OBSTACLES = { // w: 길이, y0~y1: 충돌 높이(노면 기준)
   spin:    { w: 0.5, y0: 1.45, y1: 3.2 },   // 바람개비 줄: 웅크려 통과
 };
 export const WIND = { push: 4.5, ride: 2.4 }; // 바람(c7): 공중에서 앞뒤로 미는 빠르기(m/s), 한 번 뛰어 이만큼(m) 더 밀리면 '바람 탔다'
+export const LAMP = { reach: 1.1, low: 2.85, high: 4.6 }; // 등(c8): 앞뒤로 닿는 거리(m), 길에서 등 아래와 위까지의 높이. 머리가 닿으면 켜진다
 
 // ── 배틀 모드. 물리와 아이템 수치
 export const B = {

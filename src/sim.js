@@ -1,5 +1,5 @@
 // 순수 게임 규칙. DOM, three.js, Math.random, 시계 사용 금지 → 같은 입력이면 항상 같은 결과.
-import { T, WIND } from './config.js';
+import { T, WIND, LAMP } from './config.js';
 import { wakes, blocks } from './sheep.js';
 
 // tune: 자전거와 부품을 합친 수치(garage.js). 없으면 기본 수치
@@ -15,12 +15,12 @@ export function createState(c, from = 0, tune = T) {
     done: Uint8Array.from(c.obstacles, (o) => (o.s < from ? 2 : 0)), npc: Uint8Array.from(c.def.npcs, (q) => (q.s < from ? 1 : 0)),
     ai: 0, oi: 0, // 이미 지나친 사과·장애물은 건너뛰는 시작 위치
     dog: null, dogDone: !c.def.dog || from > c.def.dog.s,
-    wake: c.movers.length ? new Float64Array(c.obstacles.length).fill(-1) : null, bumps: 0, push: 0, glides: 0, zone: -1, // push: 이번에 뛰어 등바람에 밀린 거리, glides: 바람을 탄 횟수. 양이 움직이기 시작한 때, 양과 부딪힌 횟수
+    wake: c.movers.length ? new Float64Array(c.obstacles.length).fill(-1) : null, bumps: 0, push: 0, glides: 0, zone: -1, lamps: 0, lit: c.lamps.length ? Uint8Array.from(c.lamps, (s) => (s < from ? 2 : 0)) : null, /* 켠 등의 수, 등마다 1 켰음 2 지나침 */ // push: 이번에 뛰어 등바람에 밀린 거리, glides: 바람을 탄 횟수. 양이 움직이기 시작한 때, 양과 부딪힌 횟수
     cp: from, section: '', status: 'run',
     events: [],
   };
 }
-export const cloneState = (g) => ({ ...g, got: g.got.slice(), done: g.done.slice(), npc: g.npc.slice(), wake: g.wake && g.wake.slice(), dog: g.dog && { ...g.dog }, events: [] });
+export const cloneState = (g) => ({ ...g, got: g.got.slice(), done: g.done.slice(), npc: g.npc.slice(), wake: g.wake && g.wake.slice(), lit: g.lit && g.lit.slice(), dog: g.dog && { ...g.dog }, events: [] });
 
 function hurt(g, type, extra) {
   g.hearts--; g.hits++; g.combo = 0; g.inv = g.T.invuln; g.boost = 0;
@@ -111,6 +111,10 @@ export function step(g, input, c, dt) {
       g.events.push({ type: 'apple', i });
     }
   }
+  if (g.lit) for (let i = 0; i < c.lamps.length; i++) { // 등
+    const d = c.lamps[i] - g.s; if (g.lit[i] || d > LAMP.reach) continue; const b = c.base(c.lamps[i]);
+    if (d < -LAMP.reach) g.lit[i] = 2; else if (top > b + LAMP.low && g.y < b + LAMP.high) { g.lit[i] = 1; g.lamps++; g.events.push({ type: 'lamp', i, n: g.lamps }); }
+  }
   // 장애물
   // 높이는 복동이 바로 아래 노면에서 잰다. 그래야 비탈에서도 겉모습과 판정이 맞는다.
   if (g.wake) for (const i of c.movers) if (g.wake[i] < 0 && !g.done[i] && wakes(c.obstacles[i], g)) { g.wake[i] = g.t; g.events.push({ type: 'sheep', i }); }
@@ -160,7 +164,7 @@ function fall(g, c) {
 
 export function missionDone(g, c) {
   const m = c.def.mission;
-  return m.type === 'nohit' ? g.hits === 0 : m.type === 'sheep' ? g.bumps === 0 : m.type === 'time' ? g.t <= m.n : g[m.type] >= m.n; // near, smashes, glides
+  return m.type === 'nohit' ? g.hits === 0 : m.type === 'sheep' ? g.bumps === 0 : m.type === 'time' ? g.t <= m.n : g[m.type] >= m.n; // near, smashes, glides, lamps
 }
 // 별: 완주 1개 + 사과 80% 1개 + 스테이지 임무 1개
 export function grade(g, c) {
