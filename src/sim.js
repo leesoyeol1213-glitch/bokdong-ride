@@ -1,5 +1,5 @@
 // 순수 게임 규칙. DOM, three.js, Math.random, 시계 사용 금지 → 같은 입력이면 항상 같은 결과.
-import { T } from './config.js';
+import { T, WIND } from './config.js';
 import { wakes, blocks } from './sheep.js';
 
 // tune: 자전거와 부품을 합친 수치(garage.js). 없으면 기본 수치
@@ -15,7 +15,7 @@ export function createState(c, from = 0, tune = T) {
     done: Uint8Array.from(c.obstacles, (o) => (o.s < from ? 2 : 0)), npc: Uint8Array.from(c.def.npcs, (q) => (q.s < from ? 1 : 0)),
     ai: 0, oi: 0, // 이미 지나친 사과·장애물은 건너뛰는 시작 위치
     dog: null, dogDone: !c.def.dog || from > c.def.dog.s,
-    wake: c.movers.length ? new Float64Array(c.obstacles.length).fill(-1) : null, bumps: 0, // 양이 움직이기 시작한 때, 양과 부딪힌 횟수
+    wake: c.movers.length ? new Float64Array(c.obstacles.length).fill(-1) : null, bumps: 0, push: 0, glides: 0, zone: -1, // push: 이번에 뛰어 등바람에 밀린 거리, glides: 바람을 탄 횟수. 양이 움직이기 시작한 때, 양과 부딪힌 횟수
     cp: from, section: '', status: 'run',
     events: [],
   };
@@ -70,6 +70,9 @@ export function step(g, input, c, dt) {
   if (release && !g.grounded && g.vy > 3 && g.jumps === 1) g.vy *= P.jumpCut;
 
   // 이동
+  if (c.winds.length) { // 바람은 공중에 있을 때만 민다
+    const w = g.grounded ? 0 : c.windAt(g.s), z = c.zoneAt(g.s); g.s += w * dt; if (w > 0) g.push += w * dt; if (z !== g.zone) { g.zone = z; if (z >= 0) g.events.push({ type: 'wind', dir: c.winds[z][2] }); }
+  }
   g.s += g.v * dt;
   const gap = c.gapAt(g.s), h = c.height(g.s);
   if (g.grounded) {
@@ -92,7 +95,8 @@ export function step(g, input, c, dt) {
         g.v = Math.min(P.maxSpeed, g.v + P.perfectSpeed); g.gauge = Math.min(100, g.gauge + P.gaugePerfect);
       } else if (g.air > P.perfectMinAir) g.combo = 0;
       g.events.push({ type: 'land', perfect, air: g.air, impact: Math.max(0, m2 * g.v - g.vy) });
-      g.vy = m2 * g.v; g.air = 0; g.jumps = 0;
+      if (g.push >= WIND.ride) { g.glides++; g.events.push({ type: 'glide', n: g.glides }); }
+      g.push = 0; g.vy = m2 * g.v; g.air = 0; g.jumps = 0;
     } else if (g.y < c.base(g.s) - 5) return fall(g, c);
   }
 
@@ -148,7 +152,7 @@ function fall(g, c) {
   hurt(g, 'fall');
   if (g.status !== 'run') return g;
   g.s = (gap ? gap[1] : g.s) + 2; g.y = c.height(g.s) + 2.5; g.vy = 0; g.v = P.baseSpeed * 0.7;
-  g.grounded = false; g.jumps = 0; g.air = 0; g.flip = 0;
+  g.grounded = false; g.jumps = 0; g.air = 0; g.flip = 0; g.push = 0;
   if (g.dog) g.dog.s = g.s - c.def.dog.lead;
   g.events.push({ type: 'respawn' });
   return g;
@@ -156,7 +160,7 @@ function fall(g, c) {
 
 export function missionDone(g, c) {
   const m = c.def.mission;
-  return m.type === 'nohit' ? g.hits === 0 : m.type === 'sheep' ? g.bumps === 0 : m.type === 'time' ? g.t <= m.n : g[m.type] >= m.n; // near, smashes
+  return m.type === 'nohit' ? g.hits === 0 : m.type === 'sheep' ? g.bumps === 0 : m.type === 'time' ? g.t <= m.n : g[m.type] >= m.n; // near, smashes, glides
 }
 // 별: 완주 1개 + 사과 80% 1개 + 스테이지 임무 1개
 export function grade(g, c) {

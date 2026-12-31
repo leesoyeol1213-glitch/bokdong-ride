@@ -2,6 +2,7 @@
 import { KAKAO, openOutside, copyText } from './inapp.js';
 import { T } from './config.js';
 import { clock2, cleanName, weekStage, weekLeft } from './ghost.js';
+import { CHAPTERS, RANKED } from './stages.js';
 import { BIKES, PARTS, COST, BARS, bikeOf } from './garage.js';
 
 const svg = (box, body) => `<svg viewBox="${box}" aria-hidden="true" focusable="false">${body}</svg>`;
@@ -38,7 +39,7 @@ const KEYS = {
 // ---------- 충주 여행 지도 그림 (800 x 700) ----------
 const NODES = [[135, 520], [405, 552], [655, 450], [415, 290], [145, 225]]; // 스테이지 자리
 const ROAD = [NODES[0], [275, 588], NODES[1], [545, 566], NODES[2], [570, 335], NODES[3], [270, 375], NODES[4], [215, 100], [400, 70], [625, 118]];
-const NODES2 = [[130, 225], [385, 140], [365, 410], [575, 545], [630, 270]], ROAD2 = [NODES2[0], [255, 155], NODES2[1], [455, 275], NODES2[2], [440, 520], NODES2[3], [665, 410], NODES2[4]]; // 2장: 대관령에서 동해까지
+const NODES2 = [[130, 225], [385, 132], [360, 424], [575, 545], [630, 270]], ROAD2 = [NODES2[0], [255, 155], NODES2[1], [455, 275], NODES2[2], [440, 520], NODES2[3], [665, 410], NODES2[4]]; // 2장: 대관령에서 동해까지
 const roadPath = (upto, ROAD) => { // 점들을 부드럽게 잇는 길
   let d = `M${ROAD[0]}`;
   for (let i = 0; i < upto; i++) {
@@ -84,6 +85,8 @@ const HINTS = { // to: 안내를 띄워 두는 거리(m)
   double: { to: 28, side: 'r', key: 'Space', ic: 'tapR', t: '공중에서 한 번 더!', tt: '공중에서 톡!\n한 번 더' },
   sheep: { to: 26, act: 'jump', side: 'r', key: 'Space', ic: 'tapR', t: '양이 나와요! 폴짝!', tt: '양이 나와요!\n톡! 점프' },
   leap: { to: 28, act: 'crouch', side: 'l', key: '↓', ic: 'tapL', t: '뛰는 양 밑으로 숙이기!', hold: 1, tt: '뛰는 양 밑으로\n꾹! 웅크리기' },
+  tail: { to: 40, act: 'jump', side: 'r', key: 'Space', ic: 'tapR', t: '등바람! 뛰면 멀리 날아요', tt: '등바람!\n뛰면 멀리' },
+  head: { to: 46, side: 'r', key: 'Space', ic: 'tapR', t: '맞바람! 두 번 뛰어 넘어요', tt: '맞바람!\n톡톡! 두 번' },
   crouch: { to: 30, act: 'crouch', side: 'l', key: '↓', ic: 'tapL', t: '꾹 눌러 웅크리기', hold: 1, tt: '꾹! 웅크리기' },
   dive: { to: 58, act: 'crouch', side: 'l', key: '↓', ic: 'tapL', t: '공중에서 웅크리면 빨리 내려가요', hold: 1, tt: '공중에서 꾹!\n빨리 내려가기' },
   boost: { act: 'boost', side: 'm', key: 'D', ic: 'bolt', t: '부스터 터뜨리기!', tt: '번개를 눌러 부스터!' },
@@ -493,8 +496,10 @@ export function createUI(root) {
   // 랭킹: 스테이지별 가장 빠른 기록. '대결'을 누르면 그 주행이 고스트로 함께 달린다
   const ERR = { offline: '인터넷 연결을 확인해 주세요', taken: '이미 있는 별명이에요', name: '한글, 영어, 숫자로 8자까지 쓸 수 있어요', full: '자리가 다 찼어요', rules: '새 버전이 나왔어요. 새로고침해 주세요', none: '기록이 사라졌어요. 새로 열어 주세요' };
   let R0 = null, rs = 0, wk = false, weekId = null, naming = false, bye = false;
-  const rTabs = NODES.map((_, i) => { const b = h('button', 'pick', String(i + 1)); b.type = 'button'; b.addEventListener('click', () => { wk = false; rs = i; sound('select', { i }); paintRank(); }); return b; }), wTab = h('button', 'pick', '주간'); wTab.type = 'button'; wTab.addEventListener('click', () => { wk = true; sound('select', { i: 5 }); paintRank(); });
-  const rGo = button('이번 주 코스 달리기', 'main', () => { closeModal(); emit('week'); }), rTabRow = h('div', 'row five', ...rTabs, wTab);
+  // 위 줄: 장과 주간, 아래 줄: 그 장의 스테이지
+  const pick = (t, f) => { const b = h('button', 'pick', t); b.type = 'button'; b.addEventListener('click', f); return b; }, chapOf = (i) => CHAPTERS.findIndex((c) => i >= c.from && i < c.to);
+  const rTabs = Array.from({ length: RANKED }, (_, i) => pick(String(i + 1 - CHAPTERS[chapOf(i)].from), () => { wk = false; rs = i; sound('select', { i }); paintRank(); })), rChaps = CHAPTERS.map((c, k) => pick(c.name, () => { if (!wk && chapOf(rs) === k) return; wk = false; rs = c.from; sound('select', { i: k }); paintRank(); })), wTab = pick('주간', () => { wk = true; sound('select', { i: 5 }); paintRank(); });
+  const rGo = button('이번 주 코스 달리기', 'main', () => { closeModal(); emit('week'); }), rTabRow = h('div', 'row rchap', ...rChaps, wTab), rNumRow = h('div', 'row rnum', ...rTabs);
   const rName = h('b', 'rstage'), rList = h('ol', 'rlist'), rMsg = h('p', 'told'), rIn = h('input', 'say1'), rForm = h('div', 'rform'), rMe = h('div', 'rform'); rMsg.setAttribute('role', 'status');
   rIn.maxLength = 8; rIn.placeholder = '별명 (8자까지)'; rIn.setAttribute('aria-label', '랭킹 별명'); rIn.autocomplete = 'off'; rIn.enterKeyHint = 'done';
   const rJoin = button('참가하기', 'main', async () => {
@@ -504,11 +509,11 @@ export function createUI(root) {
   rIn.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); rJoin.click(); } });
   const rWho = h('b'), rBye = button('나가기', 'sub', () => { if (!bye) { bye = true; text(rBye, '정말요?'); text(rMsg, '서버에서 내 별명과 기록을 지워요'); return; } emit('leave', { done: (r) => { if (r.error) text(rMsg, ERR[r.error] || '잠시 뒤 다시 해 주세요'); else { naming = false; loadRank(); } } }); });
   rForm.append(rIn, rJoin); rMe.append(rWho, button('별명 바꾸기', 'sub', () => { naming = true; rIn.value = R0?.me?.name || ''; paintRank(); }), rBye);
-  const rankBox = sheet('ranking', '랭킹', h('div', 'mbody', rTabRow, rName, rList), h('div', 'mfoot', rGo, rMsg, rForm, rMe, button('닫기', 'sub', () => closeModal())));
+  const rankBox = sheet('ranking', '랭킹', h('div', 'mbody', h('div', 'rtabs', rTabRow, rNumRow), rName, rList), h('div', 'mfoot', rGo, rMsg, rForm, rMe, button('닫기', 'sub', () => closeModal())));
   const row = (n, sw, name, time, key, me) => { const b = h('button', 'btn sub duel', '대결'); b.type = 'button'; b.setAttribute('aria-label', `${name} 고스트와 대결`); b.disabled = !wk && !stages[rs]?.unlocked; b.addEventListener('click', () => { sound('tap'); text(rMsg, '고스트를 부르는 중…'); emit('duel', { stage: wk ? R0.week : stages[rs].def.id, id: key, done: (e) => { if (e) text(rMsg, ERR[e] || '잠시 뒤 다시 해 주세요'); else closeModal(); } }); }); const s = h('span', 'rsw'); s.style.background = css(bikeOf(sw).look.main); return h('li', me ? 'me' : '', h('b', 'rn', n), s, h('span', 'rname', name), h('b', 'rtime', time), b); };
   function paintRank() {
-    const d = R0, q = stages[rs]; if (!d || (!wk && !q)) return; const id = wk ? d.week : q.def.id, own = d.mine[id], list = d.stages?.[id], my = d.me?.id; rTabRow.hidden = !stages.length; rGo.hidden = !wk; cls(rankBox, 'wk', wk); cls(wTab, 'on', wk); wTab.setAttribute('aria-pressed', wk);
-    rTabs.forEach((b, i) => { const on = !wk && i === rs; cls(b, 'on', on); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', `${i + 1} ${stages[i]?.def.name || ''}`); }); text(rName, wk ? `${weekStage(id).name} · ${weekLeft(id, Date.now())}` : q.def.name);
+    const d = R0, q = stages[rs]; if (!d || (!wk && !q)) return; const id = wk ? d.week : q.def.id, own = d.mine[id], list = d.stages?.[id], my = d.me?.id; rTabRow.hidden = !stages.length; rNumRow.hidden = wk || !stages.length; rChaps.forEach((b, k) => { const on = !wk && k === chapOf(rs); cls(b, 'on', on); b.setAttribute('aria-pressed', on); }); rGo.hidden = !wk; cls(rankBox, 'wk', wk); cls(wTab, 'on', wk); wTab.setAttribute('aria-pressed', wk);
+    rTabs.forEach((b, i) => { const on = !wk && i === rs; b.hidden = chapOf(i) !== chapOf(rs); cls(b, 'on', on); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', `${i + 1 - CHAPTERS[chapOf(i)].from} ${stages[i]?.def.name || ''}`); }); text(rName, wk ? `${weekStage(id).name} · ${weekLeft(id, Date.now())}` : q.def.name);
     const items = []; if (own && !(list || []).some((r) => r.id === my && r.steps <= own.steps)) items.push(row('나', own.bike, d.me?.name || '내 기록 (별명 없음)', clock2(own.steps), 'mine', true)); // 서버에 아직 없거나 더 빠른 내 기록
     (list || []).forEach((r, i) => items.push(row(String(i + 1), r.bike, r.name, clock2(r.steps), r.id, r.id === my)));
     if (wk) items.unshift(h('li', 'none why', '모두 강화 없는 첫바람으로 달려요. 월요일마다 코스가 바뀌어요', d.last ? h('b', '', `지난주 1위 ${d.last.name} ${clock2(d.last.steps)}`) : null));
@@ -518,7 +523,7 @@ export function createUI(root) {
     text(rMsg, !d.online ? '친구 랭킹은 곧 열려요! 내 고스트와는 지금도 달릴 수 있어요' : d.error ? ERR[d.error] || '랭킹을 불러오지 못했어요' : !d.me || naming ? '별명과 주행 기록만 서버에 저장돼요' : '');
   }
   const loadRank = () => emit('board', (d) => { R0 = d; if (modal === rankBox) paintRank(); });
-  function openRank(week) { naming = false; wk = week ?? (screen !== 'map' && !!weekId); const i = stages.findIndex((q) => q.def.id === (screen === 'map' ? stages[sel]?.def.id : def?.id)); rs = i < NODES.length ? Math.max(0, i) : 0; openModal(rankBox); loadRank(); }
+  function openRank(week) { naming = false; wk = week ?? (screen !== 'map' && !!weekId); const i = stages.findIndex((q) => q.def.id === (screen === 'map' ? stages[sel]?.def.id : def?.id)); rs = i < RANKED ? Math.max(0, i) : 0; openModal(rankBox); loadRank(); }
 
   // 홈 화면에 추가: 함수면 그 함수를 부르고, 'ios'면 그림으로 안내한다
   let install = null;
@@ -688,6 +693,8 @@ export function createUI(root) {
       case 'hit': case 'fall': buzz(60); break;
       case 'dogBite': buzz([40, 30, 40]); break;
       case 'near': popup('아슬아슬!', '', 'sky', 1); break;
+      case 'wind': popup(e.dir > 0 ? '등바람 »' : '« 맞바람', e.dir > 0 ? '뛰면 멀리!' : '두 번 뛰기!', e.dir > 0 ? 'sky' : 'gold', 2); break;
+      case 'glide': if (def?.mission.type === 'glides') popup('바람 탔다!', e.n < def.mission.n ? `${e.n} / ${def.mission.n}` : e.n === def.mission.n ? '임무 성공!' : `${e.n}번`, 'leaf', 1); break;
       case 'dogEscape': popup('따돌렸다!', '', 'leaf', 2); break;
       case 'double': learned.add('double'); break;
       case 'boost': learned.add('boost'); buzz([25, 25, 70]); break;

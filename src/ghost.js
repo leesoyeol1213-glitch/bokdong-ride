@@ -2,7 +2,7 @@
 // 물리나 코스를 바꾸면 옛 기록이 어긋나므로 RULES를 1 올린다(tests/ghost.test.mjs가 알려 준다).
 import { DT, STRICT } from './config.js';
 import { buildCourse } from './course.js';
-import { STAGES, RANKED } from './stages.js';
+import { STAGES, WEEKLY } from './stages.js';
 import { createState, step } from './sim.js';
 import { BIKES, COST, PARTS, tune } from './garage.js';
 
@@ -53,7 +53,7 @@ export function splits(course, run) {
 // ── 주간 대결: 한국 시간 월요일 0시마다 코스가 바뀌고, 모두 강화 없는 첫바람으로 달린다 ──
 const DAY = 86400e3, WEEK = 7 * DAY, MON = 4 * DAY - 9 * 3600e3; // 1970-01-05 월요일 0시(한국)
 export const weekOf = (t) => 'w' + Math.floor((t - MON) / WEEK), WEEK_RIG = { bike: 'first', parts: PARTS.map(() => 0) };
-export const isWeek = (id) => /^w\d{1,6}$/.test(id), weekStage = (id) => STAGES[+id.slice(1) % RANKED], weekEnd = (id) => MON + (+id.slice(1) + 1) * WEEK;
+export const isWeek = (id) => /^w\d{1,6}$/.test(id), weekStage = (id) => STAGES[+id.slice(1) % WEEKLY], weekEnd = (id) => MON + (+id.slice(1) + 1) * WEEK;
 export const weekLeft = (id, t) => { const h = Math.max(0, weekEnd(id) - t) / 3600e3; return h >= 24 ? `${Math.floor(h / 24)}일 남음` : h >= 1 ? `${Math.floor(h)}시간 남음` : '곧 끝나요'; };
 export const clock2 = (steps) => { const c = Math.round(steps * DT * 100); return `${Math.floor(c / 6000)}:${String(Math.floor(c % 6000 / 100)).padStart(2, '0')}.${String(c % 100).padStart(2, '0')}`; };
 export const cleanName = (s) => { const n = String(s ?? '').normalize('NFC').replace(/\s+/g, ' ').trim(); return /^[가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z0-9 _]{1,8}$/.test(n) ? n : null; };

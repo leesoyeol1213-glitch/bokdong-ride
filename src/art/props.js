@@ -1,6 +1,7 @@
 // 풍경 소품의 모양. 모두 원점 = 땅, +X = 길 진행 방향, +Z = 길 쪽(카메라 쪽).
 import { mix, ss, lerp, clamp, noise } from './clay.js';
 import { crown as leaves } from './soft.js';
+import { spinGate } from './ranch.js';
 
 const TAU = Math.PI * 2;
 export const loop = (n, fn) => Array.from({ length: n + 1 }, (_, i) => fn(i / n * TAU));
@@ -134,6 +135,7 @@ export const OBST = {
     for (let i = 0; i < 8; i++) b.sph(-1.15 + (i % 4) * 0.24, 1.22 + (i & 1) * 0.06, -0.4 + Math.floor(i / 4) * 0.75, 0.23, 0.22, 0.3, 0xb8e874, 0x4f9440, { d: 2, lump: 0.1, seed: i }); },
   branch(b) { // 왼쪽 나무에서 길 위로 뻗은 두꺼운 가지
     b.path([[0, 2.6, -4.6], [0, 2.42, -3.2], [0, 2.12, -1.4], [0, 2.0, 0.4], [0, 1.88, 2.1]], [0.32, 0.28, 0.23, 0.17, 0.09], 16, 0xa86f4a); b.path([[0, 2.18, -1.6], [0.03, 2.5, -0.7], [0, 3.0, 0.1]], [0.13, 0.1, 0.05], 10, 0xa86f4a); const C = [[0, 2.5, -2.6, 0.62], [0, 2.62, -1.5, 0.78], [0.02, 2.66, -0.3, 0.82], [0, 2.5, 0.95, 0.72], [0, 2.32, 1.9, 0.54], [0, 3.0, -0.9, 0.55], [0, 2.95, 0.35, 0.5]]; for (const [x, y, z, r] of C) b.sph(x, y, z, 0.46 * Math.min(1, r * 1.4), r * 0.88, r, 0xffdca0, 0xff9f94, { d: 2, lump: 0.1, seed: z, cy0: 1.8, cy1: 3.4, cn: [0, 2.4, 0], ck: 0.2 }); pennants(b, 1.86, 1.42); },
+  spin: spinGate,
   banner(b) { for (const z of [-2.75, 2.75]) { b.path([[0, -0.1, z], [0, 3.8, z]], 0.09, 14, 0xfff0d8); for (let i = 0; i < 4; i++) b.path(loop(18, (a) => [Math.cos(a) * 0.094, 0.4 + i * 0.6, z + Math.sin(a) * 0.094]), [...Array(19)].map(() => [0.012, 0.1]), 6, RED, { closed: true, up: [0, 1, 0] }); b.sph(0, 3.92, z, 0.16, 0.16, 0.16, 0xffe07a, 0xe0982a, { d: 2 }); } b.path([[0, 3.62, -2.75], [0, 3.58, 0], [0, 3.62, 2.75]], 0.03, 7, 0x5a4a44); pennants(b, 1.8, 1.4); },
   puddle(b) { const r = (a, k) => { const q = 1 + 0.1 * Math.sin(a * 3 + 1); return [Math.cos(a) * 1.5 * k * q, Math.sin(a) * 1.75 * k * q]; }; b.grid(40, 6, (i, j) => { const [x, z] = r(-i / 40 * TAU, 1 - j / 6 * 0.16); return [x, 0.012 + 0.05 * Math.sin(j / 6 * Math.PI), z]; }, 0x7a5c46, { wrap: true }); b.grid(40, 5, (i, j) => { const [x, z] = r(-i / 40 * TAU, 0.89 * (1 - j / 5)); return [x, 0.03, z]; }, (i, j) => mix(0x4fa8dc, 0xb0e6fb, ss(0.2, 1, j / 5)), { wrap: true }); for (const [x, z, l] of [[-0.5, 0.75, 0.32], [0.55, 0.95, 0.18], [0.2, -0.9, 0.24]]) b.path([[x - l, 0.036, z], [x + l, 0.036, z]], [[0.006, 0.035], [0.006, 0.035]], 6, 0xffffff, { up: [0, 0, 1] }); },
 };

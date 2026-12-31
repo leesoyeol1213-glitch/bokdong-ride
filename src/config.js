@@ -46,7 +46,9 @@ export const OBSTACLES = { // w: 길이, y0~y1: 충돌 높이(노면 기준)
   sheep:   { w: 1.2, y0: 0,    y1: 1.0, move: true },   // 길로 걸어 나와 가운데 서는 양
   flock:   { w: 1.2, y0: 0,    y1: 1.0, move: true },   // 줄지어 건너가는 양 세 마리
   leap:    { w: 1.0, y0: 1.45, y1: 2.9, move: true },   // 짚더미에서 길을 뛰어넘는 양: 웅크려 밑으로 통과
+  spin:    { w: 0.5, y0: 1.45, y1: 3.2 },   // 바람개비 줄: 웅크려 통과
 };
+export const WIND = { push: 4.5, ride: 2.4 }; // 바람(c7): 공중에서 앞뒤로 미는 빠르기(m/s), 한 번 뛰어 이만큼(m) 더 밀리면 '바람 탔다'
 
 // ── 배틀 모드. 물리와 아이템 수치
 export const B = {

@@ -51,6 +51,13 @@ const RANCH = [
   ['F', '7-87-6-5-3--'], ['C', '5-65-3-----.'], ['F', '7-87-8-9-8--'], ['G', '6--------...'],
   ['A', '8--7--5--7--'], ['F', '7--5--3--5--'], ['G', '4-54-2-4-2--'], ['C', '3--------...'],
 ];
+// 능선: 넓게 뛰어오르는 가락. 바람처럼 올라갔다 천천히 내려온다
+const RIDGE = [
+  ['A', '3--5--7-----'], ['F', '6-5-3-----5-'], ['C', '5--7--8-----'], ['G', '7-6-4--.....'],
+  ['A', '7--8--9-----'], ['F', '9-8-7-----5-'], ['G', '6--7--8--9--'], ['C', '8--------...'],
+  ['F', '7--5--7-8---'], ['G', '9--8--6-----'], ['C', '8--7--5-7---'], ['A', '8-----5--...'],
+  ['D', '6--7--8--7--'], ['F', '7--5--3--5--'], ['G', '4--6--9--8--'], ['A', '7--------...'],
+];
 const CHORD = { C: [36, [60, 64, 67, 72]], F: [41, [60, 65, 69, 72]], G: [43, [59, 62, 67, 71]], A: [45, [60, 64, 69, 72]], D: [38, [62, 65, 69, 74]], E: [40, [59, 64, 67, 71]] };
 // 장구: x 북편(쿵), o 채편(덕), r 채 굴림(더러러), w 나무(목탁), . 쉼. 마디마다 돌려 쓴다.
 const JANG = ['x.ox.oxo.x.o', 'x.ox.ox.oxo.', 'x..xo.xo.x.r', 'x.oxo.x.oxoo'], FILL = ['x.oxoxxxoxxr', 'xx.xx.xoxoxo'];
@@ -67,6 +74,7 @@ const SCENE = {
   c3: { song: CHASE, bpm: 146, vol: 0.5, lead: 'v', arp: 0.5, bass: RUN, drum: RUSH, fill: true, buk: 6 },
   c4: { song: MOUNTAIN, bpm: 92, vol: 0.52, lead: 'f', arp: 0.35, bass: LONG, drum: HILL, fill: false, gong: 8 },
   c6: { song: RANCH, bpm: 112, vol: 0.5, lead: 'v', arp: 0.8, bass: BASS, drum: JANG, fill: true, shake: true, pad: true },
+  c7: { song: RIDGE, bpm: 120, vol: 0.5, lead: 'v', arp: 0.9, bass: BASS, drum: JANG, fill: true, shake: true, pad: true, key: 2 },
   c5: { song: LAKE, bpm: 124, vol: 0.52, lead: 'b', arp: 1, bass: BASS, drum: JANG, fill: true, gong: 8, buk: 6, pad: true, key: 2 },
 };
 // 말소리: 인물마다 [음 높이, 밝기, 길이(초), 억양 폭, 끝음(1보다 크면 올라감), 크기]. 모르는 인물은 id로 정한다
@@ -456,6 +464,8 @@ export function createAudio() {
         duck(0.35, 0.4); hit(kit.buk, t, 0.9, 0.8); hit(kit.kung, t + 0.09, 0.5, 1.3); hiss('bandpass', 300, 5000, t, 0.7, 0.6, { a: 0.03, q: 0.9 }); tone('sawtooth', 70, 240, t, 0.55, 0.24, { lp: 700, a: 0.02 });
         strum([60, 64, 67, 69, 72, 76, 79, 84], t + 0.02, 0.026, 0.42, { dur: 0.8 }); sparkle(91, t + 0.24, 0.5, 0.12); if (e.awake) { hit(kit.kung, t + 0.2, 0.7, 0.8); hit(kit.buk, t + 0.3, 0.8, 0.65); tone('sawtooth', 110, 330, t, 0.4, 0.2, { lp: 1200, a: 0.01 }); } break;
       case 'boostEnd': hiss('bandpass', 2600, 350, t, 0.45, 0.22); strum([72, 67, 60], t, 0.05, 0.2, { dur: 0.4 }); break;
+      case 'wind': hiss('bandpass', e.dir > 0 ? 500 : 1500, e.dir > 0 ? 1900 : 420, t, 0.9, 0.3, { q: 1.1, a: 0.25 }); pluck(e.dir > 0 ? 79 : 67, t + 0.1, 0.2, { dur: 0.5 }); break;
+      case 'glide': hiss('bandpass', 1200, 3200, t, 0.25, 0.2, { q: 1.4, a: 0.05 }); strum([76, 81], t, 0.05, 0.22, { dur: 0.4 }); break;
       case 'sheep': baa(t, 0.1); break;
       case 'dogStart': duck(0.4, 0.5); bark(t, 0.34); hit(kit.buk, t + 0.36, 0.4, 1); hit(kit.buk, t + 0.5, 0.5, 1); barkT = 1; break;
       case 'dogEscape': tone('sine', 900, 480, t, 0.35, 0.1); strum([72, 76, 79, 84], t + 0.06, 0.06, 0.42, { dur: 0.8 }); hit(kit.kung, t + 0.24, 0.4); break;

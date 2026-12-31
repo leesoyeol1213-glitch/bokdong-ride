@@ -1,5 +1,5 @@
 // 스테이지 데이터(stages.js)를 달릴 수 있는 길로 바꾼다. s = 출발점부터 길을 따라간 수평 거리(m).
-import { OBSTACLES } from './config.js';
+import { OBSTACLES, WIND } from './config.js';
 
 const smooth = (t) => t * t * (3 - 2 * t);
 
@@ -29,6 +29,9 @@ export function buildCourse(def) {
   const slope = (s) => (height(s) - height(s - 0.2)) / 0.2;
   const G = def.gaps;
   const gapAt = (s) => { for (let i = 0; i < G.length; i++) if (s > G[i][0] && s < G[i][1]) return G[i]; return null; };
+
+  const WZ = def.winds || []; // 바람 자리: [시작, 끝, 1(등바람) | -1(맞바람)]
+  const zoneAt = (s) => { for (let i = 0; i < WZ.length; i++) if (s > WZ[i][0] && s < WZ[i][1]) return i; return -1; }, windAt = (s) => { const i = zoneAt(s); return i < 0 ? 0 : WZ[i][2] * WIND.push; };
 
   // 평면 경로: 1m 간격 표
   const S0 = -80, N = def.length + 200, px = [], pz = [], pa = [];
@@ -75,5 +78,5 @@ export function buildCourse(def) {
 
   const sectionAt = (s) => { let r = def.sections[0]; for (const q of def.sections) if (s >= q.s) r = q; return r; };
   const movers = obstacles.flatMap((o, i) => (o.move ? [i] : [])); // 양처럼 스스로 움직이는 것
-  return { def, movers, base, height, slope, gapAt, pose, obstacles, apples, sectionAt, length: def.length, finish: def.length - 100 };
+  return { def, zoneAt, windAt, winds: WZ, movers, base, height, slope, gapAt, pose, obstacles, apples, sectionAt, length: def.length, finish: def.length - 100 };
 }

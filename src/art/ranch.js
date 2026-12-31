@@ -30,3 +30,19 @@ export function blades(b) { // 원점 = 회전축, 앞은 +Z
   b.sph(0, 0, 0.1, 0.55, 0.55, 0.7, 0xffffff, 0xe4e4f4, { d: 2 });
   for (let k = 0; k < 3; k++) b.in(0, 0, 0, () => b.path([[0, 0.2, 0], [0.12, 2.4, 0], [0.1, 6, 0], [0, 10.4, 0]], [[0.12, 0.3], [0.13, 0.62], [0.09, 0.42], [0.04, 0.1]].map(([t, w]) => [t, w]), 8, [0xffffff, 0xffffff, 0xffffff, 0xffb0a4], { up: [0, 0, 1] }), { rz: k * TAU / 3 });
 }
+// ── 풍차 능선(c7): 바람개비. 파랑은 등바람, 산호는 맞바람
+export const WINDY = { 1: [0x5cc4f8, 0xc8f0ff], '-1': [0xff7a68, 0xffd8c4] };
+export function pinhead(b, [c, l], k = 1) { // 원점 = 회전축, 앞은 -X(달려오는 복동이 쪽)
+  for (let i = 0; i < 4; i++) b.in(0, 0, 0, () => { b.sph(-0.02, 0.27 * k, 0.12 * k, 0.05 * k, 0.24 * k, 0.17 * k, i & 1 ? l : c, i & 1 ? l : c, { d: 2 }); b.sph(-0.05, 0.16 * k, 0.02 * k, 0.045 * k, 0.17 * k, 0.08 * k, 0xffffff, l, { d: 1 }); }, { rx: i * TAU / 4 });
+  b.sph(-0.09 * k, 0, 0, 0.07 * k, 0.085 * k, 0.085 * k, 0xffe07a, 0xf0b040, { d: 2 });
+}
+export function windPole(b, [c, l], dir) { // 바람 자리의 시작을 알리는 장대와 바람 자루
+  b.path([[0, -0.2, 0], [0, 4.7, 0]], [0.1, 0.075], 12, 0xffffff); for (const y of [0.7, 1.5, 2.3, 3.1]) b.path([[0, y, 0], [0, y + 0.36, 0]], 0.108, 12, c); b.sph(0, 4.78, 0, 0.13, 0.13, 0.13, 0xffe07a, 0xf0b040, { d: 2 });
+  const P = [0, 0.45, 0.9, 1.35, 1.8, 2.2]; for (let i = 0; i < 5; i++) b.path([[dir * (0.12 + P[i]), 4.4 - P[i] * 0.06, 0], [dir * (0.12 + P[i + 1]), 4.4 - P[i + 1] * 0.06, 0]], [0.36 - i * 0.045, 0.32 - i * 0.045], 14, i & 1 ? 0xffffff : c, { up: [0, 1, 0] });
+}
+export function spinGate(b) { // 바람개비를 매단 줄. 숙여서 지난다
+  for (const z of [-2.75, 2.75]) { b.path([[0, -0.1, z], [0, 3.35, z]], 0.09, 14, 0xffffff); for (let i = 0; i < 3; i++) b.path([[0, 0.5 + i * 0.95, z], [0, 0.86 + i * 0.95, z]], 0.098, 14, [0xffb84a, 0x7cd8a4, 0xb89cf8][i]); b.sph(0, 3.45, z, 0.15, 0.15, 0.15, 0xffe07a, 0xe0982a, { d: 2 }); }
+  b.path(Array.from({ length: 9 }, (_, i) => { const u = i / 4 - 1; return [0, 3.0 - 0.32 * (1 - u * u), u * 2.75]; }), 0.035, 7, 0x7a6a8c);
+  const C = [[0xffb84a, 0xffecc0], [0x7cd8a4, 0xd8f8dc], [0xb89cf8, 0xe8dcff], [0xff94b4, 0xffdce8], [0x5cc4f8, 0xc8f0ff]];
+  for (let i = 0; i < 5; i++) { const u = (i - 2) / 2.35, y = 3.0 - 0.32 * (1 - u * u) - 0.62; b.path([[0, y + 0.62, u * 2.75], [0, y, u * 2.75]], 0.022, 6, 0x7a6a8c); b.in(-0.03, y, u * 2.75, () => pinhead(b, C[i], 1.18), { rx: i * 0.5 }); }
+}
