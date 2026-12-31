@@ -39,8 +39,8 @@ function use(w, r) {
   emit(w, 'use', r, { item: k });
   if (k === 'apple') { r.boost = B.boostT; r.slow = 0; }
   else if (k === 'basket') r.shield = B.shieldT;
-  else if (k === 'jar') w.things.push({ id: w.nid++, type: 'jar', s: r.s - 1.9, x: laneX(r.lane), lane: r.lane, by: r.i, life: B.jarLife });
-  else if (k === 'banner') { const a = clamp(r.lane - 1, 0, B.lanes - 3); w.things.push({ id: w.nid++, type: 'banner', s: r.s - 3.2, x: laneX(a + 1), lane: a + 1, by: r.i, life: B.bannerLife, age: 0 }); }
+  else if (k === 'jar') w.things.push({ id: w.nid++, type: 'jar', s: r.s - B.dropBack, x: laneX(r.lane), lane: r.lane, by: r.i, life: B.jarLife });
+  else if (k === 'banner') { const a = clamp(r.lane - 1, 0, B.lanes - 3); w.things.push({ id: w.nid++, type: 'banner', s: r.s - B.dropBack, x: laneX(a + 1), lane: a + 1, by: r.i, life: B.bannerLife, age: 0 }); }
   else if (k === 'cloud') { for (const o of w.riders) if (o.rank < r.rank && racing(o)) { if (o.shield > 0) { o.shield = 0; emit(w, 'block', o, { by: r.i, kind: 'cloud' }); } else { o.slow = B.slowT; emit(w, 'rain', o, { by: r.i }); } } }
   else if (k === 'gayageum') w.things.push({ id: w.nid++, type: 'wave', s: r.s, x: r.x, by: r.i, life: B.waveT });
   else if (k === 'fish') { if (ahead && racing(ahead)) { w.things.push({ id: w.nid++, type: 'fish', s: r.s + 1.4, x: r.x, by: r.i, to: ahead.i, life: B.fishT, v: r.v + 6 }); emit(w, 'chased', ahead, { by: r.i, kind: 'fish' }); } else r.boost = Math.max(r.boost, 0.9); } // 1등이면 고등어가 끌어 준다
@@ -82,7 +82,7 @@ function brain(w, r, dt) {
   let best = danger(w, r, r.lane) - 0.4, dir = 0; for (const d of rand(w) < 0.5 ? [-1, 1] : [1, -1]) { const l = r.lane + d; if (l < 0 || l >= B.lanes) continue; const c = danger(w, r, l) + (taken(w, r, l, B.reach) ? (w.t > 3 && rand(w) < r.mean * (0.5 + r.skill * 0.5) ? -3 : 2.5) : 0); /* 성깔(mean)에 따라 일부러 밀친다 */ if (c < best) { best = c; dir = d; } } out.move = dir;
   if (r.item && r.roll <= 0) { // 쓸 만한 때를 조금 기다린다
     r.hold += 0.25; const near = (f, a, b) => w.riders.some((o) => o !== r && racing(o) && f(o) && Math.abs(o.s - r.s) > a && Math.abs(o.s - r.s) < b);
-    const good = r.item === 'jar' ? near((o) => o.s < r.s && o.lane === r.lane, 2, 14) : r.item === 'banner' ? near((o) => o.s < r.s, 3, 20) : r.item === 'gayageum' ? near(() => true, 0, 16) : r.item === 'fish' ? r.rank > 1 && w.order[r.rank - 2].s - r.s < 40 : r.item === 'dog' ? near(() => true, 0, B.dogR - 3) : r.item === 'apple' ? r.slow > 0 || r.hold > 0.8 : r.item === 'basket' ? w.things.some((t) => (t.type === 'dog' || t.type === 'fish') && t.to === r.i) || r.hold > 2 : true;
+    const good = r.item === 'jar' ? near((o) => o.s < r.s && o.lane === r.lane, 2, 14) : r.item === 'banner' ? near((o) => o.s < r.s, 1.5, 20) : r.item === 'gayageum' ? near(() => true, 0, 16) : r.item === 'fish' ? r.rank > 1 && w.order[r.rank - 2].s - r.s < 40 : r.item === 'dog' ? near(() => true, 0, B.dogR - 3) : r.item === 'apple' ? r.slow > 0 || r.hold > 0.8 : r.item === 'basket' ? w.things.some((t) => (t.type === 'dog' || t.type === 'fish') && t.to === r.i) || r.hold > 2 : true;
     if ((good && r.hold > 0.5 + (1 - r.skill)) || r.hold > (r.item2 ? 2.5 : 5)) { out.item = true; r.hold = 0; }
   }
   return out;
@@ -120,13 +120,14 @@ export function stepBattle(w, inputs = {}, dt = DT) {
     if (o.lane === r.lane) { r.v = Math.min(r.v, o.v); r.s = Math.min(r.s, Math.max(r.s - 0.05, o.s - 1.7)); }
   }
   rank(w);
-  for (const b of w.boxes) { if (b.back > 0) { b.back = Math.max(0, b.back - dt); continue; } const r = w.order.find((q) => racing(q) && Math.abs(q.s - b.s) < 0.9 && Math.abs(q.x - b.x) < 0.6 && up(w, q) < 1.7); if (!r) continue; b.back = B.boxBack; emit(w, 'box', r, { s: b.s, x: b.x });
+  for (const b of w.boxes) { if (b.back > 0) { b.back = Math.max(0, b.back - dt); continue; } let r = null; for (const q of w.order) if (racing(q) && Math.abs(q.s - b.s) < 0.9 && Math.abs(q.x - b.x) < (r ? Math.abs(r.x - b.x) : B.boxX) && up(w, q) < 1.7) r = q; if (!r) continue; // 가장 가까이 지나는 사람이 먹는다
+    b.back = B.boxBack; emit(w, 'box', r, { s: b.s, x: b.x });
     if (!r.item2) { const T = WEIGHT[r.rank === 1 ? 0 : r.rank <= 3 ? 1 : r.rank <= 6 ? 2 : 3]; let k = rand(w) * Object.values(T).reduce((a, v) => a + v, 0); for (const id in T) if ((k -= T[id]) < 0) { if (r.item) { r.item2 = id; r.roll2 = B.rollT; } else { r.item = id; r.roll = B.rollT; r.hold = 0; } break; } } }
   for (const a of w.apples) { if (a.back > 0) { a.back = Math.max(0, a.back - dt); continue; } for (const r of w.riders) if (r.human && racing(r) && Math.abs(r.s - a.s) < 0.8 && Math.abs(r.x - a.x) < 0.6 && up(w, r) < 1.3) { r.apples++; a.back = 1e9; emit(w, 'apple', r, { s: a.s, x: a.x }); } }
   for (const t of w.things) {
     t.life -= dt;
     if (t.type === 'jar') for (const r of w.riders) if (t.life > 0 && racing(r) && Math.abs(r.s - t.s) < 0.75 && Math.abs(r.x - t.x) < 0.62 && up(w, r) < 0.85) { t.life = 0; emit(w, 'break', r, { s: t.s, x: t.x, kind: 'jar' }); hurt(w, r, t.by, 'jar'); }
-    if (t.type === 'banner') { t.age += dt; if (t.age > 0.25) for (const r of w.riders) if (t.life > 0 && racing(r) && Math.abs(r.s - t.s) < 0.7 && Math.abs(r.x - t.x) < B.laneW * 1.45 && up(w, r) < B.bannerH) { t.life = 0; emit(w, 'break', r, { s: t.s, x: t.x, kind: 'banner' }); hurt(w, r, t.by, 'banner'); } }
+    if (t.type === 'banner') { t.age += dt; for (const r of w.riders) if (t.life > 0 && racing(r) && Math.abs(r.s - t.s) < 0.7 && Math.abs(r.x - t.x) < B.laneW * 1.45 && up(w, r) < B.bannerH) { t.life = 0; emit(w, 'break', r, { s: t.s, x: t.x, kind: 'banner' }); hurt(w, r, t.by, 'banner'); } }
     if (t.type === 'wave') { const o = w.riders[t.by]; t.s = o.s; t.x = o.x; if (t.life <= 0) { emit(w, 'wave', o); for (const r of w.riders) if (r !== o && racing(r) && Math.abs(r.s - o.s) < B.waveR) { if (up(w, r) > 0.35) emit(w, 'dodge', r, { by: t.by, kind: 'wave' }); else hurt(w, r, t.by, 'wave'); } } }
     if (t.type === 'fish') { const r = w.riders[t.to]; t.v += (r.v + B.fishV - t.v) * Math.min(1, dt * 4); t.s += t.v * dt; t.x += clamp(r.x - t.x, -B.fishX * dt, B.fishX * dt); if (r.time) t.life = 0; // 천천히 휘므로 막판에 줄을 바꾸거나 뛰면 피한다
       if (t.life > 0 && t.s >= r.s - 0.6) { t.life = 0; if (Math.abs(t.x - r.x) > 0.65 || up(w, r) > B.fishH) emit(w, 'dodge', r, { by: t.by, kind: 'fish' }); else hurt(w, r, t.by, 'fish'); } }

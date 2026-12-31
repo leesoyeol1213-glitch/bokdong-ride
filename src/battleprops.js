@@ -31,7 +31,7 @@ export function createProps(THREE, { low = false } = {}) {
     for (const t of w.things) {
       if (!see(t.s)) continue;
       if (t.type === 'jar') set(jar, C, t.s, t.x, 0, { ry: t.id });
-      if (t.type === 'banner') set(banner, C, t.s, t.x, 0, { k: Math.min(1, 0.2 + t.age * 3.2) });
+      if (t.type === 'banner') set(banner, C, t.s, t.x, 0, { k: Math.min(1, 0.35 + t.age * 6) });
       if (t.type === 'fish') set(fish, C, t.s, t.x, 0.85 + Math.sin(time * 9 + t.id) * 0.05, { ry: Math.sin(time * 22 + t.id) * 0.16, k: 1.45 });
       if (t.type === 'dog' && nd < (low ? 2 : 3) && t.s > s0 - 9) { const d = dogs[nd++], o = C.pose(t.s, t.x); d.group.visible = true; d.group.position.set(o.x, C.height(t.s), o.z); d.group.rotation.y = -o.ang; d.update(dt); }
       if (t.type === 'wave' && nw < 2) { const r = waves[nw++], o = C.pose(t.s, t.x), k = 1 - t.life / B.waveT; r.visible = true; r.position.set(o.x, C.height(t.s) + 0.35, o.z); r.scale.setScalar(1 + k * k * 17); r.material.opacity = 0.35 + 0.55 * k; }
