@@ -4,10 +4,11 @@ import { buildCourse } from './course.js';
 import { createWorld } from './world.js';
 import { createState } from './sim.js';
 import { tune } from './garage.js';
-import { CAST } from './story.js';
+import { CAST, WAKE_LINES } from './story.js';
 import { TRACKS } from './tracks.js';
 import { createBattle, stepBattle, PRIZE } from './battle.js';
 import { createRacers, RACERS, FACES, HIDDEN, colorOf } from './racers.js';
+import { WILD } from './art/wild.js';
 import { createProps } from './battleprops.js';
 import { createBattleUI } from './battleui.js';
 import { openLink, makeRoom } from './link.js';
@@ -22,7 +23,7 @@ const nameOf = (id) => CAST[id].name;
 export const LEVELS = [['쉬움', 0.3], ['보통', 0.55], ['매움', 0.85]];
 
 export function createBattleMode({ THREE, scene, view, audio, portraits, save, low, calm, host, later, onExit }) {
-  let on = false, phase = 'off', w = null, course = null, world = null, racers = null, props = null, vis = null, acc = 0, time = 0, prev = [], shown = [], me = 0, camY = 0, camX = 0, camS = 0, fov = 60, shake = 0, freeze = 0, endAt = 0, paid = 0, best = null, seed = 0;
+  let on = false, phase = 'off', w = null, course = null, world = null, racers = null, props = null, vis = null, acc = 0, time = 0, prev = [], shown = [], me = 0, camY = 0, camX = 0, camS = 0, fov = 60, shake = 0, freeze = 0, endAt = 0, paid = 0, best = null, seed = 0, mineWild = '', said = 0;
   let link = null, room = null, net = null, names = [], nick = '', lobbyOK = false, menu = false, final = null, asked = null, faces = null, shade = null, found = false; // 온라인: 연결, 방 소식, 경기 맞추기
   let pick = { who: 'bokdong', level: 1 }; try { const d = JSON.parse(localStorage.getItem(KEY)); if (FACES.includes(d?.who)) pick.who = d.who; if (LEVELS[d?.level]) pick.level = d.level; best = d?.best || null; nick = cleanName(d?.nick) || ''; } catch { /* 처음 */ }
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...pick, best, nick })); } catch { /* 저장 불가 */ } };
@@ -72,10 +73,10 @@ export function createBattleMode({ THREE, scene, view, audio, portraits, save, l
     later(() => {
       if (far && !link) return; drop(); const others = FACES.filter((q) => q !== pick.who); seed = opt.seed ?? (Math.random() * 1e9) | 0; for (let i = others.length - 1, s = seed; i > 0; i--) { s = Math.imul(s ^ s >>> 13, 1274126177) >>> 0; const j = s % (i + 1); [others[i], others[j]] = [others[j], others[i]]; }
       const ids = far ? opt.ids : [pick.who, ...others.slice(0, 7)]; course = buildCourse(TRACKS[0]); view.setCourse(course);
-      world = createWorld(THREE, scene, course, { low }); racers = createRacers(THREE, ids, { low }); props = createProps(THREE, { low }); scene.add(racers.root, props.root);
+      world = createWorld(THREE, scene, course, { low }); racers = createRacers(THREE, ids, { low }); props = createProps(THREE, { low }); scene.add(racers.root, props.root); const my = ids[far ? opt.me : 0] + '!'; mineWild = portraits.prepare([{ who: my, mood: 'shout' }])[my].shout;
       w = createBattle(course, { ids, humans: far ? opt.humans : [0], seed, level: far ? opt.level : LEVELS[pick.level][1] }); me = far ? opt.me : 0; shown = w.riders.map((r) => ({ ...r })); prev = w.riders.map((r) => ({ s: r.s, x: r.x, y: r.y }));
       vis = createState(course, 0, tune('first', {})); acc = freeze = shake = endAt = paid = 0; camX = 0; camS = w.riders[me].s; camY = w.riders[me].y; queue.move.length = queue.jump = queue.item = 0; world.reset(vis);
-      const undo = world.warm(); for (const s of [0, course.finish * 0.6]) { Object.assign(vis, { s, y: course.height(s), v: 0 }); for (const r of shown) Object.assign(r, { s: s + r.i, y: course.height(s + r.i) }); racers.update(shown, course, 0, 0); props.warm(shown[0], course); camera(shown[0], 0.02, true); world.update(vis, 0, time, cam); view.render(); } undo();
+      const undo = world.warm(); ids.forEach((_, i) => racers.wake(i)); /* 각성 모습도 미리 한 번 그려 둔다 */ for (const s of [0, course.finish * 0.6]) { Object.assign(vis, { s, y: course.height(s), v: 0 }); for (const r of shown) Object.assign(r, { s: s + r.i, y: course.height(s + r.i) }); racers.update(shown, course, 0, 0); props.warm(shown[0], course); camera(shown[0], 0.02, true); world.update(vis, 0, time, cam); view.render(); racers.calm(); } undo();
       shown.forEach((r, i) => Object.assign(r, w.riders[i])); phase = 'race'; audio.setScene('c3'); ui.loading(false);
       ui.race({ riders: ids.map((id, i) => ({ id, name: label(i), color: colorOf(id), me: i === me, human: !!names[i] })), total: w.riders.length, touch: low }); if (ids.includes(HIDDEN)) ui.toast(me === ids.indexOf(HIDDEN) ? '어둠의 라이더, 다크 출전!' : '다크가 나타났다!'); audio.music(true);
       if (far) { net = createNetRace(w, me, { say: link.say, rtt: () => link?.rtt ?? 0.1, play: event, late: ui.late }); ui.waiting(true); link.say({ t: 'ready' }); }
@@ -91,7 +92,7 @@ export function createBattleMode({ THREE, scene, view, audio, portraits, save, l
     if (e.type === 'apple') { snd('apple', { i: 0 }); view.burst(at(e.s, e.x, course.height(e.s) + 0.8), 5, { colors: ['#ff5a4d', '#ffd84d'], spread: 2, up: 3, size: 0.08, life: 0.4, fwd: r.v * 0.8 }); }
     if (e.type === 'box') { if (mine) snd('npc'); if (near) view.burst(at(e.s, e.x, course.height(e.s) + 0.8), 12, { colors: ['#dca258', '#ffd84d', '#ff5a4d'], spread: 3, up: 4, size: 0.12, life: 0.5, fwd: r.v * 0.7 }); }
     if (e.type === 'got' && mine) snd('equip');
-    if (e.type === 'use') { if (mine) ui.used(); if (e.item === 'apple' && near) { if (mine) { snd('boost'); shake = 0.4; } view.burst(P, 18, { colors: ['#ff7a2f', '#ffd84d', '#ffffff'], spread: 5, up: 4, size: 0.14, life: 0.5 }); } else if (e.item === 'gayageum' && near) snd('gayageum'); else if (e.item === 'fish' && near) { snd('near'); view.burst(P, 10, { colors: ['#ffffff', '#ffb03a', '#d8e6f2'], spread: 3, up: 2, size: 0.14, life: 0.45 }); } else if (mine) snd(e.item === 'dog' ? 'dogStart' : 'select'); if (!mine && ['cloud', 'gayageum'].includes(e.item) && near) ui.toast(`${other(e.who)}: ${e.item === 'cloud' ? '먹구름' : '가야금'}!`); }
+    if (e.type === 'use') { if (mine) ui.used(); if (e.item === 'apple') wake(r, mine, near, P, snd); else if (e.item === 'gayageum' && near) snd('gayageum'); else if (e.item === 'fish' && near) { snd('near'); view.burst(P, 10, { colors: ['#ffffff', '#ffb03a', '#d8e6f2'], spread: 3, up: 2, size: 0.14, life: 0.45 }); } else if (mine) snd(e.item === 'dog' ? 'dogStart' : 'select'); if (!mine && ['cloud', 'gayageum'].includes(e.item) && near) ui.toast(`${other(e.who)}: ${e.item === 'cloud' ? '먹구름' : '가야금'}!`); }
     if (e.type === 'chased' && mine) { snd(e.kind === 'fish' ? 'near' : 'dogStart'); ui.toast(e.kind === 'fish' ? `${other(e.by)}${josa(other(e.by))} 고등어를 쐈다!` : `${other(e.by)}의 누룽지가 달려든다!`, 'bad'); }
     if (e.type === 'rain' && mine) { snd('splash'); ui.toast(`${other(e.by)}의 먹구름!`, 'bad'); }
     if (e.type === 'break' && near) { snd(mine ? 'hit' : 'smash'); view.burst(at(e.s, e.x, course.height(e.s) + 0.7), 22, { colors: e.kind === 'jar' ? ['#7a4a34', '#a86a48', '#4a2c22'] : ['#ffffff', '#d8362c', '#fff0d8'], spread: 5, up: 6, size: 0.17, life: 0.7, fwd: r.v * 0.5 }); }
@@ -101,6 +102,12 @@ export function createBattleMode({ THREE, scene, view, audio, portraits, save, l
     if (e.type === 'shove' || e.type === 'slam') { const o = w.riders[e.to], hard = e.type === 'slam', me2 = mine || e.to === me; if (Math.abs(o.s - w.riders[me].s) < 30) view.burst(at((r.s + o.s) / 2, (r.x + o.x) / 2, o.y + 0.9), hard ? 12 : 7, { colors: ['#ffffff', '#ffd84d', '#ff9f45'], spread: 3.5, up: 3, size: 0.1, life: 0.35, fwd: o.v });
       if (me2) { snd('land', { impact: hard ? 16 : 11, air: 0.3 }); if (hard) snd('smash'); shake = Math.max(shake, e.to === me ? (hard ? 0.85 : 0.6) : 0.4); } if (mine) ui.toast(hard ? `${label(o.i)}${eul(label(o.i))} 길가로 몰았다!` : `${label(o.i)}${eul(label(o.i))} 밀어냈다!`, 'good'); else if (e.to === me) ui.toast(`${label(r.i)}${josa(label(r.i))} 밀쳤다!`, 'bad'); }
     if (e.type === 'finish') { if (mine) { snd('finish'); mineIn(e.rank || r.rank); for (let k = 0; k < 3; k++) view.burst(at(r.s + 4 + k * 3, 0, r.y + 3), 30, { colors: ['#ff5a4d', '#ffd84d', '#4fb3e8', '#6cc46a', '#ffffff'], spread: 5, up: 7, size: 0.12, life: 2.2, g: 5, fwd: 4, area: 2 }); } }
+  }
+  // 각성: 사과를 쓰면 부스터 동안 저마다의 모습으로 바뀐다. 나는 얼굴이 크게 나오고, 친구는 이름표로 외친다
+  function wake(r, mine, near, P, snd) {
+    racers.wake(r.i); if (!near) return; const L = WAKE_LINES[r.id], line = L[said++ % L.length], c = WILD[r.id].fire.map((v) => '#' + v.toString(16).padStart(6, '0'));
+    if (mine) { snd('boost', { awake: true }); shake = 0.55; ui.wake(mineWild, line, c); } else ui.say(r.i, line);
+    view.burst(P, mine ? 18 : 12, { colors: [...c, '#ffffff'], spread: 6, up: 5, size: 0.12, life: 0.55, fwd: r.v * 0.6 });
   }
   let myRank = 0; function mineIn(rank) { if (paid) return; myRank = rank; endAt = time + 2.6; paid = w.riders[me].apples + PRIZE[rank - 1]; ui.done(rank); }
   const josa = (n) => { const c = n.charCodeAt(n.length - 1) - 0xac00; return c >= 0 && c < 11172 ? (c % 28 ? '이' : '가') : '이(가)'; };

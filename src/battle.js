@@ -2,7 +2,7 @@
 import { B, DT } from './config.js';
 
 export const ITEMS = {
-  apple: { name: '충주 사과', tip: '바로 가속!' }, fish: { name: '고등어 미사일', tip: '앞사람에게 날아가요' }, dog: { name: '누룽지', tip: '가까운 자전거를 물어요' }, jar: { name: '장독', tip: '내 뒤에 내려놓기' },
+  apple: { name: '충주 사과', tip: '각성해서 확 달려요!' }, fish: { name: '고등어 미사일', tip: '앞사람에게 날아가요' }, dog: { name: '누룽지', tip: '가까운 자전거를 물어요' }, jar: { name: '장독', tip: '내 뒤에 내려놓기' },
   banner: { name: '현수막', tip: '뒤쪽 세 줄 막기' }, cloud: { name: '먹구름', tip: '앞선 모두가 느려져요' }, basket: { name: '소쿠리', tip: '한 번 막아 줘요' }, gayageum: { name: '가야금', tip: '주변 모두 휘청!' },
 };
 const WEIGHT = [ // 등수가 낮을수록 센 아이템

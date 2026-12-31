@@ -38,9 +38,10 @@ const POSE = {
   happy: { R: [[0.06, 0.87, 0.335], [0.13, 1.09, 0.385], 'open'] },
   surprised: { R: [[0.0, 0.85, 0.27], [0.19, 0.98, 0.225], 'open'], L: 1 },
   determined: { R: [[0.03, 0.83, 0.265], [0.2, 0.955, 0.165], 'fist'] },
+  shout: { R: [[0.06, 0.87, 0.31], [0.2, 1.06, 0.3], 'fist'] }, // 각성
   sad: { R: [[-0.01, 0.84, 0.222], [0.1, 0.68, 0.16], 'relax'] },
 };
-const HEADT = { normal: [0, 0], happy: [0.05, 0.05], surprised: [0.05, 0], determined: [-0.05, 0], sad: [-0.13, -0.03] };
+const HEADT = { normal: [0, 0], happy: [0.05, 0.05], surprised: [0.05, 0], determined: [-0.05, 0], shout: [0.02, 0.04], sad: [-0.13, -0.03] };
 
 export function createPerson(THREE, id, { U, q: fine = 1 } = {}) { // q: 세밀함. 휴대폰의 길가 사람은 0.8
   if (id === 'dog') return createDogPortrait(THREE, { U });
