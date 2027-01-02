@@ -10,6 +10,7 @@ import { createBattle, stepBattle, PRIZE } from './battle.js';
 import { createRacers, RACERS, FACES, HIDDEN, colorOf } from './racers.js';
 import { WILD, awoken } from './art/wild.js';
 import { createProps } from './battleprops.js';
+import { createRush } from './rush.js';
 import { createBattleUI } from './battleui.js';
 import { openLink, makeRoom } from './link.js';
 import { createNetRace } from './netrace.js';
@@ -18,13 +19,13 @@ import { CODE } from './net.js';
 import { KAKAO, openOutside, copyText } from './inapp.js';
 import { base } from './online.js';
 
-const KEY = 'bokdong-ride-battle', mix = (a, b, t) => a + (b - a) * t, ease = (r, dt) => 1 - Math.exp(-r * dt);
+const KEY = 'bokdong-ride-battle', mix = (a, b, t) => a + (b - a) * t, ease = (r, dt) => 1 - Math.exp(-r * dt), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const nameOf = (id) => CAST[id].name;
 export const LEVELS = [['쉬움', 0.3], ['보통', 0.55], ['매움', 0.85]];
 
 const hexOf = (v) => '#' + v.toString(16).padStart(6, '0');
 export function createBattleMode({ THREE, scene, view, audio, portraits, save, low, calm, host, later, onExit }) {
-  let on = false, phase = 'off', w = null, course = null, world = null, racers = null, props = null, vis = null, acc = 0, time = 0, prev = [], shown = [], me = 0, camY = 0, camX = 0, camS = 0, fov = 60, shake = 0, freeze = 0, endAt = 0, paid = 0, best = null, seed = 0, mineWild = '', said = 0;
+  let on = false, phase = 'off', w = null, course = null, world = null, racers = null, props = null, rush = null, vis = null, acc = 0, time = 0, prev = [], shown = [], me = 0, camY = 0, camX = 0, camS = 0, fov = 60, shake = 0, freeze = 0, endAt = 0, paid = 0, best = null, seed = 0, mineWild = '', said = 0;
   let link = null, room = null, net = null, names = [], nick = '', lobbyOK = false, menu = false, final = null, asked = null, faces = null, shade = null, found = false; // 온라인: 연결, 방 소식, 경기 맞추기
   let pick = { who: 'bokdong', level: 1 }; try { const d = JSON.parse(localStorage.getItem(KEY)); if (FACES.includes(d?.who)) pick.who = d.who; if (LEVELS[d?.level]) pick.level = d.level; best = d?.best || null; nick = cleanName(d?.nick) || ''; } catch { /* 처음 */ }
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...pick, best, nick })); } catch { /* 저장 불가 */ } };
@@ -68,17 +69,17 @@ export function createBattleMode({ THREE, scene, view, audio, portraits, save, l
   document.addEventListener('visibilitychange', () => { link?.say({ t: 'away', v: +document.hidden }); });
 
   function choose(then) { hangUp(); phase = 'pick'; audio.setScene('map'); ui.loading(true); later(() => { drop(); portrait(); ui.loading(false); if (then) return then(); asked = null; mark(null); menuPick(); }); }
-  function drop() { racers?.dispose(); props?.dispose(); world?.dispose(); racers = props = world = w = null; }
+  function drop() { racers?.dispose(); props?.dispose(); rush?.dispose(); world?.dispose(); racers = props = rush = world = w = null; }
   function close() { hangUp(); asked = null; mark(null); on = false; phase = 'off'; ui.hide(); drop(); audio.music(false); onExit(); }
   function begin(opt = {}) { // opt.ids가 있으면 온라인 경기
     const far = !!opt.ids; phase = 'load'; final = null; menu = false; net = null; names = far ? opt.names : []; ui.loading(true); audio.music(false);
     later(() => {
       if (far && !link) return; drop(); const others = FACES.filter((q) => q !== pick.who); seed = opt.seed ?? (Math.random() * 1e9) | 0; for (let i = others.length - 1, s = seed; i > 0; i--) { s = Math.imul(s ^ s >>> 13, 1274126177) >>> 0; const j = s % (i + 1); [others[i], others[j]] = [others[j], others[i]]; }
       const ids = far ? opt.ids : [pick.who, ...others.slice(0, 7)]; course = buildCourse(TRACKS[0]); view.setCourse(course);
-      world = createWorld(THREE, scene, course, { low }); racers = createRacers(THREE, ids, { low }); props = createProps(THREE, { low }); scene.add(racers.root, props.root); const my = ids[far ? opt.me : 0]; mineWild = wildFace(my);
+      world = createWorld(THREE, scene, course, { low }); racers = createRacers(THREE, ids, { low }); props = createProps(THREE, { low }); scene.add(racers.root, props.root); if (!calm) { rush = createRush(THREE, { low }); scene.add(rush.root); } const my = ids[far ? opt.me : 0]; mineWild = wildFace(my);
       w = createBattle(course, { ids, humans: far ? opt.humans : [0], seed, level: far ? opt.level : LEVELS[pick.level][1] }); me = far ? opt.me : 0; shown = w.riders.map((r) => ({ ...r })); prev = w.riders.map((r) => ({ s: r.s, x: r.x, y: r.y }));
       vis = createState(course, 0, tune('first', {})); acc = freeze = shake = endAt = paid = 0; camX = 0; camS = w.riders[me].s; camY = w.riders[me].y; queue.move.length = queue.jump = queue.item = 0; world.reset(vis);
-      const undo = world.warm(); ids.forEach((_, i) => racers.wake(i)); /* 각성 모습도 미리 한 번 그려 둔다 */ for (const s of [0, course.finish * 0.6]) { Object.assign(vis, { s, y: course.height(s), v: 0 }); for (const r of shown) Object.assign(r, { s: s + r.i, y: course.height(s + r.i) }); racers.update(shown, course, 0, 0); props.warm(shown[0], course); camera(shown[0], 0.02, true); world.update(vis, 0, time, cam); view.render(); racers.calm(); } undo();
+      const undo = world.warm(); rush?.show(true); ids.forEach((_, i) => racers.wake(i)); /* 각성 모습도 미리 한 번 그려 둔다 */ for (const s of [0, course.finish * 0.6]) { Object.assign(vis, { s, y: course.height(s), v: 0 }); for (const r of shown) Object.assign(r, { s: s + r.i, y: course.height(s + r.i) }); racers.update(shown, course, 0, 0); props.warm(shown[0], course); camera(shown[0], 0.02, true); world.update(vis, 0, time, cam); view.render(); racers.calm(); } undo(); rush?.show(false);
       shown.forEach((r, i) => Object.assign(r, w.riders[i])); phase = 'race'; audio.setScene('c3'); ui.loading(false);
       ui.race({ riders: ids.map((id, i) => ({ id, name: label(i), color: colorOf(id), me: i === me, human: !!names[i] })), total: w.riders.length, touch: low }); if (ids.includes(HIDDEN)) ui.toast(me === ids.indexOf(HIDDEN) ? '어둠의 라이더, 다크 출전!' : '다크가 나타났다!'); audio.music(true);
       if (far) { net = createNetRace(w, me, { say: link.say, rtt: () => link?.rtt ?? 0.1, play: event, late: ui.late }); ui.waiting(true); link.say({ t: 'ready' }); }
@@ -117,13 +118,14 @@ export function createBattleMode({ THREE, scene, view, audio, portraits, save, l
   const HIT = { jar: (n) => (n === '나' ? '내가 놓은 장독이었다…' : `${n}의 장독에 걸렸다!`), banner: (n) => (n === '나' ? '내 현수막에 감겼다…' : `${n}의 현수막에 감겼다!`), fish: (n) => `${n}의 고등어에 맞았다!`, dog: (n) => `${n}의 누룽지에게 물렸다!`, wave: (n) => `${n}의 가야금에 휘청!` };
 
   function camera(r, dt, snap) {
-    const tall = cam.aspect < 1, back = tall ? 7.6 : 6.4, up = tall ? 3.9 : 3.1; if (snap) { camS = r.s; camY = r.y; camX = r.x; fov = tall ? 70 : 58; }
+    const tall = cam.aspect < 1, back = tall ? 7.4 : 6.1, up = tall ? 3.8 : 2.85; if (snap) { camS = r.s; camY = r.y; camX = r.x; fov = tall ? 70 : 58; }
     camS = r.s; camX += (r.x - camX) * ease(6, dt); const h = course.height(r.s); camY += (h + Math.max(0, r.y - h) * 0.35 - camY) * ease(10, dt); shake = Math.max(0, shake - dt * 2.6);
     const intro = w.t < 0 ? 1 - Math.min(1, Math.max(0, (w.t + B.countdown - 0.5) / 1.7)) : r.time && endAt ? Math.min(1, Math.max(0, (time - endAt + 2.4) / 1.6)) : 0, k = intro * intro * (3 - 2 * intro); // 시작과 끝에는 앞에서 얼굴을 보여 준다
     const a = Math.PI * (1 - k), rad = mix(back, tall ? 7.6 : 6, k), p = course.pose(camS + Math.cos(a) * rad + (w.t < 0 ? k * 1.5 : 0), camX * 0.8 * (1 - k) + Math.sin(a) * rad * 0.7 + k * 1.4), q = course.pose(camS + mix(tall ? 7 : 8, 0, k), camX * 0.55);
     cam.position.set(p.x, Math.max(camY + mix(up, 1.7, k), course.height(camS + Math.cos(a) * rad) + 1), p.z); look.set(q.x, camY + mix((tall ? 1.0 : 1.2) + (course.base(r.s + 8) - course.base(r.s)) * 0.7, 1.05, k), q.z);
     if (shake > 0 && !calm) { const z = shake * shake * 0.25; cam.position.x += Math.sin(time * 71) * z; cam.position.y += Math.sin(time * 83) * z; }
-    const f = (tall ? 70 : 58) + Math.max(0, r.v - 17) * 0.9; fov += (f - fov) * ease(5, dt); if (Math.abs(fov - cam.fov) > 0.02) { cam.fov = fov; cam.updateProjectionMatrix(); } cam.lookAt(look);
+    const f = (tall ? 70 : 58) + (k > 0.5 ? 0 : clamp((r.v - 12) * 0.45, 0, 4) + Math.max(0, r.v - B.cruise) * (calm ? 0.5 : 1.15)); // 빠를수록 넓게 보여 스쳐 지나가는 느낌
+    fov += (f - fov) * ease(5, dt); if (Math.abs(fov - cam.fov) > 0.02) { cam.fov = fov; cam.updateProjectionMatrix(); } cam.lookAt(look);
   }
   function frame(dt, draw, render) {
     time += dt; if (!w) { if (draw) render(); return; }
@@ -135,7 +137,7 @@ export function createBattleMode({ THREE, scene, view, audio, portraits, save, l
     }
     const k = kk ?? Math.min(1, acc / DT), still = phase === 'pause' ? 0 : dt; w.riders.forEach((r, i) => { const v = Object.assign(shown[i], r), p = prev[i]; v.s = mix(p.s, r.s, k); v.x = mix(p.x, r.x, k); v.y = mix(p.y, r.y, k); if (net) { const q = net.err[i]; v.s += q.s; v.x += q.x; v.y += q.y; if (v.y < course.height(v.s)) v.y = course.height(v.s); } });
     const r = shown[me]; Object.assign(vis, { s: r.s, y: r.y, v: w.t < 0 ? 0 : r.v, grounded: r.grounded, boost: r.boost, status: w.t < 0 ? 'ready' : 'run', dog: null, cine: undefined });
-    racers.update(shown, course, still, time); props.update(w, course, still, time, shown); camera(r, still); view.tick(idle, still); world.update(vis, still, time, cam);
+    racers.update(shown, course, still, time); props.update(w, course, still, time, shown); rush?.update(r, course, still); camera(r, still); view.tick(idle, still); world.update(vis, still, time, cam);
     ui.update({ w, me, course, cam, shown, time }); audio.update(vis, still); if (draw) render();
   }
   function finish() {

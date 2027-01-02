@@ -53,9 +53,9 @@ export const LAMP = { reach: 1.1, low: 2.85, high: 4.6 }; // 등(c8): 앞뒤로 
 
 // ── 배틀 모드. 물리와 아이템 수치
 export const B = {
-  lanes: 5, laneW: 1.25, laneRate: 7,   // 줄 수, 줄 사이, 옆으로 옮기는 빠르기
-  cruise: 17.2, accel: 1.5, slope: 9, gravity: 34, jumpV: 11.2, buffer: 0.13,
-  boostV: 25.5, boostT: 1.7, slowK: 0.62, slowT: 3.2, slipV: 1.9, slipNear: 1.8, slipFar: 9, slipT: 0.5,
+  lanes: 5, laneW: 1.25, laneRate: 8,   // 줄 수, 줄 사이, 옆으로 옮기는 빠르기
+  cruise: 19.8, accel: 1.9, slope: 9, gravity: 34, jumpV: 11.2, buffer: 0.13,
+  boostV: 30.5, boostT: 1.7, slowK: 0.62, slowT: 3.2, slipV: 2.3, slipNear: 1.8, slipFar: 9, slipT: 0.5,
   stunT: 0.95, stunV: 4.5, safeT: 1.9, shieldT: 3,
   boxEvery: 118, boxBack: 0.7, boxX: 0.85, rollT: 0.9, dropBack: 1.9, // 상자 줄 간격, 다시 생기는 시간, 옆으로 닿는 거리(줄 사이의 반 0.625보다 커서 줄을 옮기며 지나면 둘 다 먹기도 한다), 아이템이 정해지는 시간, 장독과 현수막을 내려놓는 뒤쪽 거리(바로 뒤에 붙은 사람도 맞는다)
   dogV: 8.5, dogX: 5, dogT: 4.5, dogR: 9, dogBites: 1, fishV: 13, fishX: 2.4, fishT: 5, fishH: 0.75, // 누룽지: 따라잡는 빠르기, 옆으로, 뛰는 시간, 냄새 맡는 거리, 무는 횟수 / 고등어: 앞사람보다 빠른 정도, 옆으로 휘는 정도, 나는 시간, 뛰어넘는 높이
