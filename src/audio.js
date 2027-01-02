@@ -79,6 +79,13 @@ const MARKET = [
   ['C', '8-----7--5--'], ['G', '6--7--9-----'], ['A', '8-----7--8--'], ['F', '7--5--3-----'],
   ['F', '7-87-8-9-8--'], ['C', '8-75-7-5-3--'], ['G', '4-56-6-4-2--'], ['C', '3--------...'],
 ];
+// 해돋이: 낮게 시작해 한 층씩 올라가고, 뒤에서 크게 트인다
+const SUNRISE = [
+  ['C', '3-----5-----'], ['F', '4--5--7-----'], ['A', '5-----7--8--'], ['G', '6--------...'],
+  ['C', '5--6--7--8--'], ['F', '9-----7-----'], ['D', '6--7--8--9--'], ['G', '9--------...'],
+  ['F', '7-8-9---8-7-'], ['C', '8-----5-----'], ['G', '6-7-8---9-8-'], ['A', '8--------...'],
+  ['F', '9--8--7--8--'], ['G', '9-----8-7-6-'], ['C', '7-8-9-8-7-5-'], ['C', '8--------...'],
+];
 // 장면별 편곡. lead: p 뜯는 현, f 피리, b 둘 다, v 구절마다 바뀜. arp: 반주 촘촘함(0~1)
 const SCENE = {
   map: { song: MAIN, bpm: 86, vol: 0.4, lead: 'p', arp: 0.7, bass: LONG, drum: WALK, fill: false },
@@ -91,6 +98,7 @@ const SCENE = {
   c7: { song: RIDGE, bpm: 120, vol: 0.5, lead: 'v', arp: 0.9, bass: BASS, drum: JANG, fill: true, shake: true, pad: true, key: 2 },
   c8: { song: NIGHT, bpm: 104, vol: 0.52, lead: 'v', arp: 0.7, bass: BASS, drum: HILL, fill: false, gong: 8, pad: true },
   c9: { song: MARKET, bpm: 126, vol: 0.5, lead: 'v', arp: 0.95, bass: BASS, drum: FARM, fill: true, shake: true, pad: true },
+  c10: { song: SUNRISE, bpm: 124, vol: 0.5, lead: 'v', arp: 1, bass: BASS, drum: JANG, fill: true, gong: 8, shake: true, pad: true, key: 2 },
   c5: { song: LAKE, bpm: 124, vol: 0.52, lead: 'b', arp: 1, bass: BASS, drum: JANG, fill: true, gong: 8, buk: 6, pad: true, key: 2 },
 };
 // 말소리: 인물마다 [음 높이, 밝기, 길이(초), 억양 폭, 끝음(1보다 크면 올라감), 크기]. 모르는 인물은 id로 정한다
@@ -484,6 +492,7 @@ export function createAudio() {
       case 'glide': hiss('bandpass', 1200, 3200, t, 0.25, 0.2, { q: 1.4, a: 0.05 }); strum([76, 81], t, 0.05, 0.22, { dur: 0.4 }); break;
       case 'lamp': hit(kit.wood, t, 0.3, 1.3); hiss('bandpass', 700, 2600, t + 0.03, 0.22, 0.16, { q: 1.2, a: 0.04 }); strum([deg((e.n - 1) % 8), deg((e.n - 1) % 8 + 2)], t + 0.03, 0.05, 0.36, { dur: 0.8 }); sparkle(deg((e.n - 1) % 8 + 5), t + 0.12, 0.5, 0.12); break; // 켤 때마다 한 음씩 올라간다
       case 'sheep': baa(t, 0.1); break;
+      case 'tide': if (!e.on) { strum([62, 69], t, 0.07, 0.42, { dur: 0.9 }); hiss('bandpass', 500, 1500, t, 0.8, 0.16, { q: 0.8, a: 0.35 }); } else hiss('bandpass', 2200, 600, t, 0.9, 0.34, { q: 0.6, a: 0.05 }); break; // 줄 소리가 먼저 나고, 파도가 길을 덮는다
       case 'cart': for (let i = 0; i < 3; i++) sparkle(81 + (i & 1) * 4, t + i * 0.11, 0.42, 0.12); for (let i = 0; i < 6; i++) hit(kit.wood, t + 0.12 + i * 0.13, 0.13, 0.7 + (i & 1) * 0.25); break; // 종소리와 덜컹덜컹
       case 'dogStart': duck(0.4, 0.5); bark(t, 0.34); hit(kit.buk, t + 0.36, 0.4, 1); hit(kit.buk, t + 0.5, 0.5, 1); barkT = 1; break;
       case 'dogEscape': tone('sine', 900, 480, t, 0.35, 0.1); strum([72, 76, 79, 84], t + 0.06, 0.06, 0.42, { dur: 0.8 }); hit(kit.kung, t + 0.24, 0.4); break;

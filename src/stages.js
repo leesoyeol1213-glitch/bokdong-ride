@@ -1,12 +1,14 @@
 // 1장 충주 다섯, 2장 강릉은 하나씩 만드는 중. 결승선은 length - 100. 대사는 story.js에 있다.
-// theme: orchard | paddy | village | forest | descent | goal | ranch | ridge | pass | market | cafe,  time: 하늘 시간대 0(아침) ~ 1(노을) ~ 1.3(초저녁) ~ 1.6(한밤) ~ 1.8(새벽) ~ 2(동트기 전)
+// theme: orchard | paddy | village | forest | descent | goal | ranch | ridge | pass | market | cafe | coast,  time: 하늘 시간대 0(아침) ~ 1(노을) ~ 1.3(초저녁) ~ 1.6(한밤) ~ 1.8(새벽) ~ 2(동트기 전) ~ 2.4(해돋이)
 // dark: 다크가 아주 가끔 서 있는 자리(장애물에서 먼 곳)
+// mate: 나란히 달리는 친구 { id, t: 그 친구가 결승선에 닿는 시간 }. 보이는 것만이고 부딪히지 않는다. crowd: 결승선에서 기다리는 친구들
 // mission.type: nohit | time | near | smashes | sheep | glides | lamps
 // lamps: 길 위에 걸린 등. 뛰어서 머리로 치면 켜지고 한동안 멀리까지 환하다. 밤 풍경(pass)은 보이는 것만 어둡고 규칙은 같다
 // winds: [시작, 끝, 1 등바람 | -1 맞바람]. 공중에 있을 때만 민다
-export const CHAPTERS = [{ id: 'chungju', name: '1장 충주', from: 0, to: 5 }, { id: 'gangneung', name: '2장 강릉', from: 5, to: 9, soon: ['정동진'] }]; // soon: 아직 만드는 중인 자리
-export const RANKED = 9; // 앞에서부터 몇 개까지 랭킹에 쓰는지. 늘리려면 서버도 함께 배포한다
-export const WEEKLY = 5; // 주간 대결이 도는 코스 수. 바꾸면 이번 주 코스가 도중에 달라지므로 함부로 바꾸지 않는다
+export const CHAPTERS = [{ id: 'chungju', name: '1장 충주', from: 0, to: 5 }, { id: 'gangneung', name: '2장 강릉', from: 5, to: 10 }]; // soon: ['이름']을 더하면 아직 만드는 중인 자리로 보인다
+export const RANKED = 10; // 앞에서부터 몇 개까지 랭킹에 쓰는지. 늘리려면 서버도 함께 배포한다
+// 주간 대결: from번째 주(2027-01-04 월요일)부터 2장을 더해 열 코스를 돌고, 그 전은 1장 다섯이다. 지난 기록이 걸려 있으니 from은 바꾸지 않는다
+export const WEEKLY = { old: 5, from: 2974, count: 10, first: 5 };
 
 export const STAGES = [
   {
@@ -112,5 +114,17 @@ export const STAGES = [
     obstacles: [['cart', 80], ['jars', 138], ['banner', 170], ['cart', 210], ['cart', 274], ['banner', 358], ['cart', 390], ['jars', 428], ['cart', 460], ['banner', 502], ['cart', 532], ['banner', 618], ['cart', 652], ['cart', 712], ['jars', 756], ['cart', 784], ['banner', 818], ['cart', 850], ['banner', 924], ['cart', 956], ['jars', 996], ['cart', 1024], ['banner', 1064]],
     dark: 676, npcs: [{ s: 50, id: 'md' }, { s: 498, id: 'md' }, { s: 912, id: 'md' }],
     hints: [{ s: 50, id: 'cart' }],
+  },
+  {
+    id: 'c10', name: '정동진 해돋이', length: 1300, par: 74, time: [2, 2.4],
+    mission: { type: 'time', n: 68, text: '68초 안에, 가람보다 먼저!' },
+    sections: [{ s: 0, id: 'coast', name: '정동진 바닷길' }],
+    knots: [[-80, 2], [0, 2], [150, 2], [205, 6], [262, 2], [352, 2], [412, 7], [470, 2], [560, 2], [618, 6.5], [680, 2], [772, 2], [836, 7.5], [905, 2], [1000, 2], [1052, 5], [1104, 2], [1200, 2], [1420, 2]],
+    bends: [[0, 0], [150, 0.0035], [340, -0.004], [540, 0.004], [740, -0.004], [930, 0.003], [1080, 0], [1420, 0]],
+    ramps: [{ s: 416, len: 9, h: 2 }, { s: 838, len: 9, h: 2.2 }], gaps: [[232, 239], [426, 441], [640, 647], [848, 864], [1072, 1079]], checkpoints: [0, 326, 662],
+    obstacles: [['ripple', 74], ['ripple', 108], ['rock', 138], ['branch', 184], ['wave', 272], ['wave', 312], ['branch', 350], ['rock', 384], ['wave', 486], ['wave', 530], ['banner', 568], ['wave', 608], ['wave', 692], ['branch', 732], ['wave', 772], ['rock', 818], ['wave', 918], ['wave', 956], ['banner', 996], ['wave', 1034], ['wave', 1110], ['branch', 1144], ['wave', 1176]],
+    dark: 408, npcs: [{ s: 50, id: 'ky' }, { s: 586, id: 'ky' }, { s: 1040, id: 'ky' }],
+    hints: [{ s: 46, id: 'wave' }],
+    mate: { id: 'garam', t: 68 }, crowd: ['br', 'js', 'km', 'md', 'ly'],
   },
 ];

@@ -34,6 +34,7 @@ let cine = null, cineSeen = false, lineNo = 0, afterStory = null, paid = 0; // p
 // 고스트: rival은 함께 달릴 기록 { name, steps, bike, parts, log }, log는 지금 내 주행(이어하기를 쓰면 null)
 let rival = null, ghost = null, ghostRider = null, log = null, rig = null, prevGS = 0, prevGY = 0;
 const visG = {};
+const ENDING = { c5: STORY.epilogue, c10: STORY.epilogue2 }; // 장의 마지막 스테이지를 처음 깨면 이어지는 장면
 const NONE = { jump: false, crouch: false, boost: false }, vis = {}; // vis: 물리 스텝 사이를 보간한 화면용 상태
 
 let ratio = Math.min(devicePixelRatio || 1, low ? 1.5 : 2);
@@ -106,7 +107,7 @@ function finished() {
   const result = () => { audio.setScene(def.id); setMode('finish', { ...r, weekly: !!weekly, ranked: !!weekly || stage < RANKED, time: g.t, steps: run?.steps, better, duel, joined: !!save.me, online, best: rec.best, isBest: rec.isBest, pay, purse, bonus: (rec.first ? 100 : 0) + rec.newStars * 50, missionText: def.mission.text, hasNext: !weekly && stage < STAGES.length - 1 }); };
   overAt = 0; mode = 'coast'; coast = 1.6; coastThen = () => {
     if (weekly || save.seen(end)) return result();
-    talk(STORY.stages[def.id].outro, () => def.id === 'c5' ? talk(STORY.epilogue, () => { seenEnd(); result(); }) : (seenEnd(), result()));
+    talk(STORY.stages[def.id].outro, () => ENDING[def.id] ? talk(ENDING[def.id], () => { seenEnd(); result(); }) : (seenEnd(), result()));
   };
 }
 let coast = 0, coastThen = null;
@@ -205,6 +206,7 @@ function frame(dt, draw = true) {
   view.update(vis, vdt, running ? 'play' : g.status === 'finish' ? 'finish' : g.status === 'over' || mode === 'pause' ? 'play' : 'title', time, calm, slope);
   view.shift(mode === 'garage' ? 1 : 0);
   view.tick(running ? vis : NONE, cine ? 0 : vdt);
+  world.mate(!ghost && ['play', 'pause', 'over', 'coast', 'finish'].includes(mode));
   world.update(vis, vdt, time, view.camera);
   ui.update(vis, dt); audio.update(vis, mode === 'pause' ? 0 : dt);
   if (draw) renderer.render(scene, view.camera);

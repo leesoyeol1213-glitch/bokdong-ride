@@ -47,10 +47,13 @@ export const OBSTACLES = { // w: 길이, y0~y1: 충돌 높이(노면 기준)
   flock:   { w: 1.2, y0: 0,    y1: 1.0, move: true },   // 줄지어 건너가는 양 세 마리
   leap:    { w: 1.0, y0: 1.45, y1: 2.9, move: true },   // 짚더미에서 길을 뛰어넘는 양: 웅크려 밑으로 통과
   spin:    { w: 0.5, y0: 1.45, y1: 3.2 },   // 바람개비 줄: 웅크려 통과
+  wave:    { w: 2.4, y0: 0,    y1: 0.75, move: true, tide: true },   // 박자에 맞춰 길을 덮는 파도. 빠져 있을 때는 그냥 지난다
+  ripple:  { w: 2.6, y0: 0,    y1: 0.3, soft: true, tide: true },   // 처음 만나는 연습용 잔물결: 젖기만 한다
   cart:    { w: 1.1, y0: 0,    y1: 0.75, move: true, roll: true },   // 앞에서 같은 쪽으로 굴러가는 손수레
 };
 export const WIND = { push: 4.5, ride: 2.4 }; // 바람(c7): 공중에서 앞뒤로 미는 빠르기(m/s), 한 번 뛰어 이만큼(m) 더 밀리면 '바람 탔다'
 export const CART = { v: 4.5, wake: 18, life: 5, aside: 0.7, meet: 8.5 }; // 손수레(c9): 구르는 빠르기, 출발하는 거리, 길 가운데로 구르는 시간, 비키는 시간, 보통 만나는 자리(m)
+export const TIDE = { every: 3.2, on: 0.9, off: 2.3, hear: 55 }; // 파도(c10): 한 박자의 길이(초), 그 안에서 길을 덮는 때와 빠지는 때, 소리가 들리는 거리(m). 모든 파도가 같은 박자로 움직인다
 export const LAMP = { reach: 1.1, low: 2.85, high: 4.6 }; // 등(c8): 앞뒤로 닿는 거리(m), 길에서 등 아래와 위까지의 높이. 머리가 닿으면 켜진다
 
 // ── 배틀 모드. 물리와 아이템 수치

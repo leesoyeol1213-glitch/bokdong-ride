@@ -10,6 +10,7 @@ import { WILD, awoken } from './art/wild.js';
 const HIP = [-0.25, 1.0], LEAN = 0.6, CR = 0.165, TH = 0.46, SH = 0.42;
 // 선수마다 자전거 색: 멀리서도 누군지 알아보게 옷과 짝을 맞춘다
 const PAINT = { bokdong: [0x4fb4ee, 0x2b7fc4], rk: [0xe04438, 0x8f2028], hm: [0xf47aa8, 0xb84a78], js: [0x86ad4c, 0x4f6a3a], mc: [0x3f78f0, 0x2f3c66], md: [0xb4c4dc, 0x4a5f8a], br: [0xff8f3a, 0x3f9a9a], km: [0x36478f, 0xc8323a], ky: [0xffc83a, 0xe07a1e], dk: [0x8a5cf0, 0x231d2e] };
+const MATE = { garam: [0xc45aa4, 0x6e2c62] }; // 배틀 선수는 아니고 이야기에서 나란히 달리는 친구
 export { WHO as RACERS, FACES, HIDDEN } from './net.js'; export const colorOf = (id) => PAINT[id][0];
 
 function copy(b, g) { // 만들어진 모양을 덩어리에 옮겨 담는다
@@ -19,7 +20,7 @@ function copy(b, g) { // 만들어진 모양을 덩어리에 옮겨 담는다
 }
 const neckAt = (o) => { const L = 0.44 * (o.size?.[1] || 1) * 1.06; return [HIP[0] + Math.sin(LEAN) * L, HIP[1] + Math.cos(LEAN) * L]; };
 function bake(THREE, id, q, mat, wild) { // wild: 각성 차림
-  const o = wild ? awoken(id) : LOOKS[id], [SW, SHI] = o.size || [1, 1], b = new Builder(7), [main, dark] = PAINT[id]; b.q = q < 0.8 ? 0.45 : q; // 휴대폰은 자전거를 더 단순하게
+  const o = wild ? awoken(id) : LOOKS[id], [SW, SHI] = o.size || [1, 1], b = new Builder(7), [main, dark] = PAINT[id] || MATE[id]; b.q = q < 0.8 ? 0.45 : q; // 휴대폰은 자전거를 더 단순하게
   frameOf({ main, dark, fork: mix(main, 0xffffff, 0.45), band: 0xffffff, rim: 0xeef2f8, spark: [0xffc84a, 0xf09a1c] })(b); b.q = q;
   const t = new Builder(5); t.q = q; t.sit = {}; o.wear(t, profile(o.body)); neck(t, o.skin);
   for (let i = 0; i < t.n * 3; i += 3) { t.pos[i] *= SW; t.pos[i + 1] = (t.pos[i + 1] - 0.6) * SHI; t.pos[i + 2] *= SW; }
@@ -51,12 +52,12 @@ export function createRacers(THREE, ids, { low = false } = {}) {
   const bubble = new THREE.InstancedMesh(new THREE.SphereGeometry(1, low ? 14 : 24, low ? 10 : 16), new THREE.MeshLambertMaterial({ color: 0xffd98a, transparent: true, opacity: 0.3, depthWrite: false, emissive: 0x5a3a10 }), N); bubble.frustumCulled = false; bubble.renderOrder = 3; root.add(bubble);
 
   const c = new THREE.Color(), list = ids.map((id, k) => {
-    const g = new THREE.Group(), { geo, legs: l } = bake(THREE, id, q, mat), far = bake(THREE, id, low ? 0.4 : 0.6, mat).geo, wild = bake(THREE, id, low ? 0.45 : 0.7, mat, true).geo, body = new THREE.Mesh(geo, mat); body.castShadow = !low; body.frustumCulled = false; g.add(body); g.matrixAutoUpdate = false; g.rotation.order = 'YZX';
+    const g = new THREE.Group(), { geo, legs: l } = bake(THREE, id, q, mat), far = bake(THREE, id, low ? 0.4 : 0.6, mat).geo, wild = WILD[id] && bake(THREE, id, low ? 0.45 : 0.7, mat, true).geo, body = new THREE.Mesh(geo, mat); body.castShadow = !low; body.frustumCulled = false; g.add(body); g.matrixAutoUpdate = false; g.rotation.order = 'YZX';
     const at = (t) => (t <= l.len ? l.pant : t < l.lowTop ? l.skin : l.low), ring = (t) => ({ t, r: lerp(0.112, 0.062, t / 2) * l.r * (t <= l.len ? 1 : 0.86), c: at(t) }), rings = [{ t: -0.2, r: 0.05, c: l.pant }, ...[0, 0.3, 0.6, 0.85, 1.1, 1.4, 1.65, 1.9, 2].map(ring)];
     const limbs = createLimbs(THREE, mat, [[rings, low ? 8 : 12, 0.3], [rings, low ? 8 : 12, 0.3]]); limbs.mesh.castShadow = !low; g.add(limbs.mesh); root.add(g);
-    const scarf = scarfTails(THREE, mat, g, WILD[id].tail, q), [nx, ny] = neckAt(LOOKS[id]); scarf.show(false);
+    const scarf = WILD[id] ? scarfTails(THREE, mat, g, WILD[id].tail, q) : { show() {}, update() {} }, [nx, ny] = neckAt(LOOKS[id]); scarf.show(false);
     for (const s of [0, 1]) shoes.setColorAt(k * 2 + s, c.set(l.shoe));
-    return { id, g, legs: limbs.mesh, body, geo, far, wild, scarf, nx: nx - 0.07, ny: ny + 0.09, fire: WILD[id].fire.map((v) => new THREE.Color(v)), awake: false, hold: 0, pop: 0, sets: limbs.sets, ph: k * 0.9, spin: k, lean: 0, x: 0, pitch: 0, tw: 0, glow: 0, sh: 0 };
+    return { id, g, legs: limbs.mesh, body, geo, far, wild, scarf, nx: nx - 0.07, ny: ny + 0.09, fire: (WILD[id]?.fire || [0xfff2a8, 0xffa726, 0xf0431e]).map((v) => new THREE.Color(v)), awake: false, hold: 0, pop: 0, sets: limbs.sets, ph: k * 0.9, spin: k, lean: 0, x: 0, pitch: 0, tw: 0, glow: 0, sh: 0 };
   });
   const m = new THREE.Matrix4(), w = new THREE.Matrix4(), e = new THREE.Euler(), p3 = new THREE.Vector3(), s3 = new THREE.Vector3(), q4 = new THREE.Quaternion(), F = [0xfff2a8, 0xffa726, 0xf0431e].map((v) => new THREE.Color(v));
   const put = (mesh, i, M, x, y, z, rz) => { w.makeRotationZ(rz); w.setPosition(x, y, z); mesh.setMatrixAt(i, w.premultiply(M)); };
@@ -69,7 +70,7 @@ export function createRacers(THREE, ids, { low = false } = {}) {
       a.tw = r.stun > 0 ? a.tw + dt * 11 : damp(a.tw % 6.283 > 3.14 ? a.tw % 6.283 - 6.283 : a.tw % 6.283, 0, 14, dt); a.glow = damp(a.glow, r.boost > 0 ? 1 : 0, 9, dt); a.sh = damp(a.sh, r.shield > 0 ? 1 : 0, 12, dt);
       if (a.awake) { a.hold = r.boost > 0 ? Math.max(a.hold, 0.45) : a.hold - dt; if (r.stun > 0 || a.hold <= 0) dress(a, false); else a.scarf.update(a.nx, a.ny, time + k, Math.max(12, r.v)); } a.pop = damp(a.pop, 0, 5, dt); const pop = a.pop * Math.min(1, (1 - a.pop) * 8);
       a.spin -= r.v * dt / R; if (r.grounded && r.stun <= 0) a.ph += Math.min(13, r.v / R / 3.3 + (r.boost > 0 ? 4 : 0)) * dt;
-      a.body.geometry = a.awake ? a.wild : Math.abs(r.s - rs[0].s) > 11 ? a.far : a.geo; a.body.castShadow = a.legs.castShadow = !low && Math.abs(r.s - rs[0].s) < 18; a.g.position.set(o.x, r.y - RX * Math.sin(pop * 0.42), o.z); a.g.scale.setScalar(1 + (a.awake ? 0.06 : 0) + pop * 0.1); a.g.rotation.set(a.lean + Math.sin(a.ph) * 0.035, -o.ang - a.lean * 0.5 + a.tw, a.pitch + (r.boost > 0 ? 0.03 : 0) + pop * 0.42); a.g.updateMatrix(); a.g.matrixWorldNeedsUpdate = true; const M = a.g.matrix;
+      a.body.geometry = a.awake ? a.wild : Math.abs(r.s - rs[0].s) > 11 ? a.far : a.geo; a.body.castShadow = a.legs.castShadow = !low && Math.abs(r.s - rs[0].s) < 18; a.g.position.set(o.x, r.y - RX * Math.sin(pop * 0.42), o.z); a.g.scale.setScalar(1 + (a.awake ? 0.06 : 0) + pop * 0.1); if (r.duck) a.g.scale.y *= 1 - 0.34 * r.duck; a.g.rotation.set(a.lean + Math.sin(a.ph) * 0.035, -o.ang - a.lean * 0.5 + a.tw, a.pitch + (r.boost > 0 ? 0.03 : 0) + pop * 0.42); a.g.updateMatrix(); a.g.matrixWorldNeedsUpdate = true; const M = a.g.matrix;
       put(wheels, k * 2, M, RX, WY, 0, a.spin); put(wheels, k * 2 + 1, M, FX, WY, 0, a.spin); put(cranks, k, M, BBX, BBY, 0, -a.ph);
       [1, -1].forEach((s, i) => {
         const t = -a.ph + (s > 0 ? 0 : Math.PI), ax = BBX + Math.sin(t) * CR - 0.035, ay = BBY - Math.cos(t) * CR + 0.1, hx = HIP[0], hy = HIP[1] + 0.01, dx = ax - hx, dy = ay - hy, d = Math.min(TH + SH - 1e-3, Math.hypot(dx, dy)), n = Math.atan2(dy, dx) + Math.acos(clamp((TH * TH + d * d - SH * SH) / (2 * TH * d), -1, 1));
@@ -84,6 +85,6 @@ export function createRacers(THREE, ids, { low = false } = {}) {
   }
   // 각성: 사과를 쓴 순간부터 부스터가 끝나고 잠깐 뒤까지. 모습만 바뀌고 규칙은 그대로다
   function dress(a, on) { a.awake = on; a.scarf.show(on); if (on) { a.hold = 0.45; a.pop = 1; } }
-  function dispose() { for (const a of list) { a.geo.dispose(); a.far.dispose(); a.wild.dispose(); } root.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) { o.dispose(); o.material.dispose(); } }); mat.dispose(); root.removeFromParent(); }
+  function dispose() { for (const a of list) { a.geo.dispose(); a.far.dispose(); a.wild?.dispose(); } root.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) { o.dispose(); o.material.dispose(); } }); mat.dispose(); root.removeFromParent(); }
   return { root, list, update, dispose, wake: (i) => dress(list[i], true), calm() { for (const a of list) { dress(a, false); a.pop = a.glow = 0; } } };
 }

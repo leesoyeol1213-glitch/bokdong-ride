@@ -89,6 +89,7 @@ const HINTS = { // to: 안내를 띄워 두는 거리(m)
   tail: { to: 40, act: 'jump', side: 'r', key: 'Space', ic: 'tapR', t: '등바람! 뛰면 멀리 날아요', tt: '등바람!\n뛰면 멀리' },
   head: { to: 46, side: 'r', key: 'Space', ic: 'tapR', t: '맞바람! 두 번 뛰어 넘어요', tt: '맞바람!\n톡톡! 두 번' },
   cart: { to: 30, act: 'jump', side: 'r', key: 'Space', ic: 'tapR', t: '굴러가는 수레를 따라잡아 폴짝!', tt: '수레를 따라잡아\n톡! 점프' },
+  wave: { to: 34, act: 'jump', side: 'r', key: 'Space', ic: 'tapR', t: '줄 소리가 나면 파도가 와요! 폴짝!', tt: '줄 소리에 파도!\n톡! 점프' },
   lamp: { to: 27, act: 'jump', side: 'r', key: 'Space', ic: 'tapR', t: '등 밑에서 뛰면 불이 켜져요', tt: '등 밑에서\n톡! 점프' },
   crouch: { to: 30, act: 'crouch', side: 'l', key: '↓', ic: 'tapL', t: '꾹 눌러 웅크리기', hold: 1, tt: '꾹! 웅크리기' },
   dive: { to: 58, act: 'crouch', side: 'l', key: '↓', ic: 'tapL', t: '공중에서 웅크리면 빨리 내려가요', hold: 1, tt: '공중에서 꾹!\n빨리 내려가기' },

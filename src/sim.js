@@ -1,6 +1,6 @@
 // 순수 게임 규칙. DOM, three.js, Math.random, 시계 사용 금지 → 같은 입력이면 항상 같은 결과.
-import { T, WIND, LAMP } from './config.js';
-import { wakes, blocks, rollAt, inWay } from './sheep.js';
+import { T, WIND, LAMP, TIDE } from './config.js';
+import { wakes, blocks, rollAt, inWay, covered } from './sheep.js';
 
 // tune: 자전거와 부품을 합친 수치(garage.js). 없으면 기본 수치
 export function createState(c, from = 0, tune = T) {
@@ -118,15 +118,18 @@ export function step(g, input, c, dt) {
   // 장애물
   // 높이는 복동이 바로 아래 노면에서 잰다. 그래야 비탈에서도 겉모습과 판정이 맞는다.
   if (g.wake) for (const i of c.movers) if (g.wake[i] < 0 && !g.done[i] && wakes(c.obstacles[i], g)) { g.wake[i] = g.t; g.events.push({ type: c.obstacles[i].roll ? 'cart' : 'sheep', i }); }
+  if (c.tides.length) for (const [at, on] of [[0, 0], [TIDE.on, 1]]) { // 밀려올 때와 덮을 때를 알린다
+    if (Math.floor((g.t - dt - at) / TIDE.every) !== Math.floor((g.t - at) / TIDE.every) && c.tides.some((o) => o.s > g.s - 4 && o.s < g.s + TIDE.hear)) g.events.push({ type: 'tide', on });
+  }
   while (g.oi < c.obstacles.length && g.done[g.oi]) g.oi++;
   for (let i = g.oi; i < c.obstacles.length; i++) {
     const o = c.obstacles[i]; if (g.done[i]) continue;
     if (o.s - o.w / 2 - P.bodyHalf > g.s) break;
-    const age = o.roll && g.wake[i] >= 0 ? g.t - g.wake[i] : 0, os = o.roll ? o.s + rollAt(age) : o.s, oh = c.base(g.s), dx = Math.abs(os - g.s), there = !o.move || (o.roll ? inWay(age) : g.wake[i] >= 0 && blocks(o.type, g.t - g.wake[i]));
+    const age = o.roll && g.wake[i] >= 0 ? g.t - g.wake[i] : 0, os = o.roll ? o.s + rollAt(age) : o.s, oh = c.base(g.s), dx = Math.abs(os - g.s), there = o.tide ? covered(g.t) : !o.move || (o.roll ? inWay(age) : g.wake[i] >= 0 && blocks(o.type, g.t - g.wake[i]));
     if (there && dx < o.w / 2 + P.bodyHalf && g.y < oh + o.y1 && top > oh + o.y0) {
       if (o.soft) { g.done[i] = 1; g.v *= 0.8; g.events.push({ type: 'splash', i }); }
-      else if (g.boost > 0) { g.done[i] = 1; g.smashes++; g.events.push({ type: 'smash', i }); }
-      else if (g.inv <= 0) { g.done[i] = 1; g.v = Math.max(P.minSpeed, g.v * P.hitSpeed); if (o.move) g.bumps++; hurt(g, 'hit', { i }); if (g.status !== 'run') return g; }
+      else if (g.boost > 0) { g.done[i] = 1; g.smashes++; g.events.push({ type: 'smash', i }); if (o.tide) g.events.push({ type: 'splash', i }); }
+      else if (g.inv <= 0) { g.done[i] = 1; g.v = Math.max(P.minSpeed, g.v * P.hitSpeed); if (o.move) g.bumps++; if (o.tide) g.events.push({ type: 'splash', i }); hurt(g, 'hit', { i }); if (g.status !== 'run') return g; }
     } else if (g.s > os + o.w / 2 + P.bodyHalf) {
       g.done[i] = 2;
       const clear = o.y0 > 0 ? oh + o.y0 - top : g.y - (oh + o.y1);

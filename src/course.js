@@ -79,6 +79,6 @@ export function buildCourse(def) {
   for (const p of apples) p.y = base(p.s) + p.up;
 
   const sectionAt = (s) => { let r = def.sections[0]; for (const q of def.sections) if (s >= q.s) r = q; return r; };
-  const movers = obstacles.flatMap((o, i) => (o.move ? [i] : [])); // 양처럼 스스로 움직이는 것
-  return { def, zoneAt, windAt, winds: WZ, lamps, movers, base, height, slope, gapAt, pose, obstacles, apples, sectionAt, length: def.length, finish: def.length - 100 };
+  const movers = obstacles.flatMap((o, i) => (o.move && !o.tide ? [i] : [])), tides = obstacles.filter((o) => o.tide); // 양처럼 스스로 움직이는 것, 박자에 맞춰 밀려오는 파도
+  return { def, zoneAt, windAt, winds: WZ, lamps, movers, tides, base, height, slope, gapAt, pose, obstacles, apples, sectionAt, length: def.length, finish: def.length - 100 };
 }

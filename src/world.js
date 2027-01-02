@@ -7,15 +7,16 @@ import * as RANCH from './art/ranch.js';
 import { createNight, nightProps } from './night.js';
 import { sheepAt, COUNT, rollAt, asideAt } from './sheep.js'; import * as MK from './art/market.js';
 import { createPerson } from './art/people.js';
+import * as CO from './art/coast.js'; import { createTide, createMate } from './tide.js'; import { createRacers } from './racers.js';
 
-const IDS = ['orchard', 'paddy', 'village', 'forest', 'descent', 'goal', 'ranch', 'ridge', 'pass', 'market', 'cafe'];
+const IDS = ['orchard', 'paddy', 'village', 'forest', 'descent', 'goal', 'ranch', 'ridge', 'pass', 'market', 'cafe', 'coast'];
 
 export function createWorld(THREE, scene, course, { low = false } = {}) {
   const TONE = 0.72, PAL = SOFT.PAL;
   const def = course.def, D = low ? 0.55 : 1, FIN = course.finish, R = rng(20261229 + def.length), root = new THREE.Group(); scene.add(root);
   const S0 = -260, S1 = def.length + 380, CHUNK = 50, VIEW = low ? 300 : 400;
   const between = (a, b) => a + R() * (b - a), pick = (a) => a[Math.floor(R() * a.length)];
-  const has = (id) => def.sections.some((q) => q.id === id), SEA = has('cafe'), LAKE = SEA ? course.base(FIN) - 2.6 : has('descent') || has('goal') ? course.base(FIN) - 6 : -1e4; // SEA: 바다. 건너편 산과 섬, 백조 배가 없다
+  const has = (id) => def.sections.some((q) => q.id === id), COAST = has('coast'), SEA = has('cafe') || COAST, LAKE = COAST ? course.base(FIN) - 1.5 : SEA ? course.base(FIN) - 2.6 : has('descent') || has('goal') ? course.base(FIN) - 6 : -1e4; // SEA: 바다. 건너편 산과 섬, 백조 배가 없다
 
   // ── 길 표: 코스 밖은 곧게 이어 붙인다. sm: 부드러운 평균 높이, lo: 주변 최저 높이
   const N = S1 - S0 + 1, baseT = new Float32Array(N), smT = new Float32Array(N), loT = new Float32Array(N), px = new Float32Array(N), pz = new Float32Array(N), pa = new Float32Array(N), ps = new Float32Array(N);
@@ -32,7 +33,7 @@ export function createWorld(THREE, scene, course, { low = false } = {}) {
     const w = weights(s), nz = noise(s * 0.03 + 7, lat * 0.035 + 3) - 0.5, nb = noise(s * 0.011, lat * 0.013 + 9) - 0.5; let y;
     if (lat > 0) {
       const steep = 1 + (w.forest + w.descent + w.pass) * 1.1, drop = 0.75 + 0.24 * steep * clamp(u - 6, 0, 22) + 0.05 * steep * Math.max(0, u - 28);
-      y = lerp(b - 0.1, tab(loT, s) - drop, ss(2.5, 9.5, u)) + nz * 2.4 * ss(12, 30, u) + (9 * w.orchard + 12 * w.paddy + 10 * w.village + 7 * w.ranch + 34 * w.descent + 30 * w.goal) * ss(60, 175, u) * (1 + nb) + nz * 9 * ss(60, 110, u); y = Math.max(y, LAKE + 1.6 + nz);
+      y = lerp(b - 0.1, tab(loT, s) - drop, ss(2.5, 9.5, u)) + nz * 2.4 * ss(12, 30, u) + (9 * w.orchard + 12 * w.paddy + 10 * w.village + 7 * w.ranch + 34 * w.descent + 30 * w.goal) * ss(60, 175, u) * (1 + nb) + nz * 9 * ss(60, 110, u); y = Math.max(y, COAST ? LAKE + 0.9 + nz * 0.5 : LAKE + 1.6 + nz);
     } else {
       const m = tab(smT, s); y = 0;
       if (w.orchard) y += w.orchard * (m + 0.03 * u + 30 * ss(46, 150, u) * (0.75 + nb) + nz * 6 * ss(18, 60, u));
@@ -42,6 +43,7 @@ export function createWorld(THREE, scene, course, { low = false } = {}) {
       if (w.ridge) y += w.ridge * (m - 0.05 * Math.max(0, u - 9) - 26 * ss(38, 130, u) * (0.8 + nb) + nz * 6 * ss(14, 44, u)); // 양쪽이 낮아지는 산등성이
       if (w.market) y += w.market * (m + 0.04 * Math.max(0, u - 9) + 30 * ss(40, 140, u) * (0.8 + nb) + nz * 6 * ss(34, 70, u));
       if (w.cafe) y += w.cafe * Math.max(LAKE - 4, b - 0.25 - (tab(baseT, s) - LAKE + 1.2) * ss(15, 31 + nb * 8, u) - 3 * ss(34, 60, u)); // 모래밭을 지나 바다로
+      if (w.coast) y += w.coast * Math.max(LAKE - 4, b - 0.2 - (tab(baseT, s) - LAKE + 0.9) * ss(4.5, 13 + nb * 5, u) - 3 * ss(18, 40, u)); // 바로 옆이 바다
       if (w.forest) y += w.forest * (m + 0.42 * Math.max(0, u - 6.5) * (0.9 + nb * 0.7) - 0.0009 * u * u + nz * 7 * ss(9, 30, u));
       if (w.pass) y += w.pass * (m + 0.36 * Math.max(0, u - 7) * (0.9 + nb * 0.7) - 0.0008 * u * u + nz * 7 * ss(9, 30, u)); // 산비탈
       if (w.descent) y += w.descent * Math.max(LAKE - 4, b - 0.4 - 0.62 * Math.max(0, u - 5) - 0.004 * Math.max(0, u - 5) ** 2 + nz * 5 * ss(8, 22, u));
@@ -100,7 +102,7 @@ export function createWorld(THREE, scene, course, { low = false } = {}) {
   function put2(s, lat, hi, lo, o) { if (low) return put(s, lat, (b) => { if (b.q > 0.5) { b.q = 0.5; hi(b); } else lo(b); }, { ...o, f: false }); for (const [L, fn] of [[fine, hi], [rough, lo]]) { const keep = near[ci(s)]; near[ci(s)] = L[ci(s)]; put(s, lat, fn, { ...o, f: false }); near[ci(s)] = keep; } } // 가까우면 hi, 멀면 lo를 보여 준다
   // 자리 관리: 먼저 놓은 큰 것 주변에는 나무를 심지 않는다
   const taken = def.npcs.map((q) => [q.s - 1.6, q.s + (q.id === 'br' ? 9 : 1.6), q.id === 'br' ? -6.5 : -4.6, 0]), clearGap = (s, m = 2) => !def.gaps.some((q) => s > q[0] - m && s < q[1] + m);
-  for (const o of course.obstacles) if (o.type === 'branch') taken.push([o.s - 2.4, o.s + 2.4, -7.5, -3]); else if (o.roll) taken.push([o.s + 20, o.s + 29, -4.6, -2.8]); else if (o.move) taken.push([o.s - 2, o.s + 2, -9.5, -2.8]);
+  for (const o of course.obstacles) if (o.type === 'branch') taken.push([o.s - 2.4, o.s + 2.4, -7.5, -3]); else if (o.roll) taken.push([o.s + 20, o.s + 29, -4.6, -2.8]); else if (o.tide) taken.push([o.s - 3.2, o.s + 3.2, -14, 5]); else if (o.move) taken.push([o.s - 2, o.s + 2, -9.5, -2.8]);
   const free = (s, lat, r = 0.6) => !taken.some((q) => s + r > q[0] && s - r < q[1] && lat + r > q[2] && lat - r < q[3]);
   function site(want, half, l0, l1, a = 6, b = FIN + 60) { // want 근처에서 빈 자리를 찾아 예약
     for (let d = 0; d < 160; d += 3) for (const s of [want + d, want - d]) if (s - half > a && s + half < b && !def.gaps.some((q) => s + half > q[0] - 2 && s - half < q[1] + 2) && !taken.some((q) => s + half > q[0] && s - half < q[1] && l1 > q[2] && l0 < q[3])) { taken.push([s - half, s + half, l0, l1]); return s; }
@@ -135,7 +137,7 @@ export function createWorld(THREE, scene, course, { low = false } = {}) {
   function groundColor(s, lat, y, steep) {
     const w = weights(s), n = ss(0.25, 0.75, noise(s * 0.05, lat * 0.06) * 0.6 + noise(s * 0.19 + 5, lat * 0.2) * 0.4), u = Math.abs(lat); cc[0] = cc[1] = cc[2] = 0;
     for (const k of IDS) if (w[k]) addc(k === 'village' ? mix(SOFT.groundTint('village', n), SOFT.groundTint('villageGrass', n), lat < 0 ? ss(24, 40, u) : ss(5, 13, u)) : k === 'market' ? mix(SOFT.groundTint(k, n), SOFT.groundTint('cafe', n), lat < 0 ? ss(20, 34, u) : ss(4, 11, u)) : SOFT.groundTint(k, n), w[k]);
-    let r = [cc[0], cc[1], cc[2]]; r = mix(r, 0xfff0cc, 0.85 * (1 - ss(LAKE + 0.8, LAKE + 2.6, y))); return r;
+    let r = [cc[0], cc[1], cc[2]]; r = mix(r, 0xfff0cc, (COAST && lat > 0 ? 0.3 : 0.85) * (1 - ss(LAKE + 0.8, LAKE + 2.6, y))); return r;
   }
   function sheet(rows, isGap, q) {
     const nl = LAT.length, nr = rows.length, X = new Float32Array(nr * nl * 3), Nm = new Float32Array(nr * nl * 3);
@@ -316,11 +318,20 @@ export function createWorld(THREE, scene, course, { low = false } = {}) {
     for (let s = a + 20; s < b; s += 16) if (clearGap(s)) put(s, -19, MK.buoy); for (let s = a + 30, k = 0; s < b; s += 34, k++) { const l = -46 - (k % 3) * 17; put(s, l, MK.fishing, { abs: LAKE - 0.1, ry: 0.4 + k, k: 1.5, f: true }); }
     scatter(a, b, 9, -17, -14.5, (s, l) => add('pine', s, l, { k: between(0.9, 1.3), ry: R() * 6, c: pick(PAL.pine) }), 1.2); hills(a, b, 6, 14, 60, (s, l) => ['pine', s, l, { k: between(1.1, 1.6), ry: R() * 6, c: pick(PAL.pine) }]);
   }
-  const FILL = { market, cafe, pass, ridge, ranch, orchard, paddy, village, forest, descent, goal };
+  function coast(a, b) { // 정동진 바닷길: 바로 옆이 모래밭과 바다. 작은 기차역에서 모래시계까지
+    grass(a, b, PAL.tuftWarm, [0xffffff, 0xff9ccc, 0xffd45c, 0x8fc4ff], 0.75);
+    const st = site(30, 10, -14, -6, -20, b); if (st !== null) { put2(st, -7.4, CO.platform, CO.platform); put2(st + 1, -10.2, CO.train, CO.train, { abs: tab(baseT, st) - 0.15 }); }
+    const hg = site(FIN - 44, 4, -12, -5.5, a, FIN); if (hg !== null) put2(hg, -8.6, CO.hourglass, CO.hourglass, { ry: 0.5, k: 1.05 });
+    scatter(a, b, 15, -7.4, -5.2, (s, l) => add('pine', s, l, { k: between(0.95, 1.35), ry: R() * 6, c: pick(PAL.pine) }), 1.6); scatter(a, b, 8, -9, -4.4, (s, l) => put(s, l, CO.shell, { ry: R() * 6 }), 0.7);
+    for (let s = a + 46, k = 0; s < b; s += 58, k++) { const l = -19 - (k % 3) * 6; put(s, l, CO.rocks, { abs: LAKE, k: between(0.8, 1.3), ry: R() * 6, f: true }); } for (let s = a + 30, k = 0; s < b; s += 47, k++) { const l = -42 - (k % 3) * 19; put(s, l, MK.fishing, { abs: LAKE - 0.1, ry: 0.4 + k, k: 1.5, f: true }); }
+    for (const s of [330, 900]) put(s, -38, CO.lighthouse, { abs: LAKE - 0.4, k: 1.5, f: true }); const FC = [0xff8f7c, 0xffd45c, 0x6cc4f8, 0x8cd88c]; for (let i = 0; i < 11; i++) { const q = FIN - 8 + i * 5; if (flat(q, -4.6)) put(q, -4.6, (x) => A.flag(x, FC[i % 4])); }
+    scatter(a, b, 7, 11, 16, (s, l) => add('bush', s, l, { k: between(0.7, 1.1), ry: R() * 6, c: pick(PAL.bush) })); hills(a, b, 6, 17, 60, (s, l) => ['pine', s, l, { k: between(1.1, 1.6), ry: R() * 6, c: pick(PAL.pine) }]);
+  }
+  const FILL = { coast, market, cafe, pass, ridge, ranch, orchard, paddy, village, forest, descent, goal };
 
   // ── 글씨: 시작 간판, 결승 아치, 현수막
   const cv = document.createElement('canvas'); cv.width = cv.height = 1024; const cx = cv.getContext('2d'), RH = 1024 / 6, last = SEC[SEC.length - 1].id;
-  const TXT = [[last === 'goal' ? '탄 금 대' : last === 'ranch' ? '고개 너머로' : last === 'ridge' ? '옛길 입구' : last === 'pass' ? '고개 끝' : last === 'cafe' ? '바다가 보인다' : '도 착', '#fff3df', '#7a2f22'], [SEA ? '오늘도 문 열었어요' : '충주 사과 최고!', '#fff6e4', '#d8362c'], ['누룽지를 찾습니다', '#ffe9a0', '#5a3a1c'], [SEA ? '강릉 새벽 시장' : '한옥마을 장날', '#e4f4ff', '#1f4f9a'], [def.name, '#fff3df', '#5a3a22'], ['', '#fff', '#000']];
+  const TXT = [[last === 'goal' ? '탄 금 대' : last === 'ranch' ? '고개 너머로' : last === 'ridge' ? '옛길 입구' : last === 'pass' ? '고개 끝' : last === 'cafe' ? '바다가 보인다' : COAST ? '정 동 진' : '도 착', '#fff3df', '#7a2f22'], [COAST ? '해돋이 보러 왔어요' : SEA ? '오늘도 문 열었어요' : '충주 사과 최고!', '#fff6e4', '#d8362c'], ['누룽지를 찾습니다', '#ffe9a0', '#5a3a1c'], [COAST ? '바다가 바로 앞!' : SEA ? '강릉 새벽 시장' : '한옥마을 장날', '#e4f4ff', '#1f4f9a'], [def.name, '#fff3df', '#5a3a22'], ['', '#fff', '#000']];
   TXT.forEach(([t, bg, fg], i) => { cx.fillStyle = bg; cx.fillRect(0, i * RH, 1024, RH); cx.fillStyle = fg; cx.textAlign = 'center'; cx.textBaseline = 'middle'; let z = 118; do cx.font = `900 ${z -= 4}px "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif`; while (cx.measureText(t).width > 920); cx.fillText(t, 512, (i + 0.53) * RH); });
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; const textMat = clay(THREE, { U, map: tex, vertexColors: false, wrap: 0.3, rim: 0.1 });
   function textGeo(list) { // {w: 줄, n, f(u, v)} u, v: 0~1, 앞에서 볼 때 왼쪽 아래에서 시작
@@ -370,11 +381,11 @@ export function createWorld(THREE, scene, course, { low = false } = {}) {
   }
 
   // ── 장애물
-  const GEO = {}; for (const t of new Set(course.obstacles.filter((o) => !o.move).map((o) => o.type))) { const b = new Builder(31); b.soft = 0.8; A.OBST[t](b); let n = 0; if (low) { const lo = new Builder(31); lo.q = 0.3; lo.soft = 0.8; A.OBST[t](lo); n = b.append(lo); } GEO[t] = b.geometry(THREE); GEO[t].userData.n = n; }
+  const GEO = {}; for (const t of new Set(course.obstacles.filter((o) => !o.move && !o.tide).map((o) => o.type))) { const b = new Builder(31); b.soft = 0.8; A.OBST[t](b); let n = 0; if (low) { const lo = new Builder(31); lo.q = 0.3; lo.soft = 0.8; A.OBST[t](lo); n = b.append(lo); } GEO[t] = b.geometry(THREE); GEO[t].userData.n = n; }
   const bannerCloth = GEO.banner ? [1, 2, 3].map((w) => { const sag = (u, v) => [-0.1 * Math.sin(u * 9.42) - 0.08, 1.72 + v * 1.84 - 0.05 * Math.sin(u * 3.14), (u - 0.5) * 5.3]; return textGeo([{ w, n: 28, f: sag }, { w, n: 28, f: (u, v) => { const q = sag(1 - u, v); q[0] += 0.05; return q; } }]); }) : [];
   let nb = 0;
   const obs = course.obstacles.map((o, i) => {
-    if (o.move) return { i, o, m: new THREE.Object3D(), state: 3 }; // 양은 아래에서 따로 그린다
+    if (o.move || o.tide) return { i, o, m: new THREE.Object3D(), state: 3 }; // 양은 아래에서 따로 그린다
     const m = new THREE.Mesh(GEO[o.type], solid); if (low) twin(m, GEO[o.type].userData.n); m.castShadow = o.type !== 'puddle'; m.receiveShadow = true; m.rotation.order = 'YXZ'; if (o.type === 'banner') { const c = new THREE.Mesh(bannerCloth[nb++ % 3], textMat); c.castShadow = true; m.add(c); }
     const p = P(o.s, 0, course.base(o.s)), rz = o.y0 > 0 ? 0 : Math.atan((course.base(o.s + o.w / 2) - course.base(o.s - o.w / 2)) / o.w); m.position.set(...p); m.rotation.set(0, -tab(pa, o.s), rz); m.visible = false; root.add(m);
     return { m, o, i, x: p[0], y: p[1], z: p[2], ry: -tab(pa, o.s), rz, state: 0, t: 0, vx: 0, vy: 0, vz: 0, w: 0 };
@@ -421,14 +432,15 @@ export function createWorld(THREE, scene, course, { low = false } = {}) {
   // ── 사과, 길가의 친구들
   const ab = new Builder(8), al = new Builder(8); if (low) ab.q = 0.6; al.q = low ? 0.3 : 0.6; A.appleItem(ab); A.appleItem(al); const AMAX = 90, appleMat = clay(THREE, { U, wrap: 0.3, rim: 0.45, gloss: 0.5, emissive: 0x3a0a06, own: 0.62 }), apples = [ab, al].map((b) => { const m = new THREE.InstancedMesh(b.geometry(THREE), appleMat, AMAX); m.castShadow = true; m.frustumCulled = false; root.add(m); return m; });
   const AP = course.apples, ap = AP.map((q) => P(q.s, 0, q.y)), popT = new Float32Array(AP.length), popped = new Uint8Array(AP.length); let aFirst = 0;
-  const npcs = def.npcs.map((q) => { const p = createPerson(THREE, q.id, { U, q: low ? 0.8 : 1 }), y = rawGround(q.s, -3), v = P(q.s, -3, y); p.group.position.set(...v); p.group.rotation.y = -tab(pa, q.s) - 2.0; p.group.scale.setScalar(1.12); p.group.visible = false; root.add(p.group); return { p, s: q.s, y, cheer: 0, all: p.all(['normal', 'happy']) }; });
+  const crowd = (def.crowd || []).map((id, i) => ({ s: FIN + 9 + i * 2.6, id, crowd: true }));
+  const npcs = [...def.npcs, ...crowd].map((q) => { const p = createPerson(THREE, q.id, { U, q: low ? 0.8 : 1 }), y = rawGround(q.s, -3), v = P(q.s, -3, y); p.group.position.set(...v); p.group.rotation.y = -tab(pa, q.s) - 2.0; p.group.scale.setScalar(1.12); p.group.visible = false; root.add(p.group); return { p, crowd: q.crowd, s: q.s, y, cheer: 0, all: p.all(['normal', 'happy']) }; });
 
   // ── 휴대폰용 발밑 그림자: 땅에 붙인 부드러운 원들을 한 장으로 합쳐, 가까운 것만 그린다
   let shade = null, shadeAt = [];
   if (low) {
     const list = [], RAD = { tree: 1.5, maple: 1.5, apple: 1.35, pine: 1.35, persimmon: 1.3, bush: 0.8, stone: 0.62, jar: 0.5, stook: 0.7 };
     for (const n in RAD) for (const e of kinds[n]?.list || []) if (e.lat > -16 && e.lat < 9) { const k = Math.hypot(e.m[0], e.m[1], e.m[2]); if (clearGap(e.s, RAD[n] * k + 0.1)) list.push([e.s, e.lat, RAD[n] * k, RAD[n] * k * 0.8, 0.4]); }
-    course.obstacles.forEach((o, i) => { if (o.type !== 'puddle' && !o.move) list.push([o.s, 0, o.y0 > 0 ? 0.6 : o.w / 2 + 0.45, 2.1, o.y0 > 0 ? 0.22 : 0.42, i]); }); for (const q of def.npcs) list.push([q.s, -3, 0.5, 0.42, 0.42]); list.sort((a, b) => a[0] - b[0]);
+    course.obstacles.forEach((o, i) => { if (o.type !== 'puddle' && !o.move && !o.tide) list.push([o.s, 0, o.y0 > 0 ? 0.6 : o.w / 2 + 0.45, 2.1, o.y0 > 0 ? 0.22 : 0.42, i]); }); for (const q of [...def.npcs, ...crowd]) list.push([q.s, -3, 0.5, 0.42, 0.42]); list.sort((a, b) => a[0] - b[0]);
     const pos = [], col = [], idx = [], c = rgb(0x1d1830); for (const [s, l, rs, rl, a, ob] of list) { const o = pos.length / 3, y = (q, v) => (Math.abs(v) < 2.6 ? tab(baseT, q) + 0.045 : landY(q, v) + 0.09), v = (q, w, k) => { pos.push(...P(q, w, y(q, w))); col.push(...c, k); }; v(s, l, a); for (let k = 0; k < 20; k++) { const t = k % 10 / 10 * 6.283, r = k < 10 ? 0.55 : 1; v(s + Math.cos(t) * rs * r, l + Math.sin(t) * rl * r, k < 10 ? a * 0.72 : 0); } shadeAt.push({ s, i: idx.length, ob, o }); for (let k = 0; k < 10; k++) { const e = (k + 1) % 10, A = o + 1 + k, B = o + 1 + e; idx.push(o, B, A, A, B, B + 10, A, B + 10, A + 10); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); g.setIndex(idx); shade = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); shade.name = 'shade'; shade.frustumCulled = false; root.add(shade);
   }
@@ -512,6 +524,8 @@ const cloudAt = [];
   root.add(sun, sun.target, hemi); scene.fog = new THREE.Fog(0xffffff, 70, 560);
   const spotMat = new THREE.MeshBasicMaterial({ color: 0x1d1830, transparent: true, opacity: 0.35, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), spotG = new THREE.CircleGeometry(1, 28); spotG.rotateX(-Math.PI / 2); const spot = new THREE.Mesh(spotG, spotMat); spot.rotation.order = 'YXZ'; root.add(spot); const dogSpot = spot.clone(); dogSpot.material = spotMat; dogSpot.scale.set(0.62, 1, 0.3); dogSpot.visible = false; if (low) root.add(dogSpot); // 발밑 그림자: 점프 높이를 읽게 해 준다
 
+  const tide = course.tides.length ? createTide(THREE, { root, course, mat: solid, low, P, ground: rawGround, sea: LAKE, ang: (s) => tab(pa, s) }) : null;
+  const mate = def.mate ? createMate(course, def.mate) : null, crew = mate && createRacers(THREE, [def.mate.id], { low }); let mateOn = false; if (crew) root.add(crew.root);
   const night = U.night ? createNight(THREE, { root, sky, course, U, low, P, ang: (s) => tab(pa, s), layer }) : null;
   const KEYS = SOFT.TOD.map((k) => ({ ...k, ...Object.fromEntries(['top', 'mid', 'hor', 'sun', 'hs', 'hg', 'm', 'w'].map((n) => [n, new THREE.Color(k[n])])) }));
   const WARM = new THREE.Color(0xffdf9e), COOL = new THREE.Color(0xb8d0ff), BOUNCE = new THREE.Color(0xdcf4c4);
@@ -531,11 +545,11 @@ const cloudAt = [];
     const c = g.cine; let dim = 0, ray = 0, fast = 0; if (c !== undefined) { const io = ss(0, g.cineFull ? 0.06 : 0.15, c) * (1 - ss(0.9, 1, c)); dim = 0.92 * io; ray = io * (g.cineFull ? lerp(0.22, 0.75, ss(0.24, 0.3, c)) : 1); fast = g.cineFull ? Math.max(0.35 * ss(0.42, 0.46, c), ss(0.68, 0.74, c)) : 1; }
     dimNow = c === undefined ? Math.max(0, dimNow - dt * 5) : dim; U.dim.value = dimNow;
     cineMesh.visible = ray > 0.01; if (cineMesh.visible) { V.set(tab(px, g.s), g.y + 1.1, tab(pz, g.s)); const dist = V.distanceTo(camera.position) + 1.9, e = camera.projectionMatrix.elements; cineU.uZ.value = Math.min(0.99999, (e[10] * -dist + e[14]) / dist); camera.updateMatrixWorld(); V.project(camera); cineU.uC.value.set(clamp(V.x, -0.8, 0.8), clamp(V.y, -0.8, 0.8)); cineU.uA.value = camera.aspect; cineU.uK.value = ray; cineU.uFast.value = fast; }
-    skyU.big.value = dusk; skyU.dir.value.set(0.8, SEA ? -0.16 : lerp(0.62, 0.2, dusk), -0.72); // 하늘의 해: 진행 방향 왼쪽 앞
+    skyU.big.value = dusk; skyU.dir.value.set(0.8, COAST ? lerp(-0.2, 0.13, ss(2.06, 2.36, tod)) : SEA ? -0.16 : lerp(0.62, 0.2, dusk), -0.72); // 하늘의 해: 진행 방향 왼쪽 앞
     scene.fog.color.copy(skyU.hor.value).lerp(skyU.mid.value, 0.5); scene.fog.near = 38 + dusk * 60; scene.fog.far = 270 + dusk * 700; U.dusk.value = dusk; U.sun.value.copy(skyU.dir.value); C(U.sky.value, 'w'); U.glint.value.copy(skyU.sun.value).multiplyScalar(0.55 + dusk * 1.1); leafMat.uniforms.uL.value.copy(sun.color).lerp(white, 0.4);
     const dk = 1 - dimNow * 0.7; cloudMat.color.copy(white).lerp(skyU.sun.value, 0.12 + dusk * 0.45).lerp(skyU.mid.value, 0.06 + dusk * 0.2).multiplyScalar(dk); scene.fog.color.multiplyScalar(dk);
     for (const r of rings) { C(tc, 'm'); r.m.material.color.copy(skyU.mid.value).lerp(skyU.hor.value, 0.2 + dusk * 0.3).lerp(tc, 1 - r.haze).multiplyScalar(dk); r.m.rotation.y = g.s * 0.00016 / r.ro * 0.6; }
-    clouds.rotation.y = time * 0.0035 + g.s * 0.00006; sky.position.copy(camera.position); const sink = clamp((camera.position.y - (LAKE > -1e3 ? LAKE + 18 : tab(smT, g.s) + 4)) * 0.09, -1, 5) + (has('ridge') ? 7 : 0) + (SEA ? weights(pos).cafe * 24 : 0); for (const r of rings) r.m.position.y = -sink * (0.5 + r.ro * 4);
+    clouds.rotation.y = time * 0.0035 + g.s * 0.00006; sky.position.copy(camera.position); const sink = clamp((camera.position.y - (LAKE > -1e3 ? LAKE + 18 : tab(smT, g.s) + 4)) * 0.09, -1, 5) + (has('ridge') ? 7 : 0) + (SEA ? (weights(pos).cafe + W.coast) * 24 : 0); for (const r of rings) r.m.position.y = -sink * (0.5 + r.ro * 4);
     { // 화면에 들어오는 구름만
       camera.getWorldDirection(V); const yaw = Math.atan2(V.z, V.x), hw = Math.atan(Math.tan(camera.fov * Math.PI / 360) * Math.max(camera.aspect, 0.8) * 1.25) + 0.3, seen = (k) => { const d = cloudAt[k % 12].a - clouds.rotation.y - yaw; return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) < hw; }, ix = (k) => cloudAt[k % 12].i + (k >= 12 ? cloudAt.total : 0);
       let a = 0; while (a < 12 && !(seen(a) && !seen(a + 11))) a++; let b = a; while (b < a + 12 && b < 24 && seen(b)) b++; clouds.visible = a < 12 && b > a; if (clouds.visible) cg.setDrawRange(ix(a), (b === 24 ? cloudAt.total * 2 : ix(b)) - ix(a)); }
@@ -549,6 +563,7 @@ const cloudAt = [];
       dogSpot.visible = !!g.dog && c === undefined; if (g.dog) { const s = g.dog.s, p = P(s, 0.5, course.height(s) + 0.05); dogSpot.position.set(...p); dogSpot.rotation.set(0, -tab(pa, s), Math.atan(course.slope(s))); } }
     if (gusts) blow(g, time, c !== undefined);
     if (night) { night.update(g, dt, time, camera, c !== undefined); dome.material.uniforms.big.value = 0; scene.fog.near = 30; scene.fog.far = 300; scene.fog.color.copy(skyU.mid.value).multiplyScalar(1 - dimNow * 0.7); }
+    tide?.update(g, time, c !== undefined); if (mate) { const on = mateOn && c === undefined; crew.root.visible = on; if (on) crew.update([mate.update(g, dt)], course, dt, time); }
     if (carts.length) push(g, dt, time, c !== undefined);
     if (flocks.length) herd(g, dt, time, c !== undefined);
     if (mill) { let n = 0; for (const q of mills) if (q.s > g.s - 60 && q.s < g.s + VIEW) { E.set(0, q.ry, -(time * (q.v || 0.9) + q.a)); E.order = 'YXZ'; Mx.compose(V.set(q.p[0] - Math.sin(-q.ry) * 1.5 * q.k, q.p[1], q.p[2] + Math.cos(-q.ry) * 1.5 * q.k), Q.setFromEuler(E), Sc.setScalar(q.k)); E.order = 'XYZ'; mill.setMatrixAt(n++, Mx); } mill.count = n; mill.visible = n > 0; mill.instanceMatrix.needsUpdate = true; }
@@ -566,6 +581,7 @@ const cloudAt = [];
       const q = ap[k]; E.set(0.12, time * 2.6 + k * 0.5, 0.1); Mx.compose(V.set(q[0], q[1] + up, q[2]), Q.setFromEuler(E), Sc.setScalar(sc * 1.08)); if (AP[k].s < g.s + 26) apples[0].setMatrixAt(n++, Mx); else apples[1].setMatrixAt(nf++, Mx);
     }
     apples[0].count = n; apples[1].count = nf; for (const m of apples) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; }
+    for (const q of npcs) if (q.crowd && g.status === 'finish') q.cheer = 1;
     for (const q of npcs) { q.p.group.visible = Math.abs(q.s - g.s) < (low ? 45 : 80); if (!q.p.group.visible) continue; q.cheer = Math.max(0, q.cheer - dt * 0.5); q.p.setMood(q.cheer > 0 || q.s - g.s < 24 ? 'happy' : 'normal'); q.p.update(time); q.p.group.position.y = q.y + Math.abs(Math.sin(time * 6 + q.s)) * 0.09 * Math.min(1, q.cheer); }
     for (let k = 0; k < NB; k++) { const r = Math.floor((k + 1) / 2) * 1.7, sd = k & 1 ? 1 : -1, w = (time * 0.018 + 0.2) % 1, s = g.s + lerp(-30, 170, w) - r, l = lerp(-34, -58, w) + sd * r, q = P(s, l, tab(smT, g.s) + 15 + Math.sin(time * 0.6 + k) * 0.7 + w * 6); E.set(0, -tab(pa, s) + 0.12, 0); Mx.compose(V.set(q[0], q[1], q[2]), Q.setFromEuler(E), Sc.setScalar(1.15)); birds.setMatrixAt(k, Mx); } birds.instanceMatrix.needsUpdate = true; birds.visible = !night && (!low || !g.dog); // 휴대폰에서 추격 중에는 배경 장식을 줄인다
     if (smoke) { let j = 0; for (let k = 0; k < CH.length; k++) { const h = CH[k]; if (h.s < g.s - 50 || h.s > g.s + 200) continue; for (let e = 0; e < NS; e++) { const t2 = (time * (h.mist ? 0.3 : 0.13) + e / NS + k * 0.31) % 1, q = h.p, s = (h.mist ? 0.5 + t2 * 1.3 : 0.25 + t2) * Math.min(1, (1 - t2) * 3) + 0.001; Mx.compose(h.mist ? V.set(q[0] + Math.sin(e * 2.4) * (0.5 + t2 * 2), q[1] + t2 * 1.2, q[2] + Math.cos(e * 2.4) * t2) : V.set(q[0] + t2 * t2 * 4 + Math.sin(time * 0.8 + e) * 0.2, q[1] + t2 * 7, q[2] - t2), Q.identity(), Sc.setScalar(s)); smoke.setMatrixAt(j++, Mx); } } smoke.count = j; smoke.visible = j > 0 && birds.visible; smoke.instanceMatrix.needsUpdate = true; }
@@ -575,14 +591,14 @@ const cloudAt = [];
   function onEvent(e, g) {
     if (e.type === 'lamp') night?.lit(e.i);
     if (shade && (e.type === 'smash' || e.type === 'hit')) shadeShow(e.i, false);
-    if ((e.type === 'smash' || e.type === 'hit') && course.obstacles[e.i].move) return;
+    if ((e.type === 'smash' || e.type === 'hit') && (course.obstacles[e.i].move || course.obstacles[e.i].tide)) return;
     if (e.type === 'smash') { const o = obs[e.i], q = Math.cos(o.ry), s = -Math.sin(o.ry), f = g.v * 0.9 + 9, l = -9 - (e.i % 3) * 3; o.state = 1; o.t = 0; o.vx = q * f - s * l; o.vz = s * f + q * l; o.vy = 11 + (e.i % 4); o.w = 7 + (e.i % 3) * 2; }
     else if (e.type === 'hit') { obs[e.i].state = 2; obs[e.i].t = 0; } else if (e.type === 'npc') npcs[e.i].cheer = 2;
   }
   function reset(g) {
-    night?.reset(g);
+    night?.reset(g); mate?.reset();
     for (const f of flocks) f.off = 0; for (const f of carts) f.off = 0;
-    for (const o of obs) { if (o.o.move) continue; const gone = g.done[o.i] === 1 && !o.o.soft; o.state = gone ? 3 : 0; o.t = 0; o.m.position.set(o.x, o.y, o.z); o.m.rotation.set(0, o.ry, o.rz); o.m.visible = false; if (shade) shadeShow(o.i, !gone); }
+    for (const o of obs) { if (o.o.move || o.o.tide) continue; const gone = g.done[o.i] === 1 && !o.o.soft; o.state = gone ? 3 : 0; o.t = 0; o.m.position.set(o.x, o.y, o.z); o.m.rotation.set(0, o.ry, o.rz); o.m.visible = false; if (shade) shadeShow(o.i, !gone); }
     for (let i = 0; i < AP.length; i++) { popped[i] = g.got[i] ? 1 : 0; popT[i] = 1; } aFirst = 0; pos = g.s; dimNow = 0; for (const q of npcs) q.cheer = 0;
   }
   // 로딩 중에 한 번 불러 두면 숨은 것까지 모두 그려져 셰이더와 버퍼가 준비된다. 돌려준 함수를 부르면 원래대로 돌아간다
@@ -593,7 +609,7 @@ const cloudAt = [];
     for (const q of npcs) for (const g of q.all) { const m = new THREE.Mesh(g, q.p.mat); m.position.copy(q.p.group.position); temp.add(m); } root.add(temp); warming = true; showAll();
     return () => { if (!warming) return; warming = false; temp.removeFromParent(); for (const [o, v, f, n] of keep) { o.visible = v; o.frustumCulled = f; if (n !== undefined) o.count = n; } cp.set(1e9, 0, 0); };
   }
-  function dispose() { for (const q of npcs) q.p.dispose(); for (const g of [...flockGeo, ...cartGeo, ...bannerCloth, ...Object.values(GEO)]) g.dispose(); sun.shadow.dispose(); sun.dispose(); hemi.dispose(); tex.dispose(); disposeTree(root); scene.fog = oldFog; }
-  return { update, onEvent, reset, warm, sun, dispose, setBright(v) { night?.setBright(v); } };
+  function dispose() { for (const q of npcs) q.p.dispose(); tide?.dispose(); crew?.dispose(); for (const g of [...flockGeo, ...cartGeo, ...bannerCloth, ...Object.values(GEO)]) g.dispose(); sun.shadow.dispose(); sun.dispose(); hemi.dispose(); tex.dispose(); disposeTree(root); scene.fog = oldFog; }
+  return { mate(on) { mateOn = on; }, update, onEvent, reset, warm, sun, dispose, setBright(v) { night?.setBright(v); } };
 }
 const STAGE = (id) => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) % 97; return h; }; // 스테이지마다 다른 산 모양
