@@ -1,11 +1,11 @@
 // 1장 충주 다섯, 2장 강릉은 하나씩 만드는 중. 결승선은 length - 100. 대사는 story.js에 있다.
-// theme: orchard | paddy | village | forest | descent | goal | ranch | ridge | pass,  time: 하늘 시간대 0(아침) ~ 1(노을) ~ 1.3(초저녁) ~ 1.6(한밤)
+// theme: orchard | paddy | village | forest | descent | goal | ranch | ridge | pass | market | cafe,  time: 하늘 시간대 0(아침) ~ 1(노을) ~ 1.3(초저녁) ~ 1.6(한밤) ~ 1.8(새벽) ~ 2(동트기 전)
 // dark: 다크가 아주 가끔 서 있는 자리(장애물에서 먼 곳)
 // mission.type: nohit | time | near | smashes | sheep | glides | lamps
 // lamps: 길 위에 걸린 등. 뛰어서 머리로 치면 켜지고 한동안 멀리까지 환하다. 밤 풍경(pass)은 보이는 것만 어둡고 규칙은 같다
 // winds: [시작, 끝, 1 등바람 | -1 맞바람]. 공중에 있을 때만 민다
-export const CHAPTERS = [{ id: 'chungju', name: '1장 충주', from: 0, to: 5 }, { id: 'gangneung', name: '2장 강릉', from: 5, to: 8, soon: ['새벽 시장', '정동진'] }]; // soon: 아직 만드는 중인 자리
-export const RANKED = 8; // 앞에서부터 몇 개까지 랭킹에 쓰는지. 늘리려면 서버도 함께 배포한다
+export const CHAPTERS = [{ id: 'chungju', name: '1장 충주', from: 0, to: 5 }, { id: 'gangneung', name: '2장 강릉', from: 5, to: 9, soon: ['정동진'] }]; // soon: 아직 만드는 중인 자리
+export const RANKED = 9; // 앞에서부터 몇 개까지 랭킹에 쓰는지. 늘리려면 서버도 함께 배포한다
 export const WEEKLY = 5; // 주간 대결이 도는 코스 수. 바꾸면 이번 주 코스가 도중에 달라지므로 함부로 바꾸지 않는다
 
 export const STAGES = [
@@ -101,5 +101,16 @@ export const STAGES = [
     obstacles: [['rock', 112], ['branch', 152], ['rock', 192], ['branch', 280], ['rock', 320], ['rock', 356], ['branch', 418], ['rock', 500], ['branch', 540], ['rock', 574], ['branch', 664], ['rock', 700], ['rock', 740], ['branch', 794], ['rock', 872], ['branch', 915], ['rock', 952], ['branch', 1044], ['rock', 1092]],
     dark: 216, npcs: [{ s: 46, id: 'km' }, { s: 482, id: 'km' }, { s: 1136, id: 'km' }],
     hints: [{ s: 48, id: 'lamp' }],
+  },
+  {
+    id: 'c9', name: '새벽 시장', length: 1220, par: 72, time: [1.8, 2],
+    mission: { type: 'time', n: 70, text: '70초 안에 지나기' },
+    sections: [{ s: 0, id: 'market', name: '강릉 새벽 시장' }, { s: 700, id: 'cafe', name: '바닷가 커피 거리' }],
+    knots: [[-80, 8], [0, 8], [120, 8], [180, 6], [260, 6], [340, 3.5], [430, 4], [500, 4], [566, 6], [620, 3], [690, 3], [760, 2], [840, 3], [900, 1.5], [1000, 2.5], [1080, 1.5], [1340, 1.5]],
+    bends: [[0, 0], [130, -0.004], [320, 0.0045], [520, -0.0045], [720, 0.0035], [900, -0.003], [1040, 0], [1340, 0]],
+    ramps: [{ s: 565, len: 9, h: 2 }], gaps: [[326, 332], [575, 587], [892, 898]], checkpoints: [0, 410, 764],
+    obstacles: [['cart', 80], ['jars', 138], ['banner', 170], ['cart', 210], ['cart', 274], ['banner', 358], ['cart', 390], ['jars', 428], ['cart', 460], ['banner', 502], ['cart', 532], ['banner', 618], ['cart', 652], ['cart', 712], ['jars', 756], ['cart', 784], ['banner', 818], ['cart', 850], ['banner', 924], ['cart', 956], ['jars', 996], ['cart', 1024], ['banner', 1064]],
+    dark: 676, npcs: [{ s: 50, id: 'md' }, { s: 498, id: 'md' }, { s: 912, id: 'md' }],
+    hints: [{ s: 50, id: 'cart' }],
   },
 ];

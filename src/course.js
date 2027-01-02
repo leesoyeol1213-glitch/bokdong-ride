@@ -1,5 +1,5 @@
 // 스테이지 데이터(stages.js)를 달릴 수 있는 길로 바꾼다. s = 출발점부터 길을 따라간 수평 거리(m).
-import { OBSTACLES, WIND } from './config.js';
+import { CART, OBSTACLES, WIND } from './config.js';
 
 const smooth = (t) => t * t * (3 - 2 * t);
 
@@ -58,12 +58,12 @@ export function buildCourse(def) {
   const obstacles = def.obstacles.map(([type, s]) => ({ type, s, ...OBSTACLES[type] }));
   // 사과: 점프 궤적과 장애물 위를 따라 배치해서 길잡이 역할
   const apples = [];
-  const near = (s) => obstacles.some((o) => Math.abs(o.s - s) < o.w / 2 + 9) || def.gaps.some((g) => s > g[0] - 11 && s < g[1] + 7);
+  const near = (s) => obstacles.some((o) => (o.roll ? s > o.s - 6 && s < o.s + CART.meet + 10 : Math.abs(o.s - s) < o.w / 2 + 9)) || def.gaps.some((g) => s > g[0] - 11 && s < g[1] + 7);
   for (const o of obstacles) {
-    if (o.soft) continue;
+    if (o.soft) continue; const at = o.s + (o.roll ? CART.meet : 0); // 손수레는 만나는 자리 위에
     for (let i = -2; i <= 2; i++) {
       const up = o.y0 > 0 ? 0.6 : o.y1 + 0.75 + 0.7 * (1 - (i * i) / 4);
-      apples.push({ s: o.s + i * 1.7, up });
+      apples.push({ s: at + i * 1.7, up });
     }
   }
   for (const g of def.gaps) {

@@ -1,6 +1,6 @@
 // 순수 게임 규칙. DOM, three.js, Math.random, 시계 사용 금지 → 같은 입력이면 항상 같은 결과.
 import { T, WIND, LAMP } from './config.js';
-import { wakes, blocks } from './sheep.js';
+import { wakes, blocks, rollAt, inWay } from './sheep.js';
 
 // tune: 자전거와 부품을 합친 수치(garage.js). 없으면 기본 수치
 export function createState(c, from = 0, tune = T) {
@@ -117,17 +117,17 @@ export function step(g, input, c, dt) {
   }
   // 장애물
   // 높이는 복동이 바로 아래 노면에서 잰다. 그래야 비탈에서도 겉모습과 판정이 맞는다.
-  if (g.wake) for (const i of c.movers) if (g.wake[i] < 0 && !g.done[i] && wakes(c.obstacles[i], g)) { g.wake[i] = g.t; g.events.push({ type: 'sheep', i }); }
+  if (g.wake) for (const i of c.movers) if (g.wake[i] < 0 && !g.done[i] && wakes(c.obstacles[i], g)) { g.wake[i] = g.t; g.events.push({ type: c.obstacles[i].roll ? 'cart' : 'sheep', i }); }
   while (g.oi < c.obstacles.length && g.done[g.oi]) g.oi++;
   for (let i = g.oi; i < c.obstacles.length; i++) {
     const o = c.obstacles[i]; if (g.done[i]) continue;
     if (o.s - o.w / 2 - P.bodyHalf > g.s) break;
-    const oh = c.base(g.s), dx = Math.abs(o.s - g.s), there = !o.move || (g.wake[i] >= 0 && blocks(o.type, g.t - g.wake[i]));
+    const age = o.roll && g.wake[i] >= 0 ? g.t - g.wake[i] : 0, os = o.roll ? o.s + rollAt(age) : o.s, oh = c.base(g.s), dx = Math.abs(os - g.s), there = !o.move || (o.roll ? inWay(age) : g.wake[i] >= 0 && blocks(o.type, g.t - g.wake[i]));
     if (there && dx < o.w / 2 + P.bodyHalf && g.y < oh + o.y1 && top > oh + o.y0) {
       if (o.soft) { g.done[i] = 1; g.v *= 0.8; g.events.push({ type: 'splash', i }); }
       else if (g.boost > 0) { g.done[i] = 1; g.smashes++; g.events.push({ type: 'smash', i }); }
       else if (g.inv <= 0) { g.done[i] = 1; g.v = Math.max(P.minSpeed, g.v * P.hitSpeed); if (o.move) g.bumps++; hurt(g, 'hit', { i }); if (g.status !== 'run') return g; }
-    } else if (g.s > o.s + o.w / 2 + P.bodyHalf) {
+    } else if (g.s > os + o.w / 2 + P.bodyHalf) {
       g.done[i] = 2;
       const clear = o.y0 > 0 ? oh + o.y0 - top : g.y - (oh + o.y1);
       if (there && !o.soft && g.inv <= 0 && clear >= 0 && clear < 0.45) { g.near++; g.gauge = Math.min(100, g.gauge + P.gaugeNear); g.events.push({ type: 'near', i }); }

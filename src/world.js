@@ -5,17 +5,17 @@ import * as A from './art/props.js';
 import * as SOFT from './art/soft.js';
 import * as RANCH from './art/ranch.js';
 import { createNight, nightProps } from './night.js';
-import { sheepAt, COUNT } from './sheep.js';
+import { sheepAt, COUNT, rollAt, asideAt } from './sheep.js'; import * as MK from './art/market.js';
 import { createPerson } from './art/people.js';
 
-const IDS = ['orchard', 'paddy', 'village', 'forest', 'descent', 'goal', 'ranch', 'ridge', 'pass'];
+const IDS = ['orchard', 'paddy', 'village', 'forest', 'descent', 'goal', 'ranch', 'ridge', 'pass', 'market', 'cafe'];
 
 export function createWorld(THREE, scene, course, { low = false } = {}) {
   const TONE = 0.72, PAL = SOFT.PAL;
   const def = course.def, D = low ? 0.55 : 1, FIN = course.finish, R = rng(20261229 + def.length), root = new THREE.Group(); scene.add(root);
   const S0 = -260, S1 = def.length + 380, CHUNK = 50, VIEW = low ? 300 : 400;
   const between = (a, b) => a + R() * (b - a), pick = (a) => a[Math.floor(R() * a.length)];
-  const has = (id) => def.sections.some((q) => q.id === id), LAKE = has('descent') || has('goal') ? course.base(FIN) - 6 : -1e4;
+  const has = (id) => def.sections.some((q) => q.id === id), SEA = has('cafe'), LAKE = SEA ? course.base(FIN) - 2.6 : has('descent') || has('goal') ? course.base(FIN) - 6 : -1e4; // SEA: 바다. 건너편 산과 섬, 백조 배가 없다
 
   // ── 길 표: 코스 밖은 곧게 이어 붙인다. sm: 부드러운 평균 높이, lo: 주변 최저 높이
   const N = S1 - S0 + 1, baseT = new Float32Array(N), smT = new Float32Array(N), loT = new Float32Array(N), px = new Float32Array(N), pz = new Float32Array(N), pa = new Float32Array(N), ps = new Float32Array(N);
@@ -40,6 +40,8 @@ export function createWorld(THREE, scene, course, { low = false } = {}) {
       if (w.village) y += w.village * (m + 0.05 * Math.max(0, u - 9) + 38 * ss(36, 140, u) * (0.8 + nb) + nz * 7 * ss(34, 70, u));
       if (w.ranch) y += w.ranch * (m + 0.07 * Math.max(0, u - 6) + 30 * ss(34, 135, u) * (0.7 + nb) + nz * 5 * ss(12, 40, u)); // 완만한 풀밭 언덕
       if (w.ridge) y += w.ridge * (m - 0.05 * Math.max(0, u - 9) - 26 * ss(38, 130, u) * (0.8 + nb) + nz * 6 * ss(14, 44, u)); // 양쪽이 낮아지는 산등성이
+      if (w.market) y += w.market * (m + 0.04 * Math.max(0, u - 9) + 30 * ss(40, 140, u) * (0.8 + nb) + nz * 6 * ss(34, 70, u));
+      if (w.cafe) y += w.cafe * Math.max(LAKE - 4, b - 0.25 - (tab(baseT, s) - LAKE + 1.2) * ss(15, 31 + nb * 8, u) - 3 * ss(34, 60, u)); // 모래밭을 지나 바다로
       if (w.forest) y += w.forest * (m + 0.42 * Math.max(0, u - 6.5) * (0.9 + nb * 0.7) - 0.0009 * u * u + nz * 7 * ss(9, 30, u));
       if (w.pass) y += w.pass * (m + 0.36 * Math.max(0, u - 7) * (0.9 + nb * 0.7) - 0.0008 * u * u + nz * 7 * ss(9, 30, u)); // 산비탈
       if (w.descent) y += w.descent * Math.max(LAKE - 4, b - 0.4 - 0.62 * Math.max(0, u - 5) - 0.004 * Math.max(0, u - 5) ** 2 + nz * 5 * ss(8, 22, u));
@@ -98,7 +100,7 @@ export function createWorld(THREE, scene, course, { low = false } = {}) {
   function put2(s, lat, hi, lo, o) { if (low) return put(s, lat, (b) => { if (b.q > 0.5) { b.q = 0.5; hi(b); } else lo(b); }, { ...o, f: false }); for (const [L, fn] of [[fine, hi], [rough, lo]]) { const keep = near[ci(s)]; near[ci(s)] = L[ci(s)]; put(s, lat, fn, { ...o, f: false }); near[ci(s)] = keep; } } // 가까우면 hi, 멀면 lo를 보여 준다
   // 자리 관리: 먼저 놓은 큰 것 주변에는 나무를 심지 않는다
   const taken = def.npcs.map((q) => [q.s - 1.6, q.s + (q.id === 'br' ? 9 : 1.6), q.id === 'br' ? -6.5 : -4.6, 0]), clearGap = (s, m = 2) => !def.gaps.some((q) => s > q[0] - m && s < q[1] + m);
-  for (const o of course.obstacles) if (o.type === 'branch') taken.push([o.s - 2.4, o.s + 2.4, -7.5, -3]); else if (o.move) taken.push([o.s - 2, o.s + 2, -9.5, -2.8]);
+  for (const o of course.obstacles) if (o.type === 'branch') taken.push([o.s - 2.4, o.s + 2.4, -7.5, -3]); else if (o.roll) taken.push([o.s + 20, o.s + 29, -4.6, -2.8]); else if (o.move) taken.push([o.s - 2, o.s + 2, -9.5, -2.8]);
   const free = (s, lat, r = 0.6) => !taken.some((q) => s + r > q[0] && s - r < q[1] && lat + r > q[2] && lat - r < q[3]);
   function site(want, half, l0, l1, a = 6, b = FIN + 60) { // want 근처에서 빈 자리를 찾아 예약
     for (let d = 0; d < 160; d += 3) for (const s of [want + d, want - d]) if (s - half > a && s + half < b && !def.gaps.some((q) => s + half > q[0] - 2 && s - half < q[1] + 2) && !taken.some((q) => s + half > q[0] && s - half < q[1] && l1 > q[2] && l0 < q[3])) { taken.push([s - half, s + half, l0, l1]); return s; }
@@ -122,6 +124,7 @@ export function createWorld(THREE, scene, course, { low = false } = {}) {
   kind('curb', SOFT.curb, { cast: false, color: true, range: 30 }); kind('clover', SOFT.clover, { cast: false, color: true, range: 30 });
   kind('leafy', SOFT.leafy, { color: true, range: 34 });
   if (has('forest') || has('descent')) kind('maple', SOFT.maple, { color: true, range: 34, side: 14.5 });
+  if (has('market')) { kind('jar', A.jar, { range: 18 }); kind('bulbs', MK.bulbs, { cast: false, range: 30 }); kind('persimmon', A.persimmon, { range: 28 }); }
   if (has('ranch')) { kind('ewe', RANCH.ewe, { range: 30 }); kind('ewe2', RANCH.sheep, { range: 30 }); kind('stook', A.stook); }
   if (has('ridge')) for (const d of [1, -1]) { kind('pin' + d, (b, far) => { b.path([[0, -0.1, 0], [0, 1.25, 0]], 0.04, far ? 5 : 8, 0xffffff); }, { cast: false, range: 30 }); }
   if (LAKE > -1e3 || has('paddy') || has('ridge')) kind('reed', A.reed, { cast: false }); if (has('descent')) kind('rail', A.rail);
@@ -131,7 +134,7 @@ export function createWorld(THREE, scene, course, { low = false } = {}) {
   const cc = [0, 0, 0], addc = (q, k) => { cc[0] += q[0] * k; cc[1] += q[1] * k; cc[2] += q[2] * k; };
   function groundColor(s, lat, y, steep) {
     const w = weights(s), n = ss(0.25, 0.75, noise(s * 0.05, lat * 0.06) * 0.6 + noise(s * 0.19 + 5, lat * 0.2) * 0.4), u = Math.abs(lat); cc[0] = cc[1] = cc[2] = 0;
-    for (const k of IDS) if (w[k]) addc(k === 'village' ? mix(SOFT.groundTint('village', n), SOFT.groundTint('villageGrass', n), lat < 0 ? ss(24, 40, u) : ss(5, 13, u)) : SOFT.groundTint(k, n), w[k]);
+    for (const k of IDS) if (w[k]) addc(k === 'village' ? mix(SOFT.groundTint('village', n), SOFT.groundTint('villageGrass', n), lat < 0 ? ss(24, 40, u) : ss(5, 13, u)) : k === 'market' ? mix(SOFT.groundTint(k, n), SOFT.groundTint('cafe', n), lat < 0 ? ss(20, 34, u) : ss(4, 11, u)) : SOFT.groundTint(k, n), w[k]);
     let r = [cc[0], cc[1], cc[2]]; r = mix(r, 0xfff0cc, 0.85 * (1 - ss(LAKE + 0.8, LAKE + 2.6, y))); return r;
   }
   function sheet(rows, isGap, q) {
@@ -180,8 +183,8 @@ export function createWorld(THREE, scene, course, { low = false } = {}) {
   if (LAKE > -1e3) { // 호수: 결승 지점 높이에 맞춘 넓은 수면과 건너편의 둥근 산
     const mid = has('descent') ? (SEC.find((q) => q.id === 'descent').a + FIN) / 2 : FIN; axis = P(Math.max(0, mid), 0, LAKE); const n = low ? 24 : 44, z = 58 * 44 / n; water.grid(n, n, (i, j) => [axis[0] + (i - n / 2) * z, LAKE, axis[2] + (j - n / 2) * z], (i, j) => mix(0x6cc0ee, 0x88d4f4, noise(i * 0.6, j * 0.6)), { flip: true });
     const from = has('descent') ? 0 : FIN - 300;
-    for (let i = 0; i < 26; i++) { const s = lerp(from - 150, S1 + 60, i / 25), l = -between(250, 330) - (i % 3) * 70, r = between(48, 88), p = P(clamp(s, S0, S1), l, LAKE - 5), h = r * between(0.42, 0.72); into(clamp(s, S0, S1), true, (B) => B.sph(p[0] + (s - clamp(s, S0, S1)), p[1], p[2], r * 1.25, h, r * 0.8, i & 1 ? 0x8fc060 : 0xb8c45e, 0x4d8258, { d: 3, lump: 0.17, seed: i * 3.1 })); if (i % 3 !== 2) for (let k = 0; k < 16; k++) { const u = between(-0.8, 0.8), v = between(-0.1, 0.75), q = 1 - u * u - v * v; if (q > 0.05) kinds[k % 3 ? 'maple' : 'pine'] && add(k % 3 ? 'maple' : 'pine', clamp(s, S0, S1), l, { k: between(1.6, 2.6), at: [p[0] + s - clamp(s, S0, S1) + u * r * 1.25, LAKE - 6.5 + h * 0.93 * Math.sqrt(q), p[2] + v * r * 0.8], c: tint(0xffffff, 0xd8e8b0) }); } }
-    for (let i = 0; i < 5; i++) { const s = lerp(has('descent') ? 200 : FIN - 200, FIN + 40, i / 4), l = -between(120, 175), r = between(7, 13); put(s, l, (b) => { b.sph(0, 0, 0, r * 1.6, r * 0.55, r, 0xb4d468, 0x5d8f50, { d: 3, lump: 0.15, seed: i }); b.sph(0, -0.2, 0, r * 1.75, 0.9, r * 1.15, 0xf4dfae, 0xd9bd84, { d: 3, lump: 0.1, seed: i }); }, { abs: LAKE, f: true }); for (let k = 0; k < 7; k++) { const u = between(-0.9, 0.9), v = between(-0.6, 0.6); add(k & 1 ? 'pine' : 'maple', s + u * r, l + v * r, { k: between(0.9, 1.4), abs: LAKE + r * 0.55 * Math.sqrt(Math.max(0.05, 1 - (u / 1.6) ** 2 - v * v)) - 0.5, c: 0xffffff }); } }
+    if (!SEA) for (let i = 0; i < 26; i++) { const s = lerp(from - 150, S1 + 60, i / 25), l = -between(250, 330) - (i % 3) * 70, r = between(48, 88), p = P(clamp(s, S0, S1), l, LAKE - 5), h = r * between(0.42, 0.72); into(clamp(s, S0, S1), true, (B) => B.sph(p[0] + (s - clamp(s, S0, S1)), p[1], p[2], r * 1.25, h, r * 0.8, i & 1 ? 0x8fc060 : 0xb8c45e, 0x4d8258, { d: 3, lump: 0.17, seed: i * 3.1 })); if (i % 3 !== 2) for (let k = 0; k < 16; k++) { const u = between(-0.8, 0.8), v = between(-0.1, 0.75), q = 1 - u * u - v * v; if (q > 0.05) kinds[k % 3 ? 'maple' : 'pine'] && add(k % 3 ? 'maple' : 'pine', clamp(s, S0, S1), l, { k: between(1.6, 2.6), at: [p[0] + s - clamp(s, S0, S1) + u * r * 1.25, LAKE - 6.5 + h * 0.93 * Math.sqrt(q), p[2] + v * r * 0.8], c: tint(0xffffff, 0xd8e8b0) }); } }
+    if (!SEA) for (let i = 0; i < 5; i++) { const s = lerp(has('descent') ? 200 : FIN - 200, FIN + 40, i / 4), l = -between(120, 175), r = between(7, 13); put(s, l, (b) => { b.sph(0, 0, 0, r * 1.6, r * 0.55, r, 0xb4d468, 0x5d8f50, { d: 3, lump: 0.15, seed: i }); b.sph(0, -0.2, 0, r * 1.75, 0.9, r * 1.15, 0xf4dfae, 0xd9bd84, { d: 3, lump: 0.1, seed: i }); }, { abs: LAKE, f: true }); for (let k = 0; k < 7; k++) { const u = between(-0.9, 0.9), v = between(-0.6, 0.6); add(k & 1 ? 'pine' : 'maple', s + u * r, l + v * r, { k: between(0.9, 1.4), abs: LAKE + r * 0.55 * Math.sqrt(Math.max(0.05, 1 - (u / 1.6) ** 2 - v * v)) - 0.5, c: 0xffffff }); } }
   }
 
   // ── 구역별 풍경
@@ -298,11 +301,26 @@ export function createWorld(THREE, scene, course, { low = false } = {}) {
     scatter(a, b, 4.2, -24, -7.5, (s, l) => add(R() < 0.8 ? 'pine' : 'tree', s, l, { k: between(1.1, 1.7), ry: R() * 6, c: pick(PAL.pine) }), 1.6); woods(a, b, 3.4, -90, -26, 0.2);
     scatter(a, b, 6, -8, -4, (s, l) => add('bush', s, l, { k: between(0.7, 1.2), ry: R() * 6, c: pick(PAL.bush) })); scatter(a, b, 7, -9, -3.8, (s, l) => add('stone', s, l, { k: between(0.6, 1.5), ry: R() * 6, c: pick(PAL.stone) })); hills(a, b, 7, 14, 45, (s, l) => ['pine', s, l, { k: between(0.9, 1.3), ry: R() * 6, c: pick(PAL.pine) }]);
   }
-  const FILL = { pass, ridge, ranch, orchard, paddy, village, forest, descent, goal };
+  function market(a, b) { // 새벽 시장: 줄지은 좌판, 전구 줄, 김 오르는 찜통
+    const C = [0xff8f7c, 0x6cc4f8, 0xffc85c, 0x8cd88c, 0xc4a0f4]; grass(a, b, PAL.tuftWarm, [0xffd45c, 0xffffff, 0xff9ccc], 0.35, DRY); let i = 0;
+    for (let s = a + 3; s < b - 3; s += 4.3, i++) { if (!clearGap(s, 2.6) || !free(s, -6.4, 1.9)) continue; const k = i % 9; if (k === 4) { put(s, -6.2, MK.steamer); chimneys.push([s, -6.2, 1.9]); } else if (k === 7) put(s, -6.1, MK.crates, { ry: between(-0.2, 0.2) }); else put(s, -6.5, (x) => A.stall(x, C[i % 5], i), { ry: between(-0.07, 0.07) }); }
+    for (let s = a + 5, k = 0; s < b - 4; s += 4.6, k++) if (clearGap(s, 2.6) && k % 4 !== 3) put(s, -11, (x) => { const q = x.q; x.q = Math.min(q, 0.4); A.stall(x, C[(k + 2) % 5], k + 1, true); x.q = q; }); for (let s = a + 4; s < b; s += 8) if (clearGap(s, 4.4)) add('bulbs', s, -3.9, { len: 8 });
+    for (const [l, st] of [[-18, 10.5], [-29, 11.5], [-40, 12.5]]) for (let s = a + 4 + (l === -29 ? 5 : 0); s < b; s += st) if (clearGap(s, 6)) { const W = between(6.8, 8.4); put(s, l, (x) => A.hanokFar(x, W, 4, l < -30), { f: l < -18, ry: between(-0.08, 0.08) }); }
+    scatter(a, b, 13, -14.4, -13.4, (s, l) => { for (let i = 0; i < 4; i++) add('jar', s + i * 0.85, l, { k: between(0.75, 1.05), ry: R() * 6 }); }, 1.6); scatter(a, b, 11, -35, -22, (s, l) => add('persimmon', s, l, { k: between(1, 1.3), ry: R() * 6 }), 1.6);
+    woods(a, b, 6, -130, -48, 0.5); hills(a, b, 11, 13, 40, (s, l) => ['tree', s, l, { k: between(0.9, 1.3), ry: R() * 6, c: greens() }]);
+  }
+  function cafe(a, b) { // 바닷가 커피 거리: 커피집 사이로 모래밭과 바다가 보인다
+    const C = [0xffa894, 0x8cd4f8, 0xffd878, 0xa4e4b4, 0xd0b4f8]; grass(a, b, PAL.tuftWarm, [0xffffff, 0xff9ccc, 0xffd45c, 0x8fc4ff], 0.8); let i = 0;
+    for (let s = a + 12; s < b; s += 24, i++) { const q = site(s, 4, -13, -6.4, a + 4, b); if (q !== null) { const fn = MK.cafe(C[i % 5], i % 3 === 1); put2(q, -10.4, fn, (x) => fn(x, true), { ry: between(-0.06, 0.06) }); chimneys.push([q - 1.4, -9.6, (i % 3 === 1 ? 4.6 : 3.1) + 1.3]); } }
+    for (let s = a + 24, k = 0; s < b; s += 24, k++) for (const d of [-2.1, 2.1]) if (flat(s + d, -6.2) && free(s + d, -6.2, 1.2)) put(s + d, -6.2, MK.parasol(C[(k * 2 + (d > 0)) % 5])); for (let s = a + 4; s < b; s += 8) if (clearGap(s, 4.4)) add('bulbs', s, -3.9, { len: 8 });
+    for (let s = a + 20; s < b; s += 16) if (clearGap(s)) put(s, -19, MK.buoy); for (let s = a + 30, k = 0; s < b; s += 34, k++) { const l = -46 - (k % 3) * 17; put(s, l, MK.fishing, { abs: LAKE - 0.1, ry: 0.4 + k, k: 1.5, f: true }); }
+    scatter(a, b, 9, -17, -14.5, (s, l) => add('pine', s, l, { k: between(0.9, 1.3), ry: R() * 6, c: pick(PAL.pine) }), 1.2); hills(a, b, 6, 14, 60, (s, l) => ['pine', s, l, { k: between(1.1, 1.6), ry: R() * 6, c: pick(PAL.pine) }]);
+  }
+  const FILL = { market, cafe, pass, ridge, ranch, orchard, paddy, village, forest, descent, goal };
 
   // ── 글씨: 시작 간판, 결승 아치, 현수막
   const cv = document.createElement('canvas'); cv.width = cv.height = 1024; const cx = cv.getContext('2d'), RH = 1024 / 6, last = SEC[SEC.length - 1].id;
-  const TXT = [[last === 'goal' ? '탄 금 대' : last === 'ranch' ? '고개 너머로' : last === 'ridge' ? '옛길 입구' : last === 'pass' ? '고개 끝' : '도 착', '#fff3df', '#7a2f22'], ['충주 사과 최고!', '#fff6e4', '#d8362c'], ['누룽지를 찾습니다', '#ffe9a0', '#5a3a1c'], ['한옥마을 장날', '#e4f4ff', '#1f4f9a'], [def.name, '#fff3df', '#5a3a22'], ['', '#fff', '#000']];
+  const TXT = [[last === 'goal' ? '탄 금 대' : last === 'ranch' ? '고개 너머로' : last === 'ridge' ? '옛길 입구' : last === 'pass' ? '고개 끝' : last === 'cafe' ? '바다가 보인다' : '도 착', '#fff3df', '#7a2f22'], [SEA ? '오늘도 문 열었어요' : '충주 사과 최고!', '#fff6e4', '#d8362c'], ['누룽지를 찾습니다', '#ffe9a0', '#5a3a1c'], [SEA ? '강릉 새벽 시장' : '한옥마을 장날', '#e4f4ff', '#1f4f9a'], [def.name, '#fff3df', '#5a3a22'], ['', '#fff', '#000']];
   TXT.forEach(([t, bg, fg], i) => { cx.fillStyle = bg; cx.fillRect(0, i * RH, 1024, RH); cx.fillStyle = fg; cx.textAlign = 'center'; cx.textBaseline = 'middle'; let z = 118; do cx.font = `900 ${z -= 4}px "Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif`; while (cx.measureText(t).width > 920); cx.fillText(t, 512, (i + 0.53) * RH); });
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; const textMat = clay(THREE, { U, map: tex, vertexColors: false, wrap: 0.3, rim: 0.1 });
   function textGeo(list) { // {w: 줄, n, f(u, v)} u, v: 0~1, 앞에서 볼 때 왼쪽 아래에서 시작
@@ -375,7 +393,7 @@ export function createWorld(THREE, scene, course, { low = false } = {}) {
   // ── 움직이는 양: 자리와 높이는 sheep.js의 규칙 그대로 그린다
   const flockGeo = course.movers.length ? [RANCH.sheep, RANCH.mound].map((fn) => { const b = new Builder(41); if (low) b.q = 0.6; b.soft = 0.8; fn(b); return b.geometry(THREE); }) : [], sp = { lat: 0, up: 0, go: false };
   const flockSpot = low && course.movers.length ? new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2) : null, flockSpotMat = flockSpot && new THREE.MeshBasicMaterial({ color: 0x1d1830, transparent: true, opacity: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  const flocks = course.movers.map((i) => {
+  const flocks = course.movers.filter((i) => !course.obstacles[i].roll).map((i) => {
     const o = course.obstacles[i], g = new THREE.Group(), at0 = P(o.s, 0, course.base(o.s)); g.position.set(...at0); g.rotation.set(0, -tab(pa, o.s), 0); g.visible = false; root.add(g);
     const list = Array.from({ length: COUNT[o.type] }, () => { const m = new THREE.Mesh(flockGeo[0], solid); m.castShadow = true; m.scale.setScalar(1.12); m.rotation.y = -Math.PI / 2; g.add(m); return m; }); if (o.type === 'leap') { const m = new THREE.Mesh(flockGeo[1], solid); m.castShadow = m.receiveShadow = true; m.position.set(0, landUp(o.s, -3.7), -3.7); g.add(m); }
     const spots = low ? list.map(() => { const m = new THREE.Mesh(flockSpot, flockSpotMat); m.scale.set(0.52, 1, 0.8); g.add(m); return m; }) : null; // 휴대폰용 발밑 그림자
@@ -392,7 +410,13 @@ export function createWorld(THREE, scene, course, { low = false } = {}) {
         const floor = landUp(f.o.s, l), base = f.o.type === 'leap' && l < -2.6 ? Math.max(floor, 0) : floor; m.position.y = base + up + walk * 0.13 + wait; m.position.z = l; if (f.spots) { const q = f.spots[k], h = Math.max(0, base - floor + up); q.position.set(m.position.x, floor + 0.06, l); q.scale.set(0.52 / (1 + h * 0.2), 1, 0.8 / (1 + h * 0.2)); } m.rotation.x = 0; m.rotation.z = roll + (sp.up > 0 && age >= 0 ? Math.max(-0.45, Math.min(0.45, 0.5 - age)) : walk * 0.07); }
     }
   }
-  const TAU2 = Math.PI * 2;
+  const TAU2 = Math.PI * 2, rollers = course.movers.filter((i) => course.obstacles[i].roll), cartGeo = rollers.length ? [MK.cart, MK.wheel].map((fn) => { const b = new Builder(43); if (low) b.q = 0.6; b.soft = 0.8; fn(b); return b.geometry(THREE); }) : [];
+  const cartSpot = low && rollers.length ? new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2) : null, cartSpotMat = cartSpot && new THREE.MeshBasicMaterial({ color: 0x1d1830, transparent: true, opacity: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const carts = rollers.map((i) => { const g = new THREE.Group(), m = new THREE.Mesh(cartGeo[0], solid), wheels = [-1, 1].map((z) => { const q = new THREE.Mesh(cartGeo[1], solid); q.position.set(0, 0.27, z * 0.5); return q; }); g.add(m, ...wheels); for (const q of g.children) q.castShadow = true; if (cartSpot) { const q = new THREE.Mesh(cartSpot, cartSpotMat); q.scale.set(0.8, 1, 0.6); q.position.y = 0.05; g.add(q); } g.rotation.order = 'YZX'; g.visible = false; root.add(g); return { i, o: course.obstacles[i], g, wheels, off: 0 }; });
+  function push(g, dt, time, hide) { // 손수레: 자리는 sheep.js의 rollAt, asideAt 그대로
+    for (const f of carts) { const w = g.wake ? g.wake[f.i] : -1, age = w < 0 ? -1 : g.t - w, r = rollAt(age), s = f.o.s + r, d = s - g.s; f.g.visible = !hide && d > -24 && d < (low ? 100 : 150); if (!f.g.visible) continue;
+      const hit = g.done[f.i] === 1, go = age >= 0 && age < 5.6; f.off = hit ? f.off + dt : 0; const t = Math.min(1, f.off / 0.8), l = asideAt(age) + 5.4 * t, p = P(s, l, course.base(s) + landUp(s, l) + Math.sin(t * Math.PI) * 1.9 + (go ? Math.abs(Math.sin(time * 15)) * 0.035 : 0)); f.g.position.set(...p); // 부딪히면 통 튀어 길가에 내려앉는다
+      f.g.rotation.set(t * TAU2, -tab(pa, s), Math.atan(course.slope(s)) + (age < 0 && d < 40 ? Math.sin(time * 16) * 0.035 : 0)); for (const q of f.wheels) q.rotation.z = -r / 0.27; } }
 
   // ── 사과, 길가의 친구들
   const ab = new Builder(8), al = new Builder(8); if (low) ab.q = 0.6; al.q = low ? 0.3 : 0.6; A.appleItem(ab); A.appleItem(al); const AMAX = 90, appleMat = clay(THREE, { U, wrap: 0.3, rim: 0.45, gloss: 0.5, emissive: 0x3a0a06, own: 0.62 }), apples = [ab, al].map((b) => { const m = new THREE.InstancedMesh(b.geometry(THREE), appleMat, AMAX); m.castShadow = true; m.frustumCulled = false; root.add(m); return m; });
@@ -445,7 +469,7 @@ export function createWorld(THREE, scene, course, { low = false } = {}) {
   const leaves = new THREE.Mesh(lg, leafMat); leaves.frustumCulled = false; root.add(leaves);
   const millGeo = mills.length ? new Builder(14) : null; let mill = null; if (millGeo) { RANCH.blades(millGeo); mill = new THREE.InstancedMesh(millGeo.geometry(THREE), mat, mills.length); mill.frustumCulled = false; root.add(mill); }
   let boats = null, ship = null, boatAt = [];
-  if (LAKE > -1e3) { // 백조 배와 유람선
+  if (LAKE > -1e3 && !SEA) { // 백조 배와 유람선
     const b = new Builder(12); if (low) b.q = 0.6; A.swan(b); boatAt = [[-150, -48], [-118, -60], [-86, -44], [-60, -56], [-28, -50], [4, -62], [30, -48]].map(([s, l]) => P(FIN + s, l, LAKE)); boats = new THREE.InstancedMesh(b.geometry(THREE), solid, boatAt.length); boats.frustumCulled = false; root.add(boats); const c = new Builder(13); if (low) c.q = 0.6; A.cruise(c); ship = new THREE.Mesh(c.geometry(THREE), solid); ship.frustumCulled = false; root.add(ship);
   }
 
@@ -507,11 +531,11 @@ const cloudAt = [];
     const c = g.cine; let dim = 0, ray = 0, fast = 0; if (c !== undefined) { const io = ss(0, g.cineFull ? 0.06 : 0.15, c) * (1 - ss(0.9, 1, c)); dim = 0.92 * io; ray = io * (g.cineFull ? lerp(0.22, 0.75, ss(0.24, 0.3, c)) : 1); fast = g.cineFull ? Math.max(0.35 * ss(0.42, 0.46, c), ss(0.68, 0.74, c)) : 1; }
     dimNow = c === undefined ? Math.max(0, dimNow - dt * 5) : dim; U.dim.value = dimNow;
     cineMesh.visible = ray > 0.01; if (cineMesh.visible) { V.set(tab(px, g.s), g.y + 1.1, tab(pz, g.s)); const dist = V.distanceTo(camera.position) + 1.9, e = camera.projectionMatrix.elements; cineU.uZ.value = Math.min(0.99999, (e[10] * -dist + e[14]) / dist); camera.updateMatrixWorld(); V.project(camera); cineU.uC.value.set(clamp(V.x, -0.8, 0.8), clamp(V.y, -0.8, 0.8)); cineU.uA.value = camera.aspect; cineU.uK.value = ray; cineU.uFast.value = fast; }
-    skyU.big.value = dusk; skyU.dir.value.set(0.8, lerp(0.62, 0.2, dusk), -0.72); // 하늘의 해: 진행 방향 왼쪽 앞
+    skyU.big.value = dusk; skyU.dir.value.set(0.8, SEA ? -0.16 : lerp(0.62, 0.2, dusk), -0.72); // 하늘의 해: 진행 방향 왼쪽 앞
     scene.fog.color.copy(skyU.hor.value).lerp(skyU.mid.value, 0.5); scene.fog.near = 38 + dusk * 60; scene.fog.far = 270 + dusk * 700; U.dusk.value = dusk; U.sun.value.copy(skyU.dir.value); C(U.sky.value, 'w'); U.glint.value.copy(skyU.sun.value).multiplyScalar(0.55 + dusk * 1.1); leafMat.uniforms.uL.value.copy(sun.color).lerp(white, 0.4);
     const dk = 1 - dimNow * 0.7; cloudMat.color.copy(white).lerp(skyU.sun.value, 0.12 + dusk * 0.45).lerp(skyU.mid.value, 0.06 + dusk * 0.2).multiplyScalar(dk); scene.fog.color.multiplyScalar(dk);
     for (const r of rings) { C(tc, 'm'); r.m.material.color.copy(skyU.mid.value).lerp(skyU.hor.value, 0.2 + dusk * 0.3).lerp(tc, 1 - r.haze).multiplyScalar(dk); r.m.rotation.y = g.s * 0.00016 / r.ro * 0.6; }
-    clouds.rotation.y = time * 0.0035 + g.s * 0.00006; sky.position.copy(camera.position); const sink = clamp((camera.position.y - (LAKE > -1e3 ? LAKE + 18 : tab(smT, g.s) + 4)) * 0.09, -1, 5) + (has('ridge') ? 7 : 0); for (const r of rings) r.m.position.y = -sink * (0.5 + r.ro * 4);
+    clouds.rotation.y = time * 0.0035 + g.s * 0.00006; sky.position.copy(camera.position); const sink = clamp((camera.position.y - (LAKE > -1e3 ? LAKE + 18 : tab(smT, g.s) + 4)) * 0.09, -1, 5) + (has('ridge') ? 7 : 0) + (SEA ? weights(pos).cafe * 24 : 0); for (const r of rings) r.m.position.y = -sink * (0.5 + r.ro * 4);
     { // 화면에 들어오는 구름만
       camera.getWorldDirection(V); const yaw = Math.atan2(V.z, V.x), hw = Math.atan(Math.tan(camera.fov * Math.PI / 360) * Math.max(camera.aspect, 0.8) * 1.25) + 0.3, seen = (k) => { const d = cloudAt[k % 12].a - clouds.rotation.y - yaw; return Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) < hw; }, ix = (k) => cloudAt[k % 12].i + (k >= 12 ? cloudAt.total : 0);
       let a = 0; while (a < 12 && !(seen(a) && !seen(a + 11))) a++; let b = a; while (b < a + 12 && b < 24 && seen(b)) b++; clouds.visible = a < 12 && b > a; if (clouds.visible) cg.setDrawRange(ix(a), (b === 24 ? cloudAt.total * 2 : ix(b)) - ix(a)); }
@@ -525,6 +549,7 @@ const cloudAt = [];
       dogSpot.visible = !!g.dog && c === undefined; if (g.dog) { const s = g.dog.s, p = P(s, 0.5, course.height(s) + 0.05); dogSpot.position.set(...p); dogSpot.rotation.set(0, -tab(pa, s), Math.atan(course.slope(s))); } }
     if (gusts) blow(g, time, c !== undefined);
     if (night) { night.update(g, dt, time, camera, c !== undefined); dome.material.uniforms.big.value = 0; scene.fog.near = 30; scene.fog.far = 300; scene.fog.color.copy(skyU.mid.value).multiplyScalar(1 - dimNow * 0.7); }
+    if (carts.length) push(g, dt, time, c !== undefined);
     if (flocks.length) herd(g, dt, time, c !== undefined);
     if (mill) { let n = 0; for (const q of mills) if (q.s > g.s - 60 && q.s < g.s + VIEW) { E.set(0, q.ry, -(time * (q.v || 0.9) + q.a)); E.order = 'YXZ'; Mx.compose(V.set(q.p[0] - Math.sin(-q.ry) * 1.5 * q.k, q.p[1], q.p[2] + Math.cos(-q.ry) * 1.5 * q.k), Q.setFromEuler(E), Sc.setScalar(q.k)); E.order = 'XYZ'; mill.setMatrixAt(n++, Mx); } mill.count = n; mill.visible = n > 0; mill.instanceMatrix.needsUpdate = true; }
     for (const o of obs) { // 장애물
@@ -556,7 +581,7 @@ const cloudAt = [];
   }
   function reset(g) {
     night?.reset(g);
-    for (const f of flocks) f.off = 0;
+    for (const f of flocks) f.off = 0; for (const f of carts) f.off = 0;
     for (const o of obs) { if (o.o.move) continue; const gone = g.done[o.i] === 1 && !o.o.soft; o.state = gone ? 3 : 0; o.t = 0; o.m.position.set(o.x, o.y, o.z); o.m.rotation.set(0, o.ry, o.rz); o.m.visible = false; if (shade) shadeShow(o.i, !gone); }
     for (let i = 0; i < AP.length; i++) { popped[i] = g.got[i] ? 1 : 0; popT[i] = 1; } aFirst = 0; pos = g.s; dimNow = 0; for (const q of npcs) q.cheer = 0;
   }
@@ -568,7 +593,7 @@ const cloudAt = [];
     for (const q of npcs) for (const g of q.all) { const m = new THREE.Mesh(g, q.p.mat); m.position.copy(q.p.group.position); temp.add(m); } root.add(temp); warming = true; showAll();
     return () => { if (!warming) return; warming = false; temp.removeFromParent(); for (const [o, v, f, n] of keep) { o.visible = v; o.frustumCulled = f; if (n !== undefined) o.count = n; } cp.set(1e9, 0, 0); };
   }
-  function dispose() { for (const q of npcs) q.p.dispose(); for (const g of [...flockGeo, ...bannerCloth, ...Object.values(GEO)]) g.dispose(); sun.shadow.dispose(); sun.dispose(); hemi.dispose(); tex.dispose(); disposeTree(root); scene.fog = oldFog; }
+  function dispose() { for (const q of npcs) q.p.dispose(); for (const g of [...flockGeo, ...cartGeo, ...bannerCloth, ...Object.values(GEO)]) g.dispose(); sun.shadow.dispose(); sun.dispose(); hemi.dispose(); tex.dispose(); disposeTree(root); scene.fog = oldFog; }
   return { update, onEvent, reset, warm, sun, dispose, setBright(v) { night?.setBright(v); } };
 }
 const STAGE = (id) => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) % 97; return h; }; // 스테이지마다 다른 산 모양

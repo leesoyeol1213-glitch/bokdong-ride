@@ -40,7 +40,7 @@ const KEYS = {
 // ---------- 충주 여행 지도 그림 (800 x 700) ----------
 const NODES = [[135, 520], [405, 552], [655, 450], [415, 290], [145, 225]]; // 스테이지 자리
 const ROAD = [NODES[0], [275, 588], NODES[1], [545, 566], NODES[2], [570, 335], NODES[3], [270, 375], NODES[4], [215, 100], [400, 70], [625, 118]];
-const NODES2 = [[130, 225], [385, 132], [360, 424], [575, 545], [630, 270]], ROAD2 = [NODES2[0], [255, 155], NODES2[1], [455, 275], NODES2[2], [440, 520], NODES2[3], [665, 410], NODES2[4]]; // 2장: 대관령에서 동해까지
+const NODES2 = [[130, 225], [385, 150], [360, 424], [575, 545], [630, 270]], ROAD2 = [NODES2[0], [255, 155], NODES2[1], [455, 275], NODES2[2], [440, 520], NODES2[3], [665, 410], NODES2[4]]; // 2장: 대관령에서 동해까지
 const roadPath = (upto, ROAD) => { // 점들을 부드럽게 잇는 길
   let d = `M${ROAD[0]}`;
   for (let i = 0; i < upto; i++) {
@@ -88,6 +88,7 @@ const HINTS = { // to: 안내를 띄워 두는 거리(m)
   leap: { to: 28, act: 'crouch', side: 'l', key: '↓', ic: 'tapL', t: '뛰는 양 밑으로 숙이기!', hold: 1, tt: '뛰는 양 밑으로\n꾹! 웅크리기' },
   tail: { to: 40, act: 'jump', side: 'r', key: 'Space', ic: 'tapR', t: '등바람! 뛰면 멀리 날아요', tt: '등바람!\n뛰면 멀리' },
   head: { to: 46, side: 'r', key: 'Space', ic: 'tapR', t: '맞바람! 두 번 뛰어 넘어요', tt: '맞바람!\n톡톡! 두 번' },
+  cart: { to: 30, act: 'jump', side: 'r', key: 'Space', ic: 'tapR', t: '굴러가는 수레를 따라잡아 폴짝!', tt: '수레를 따라잡아\n톡! 점프' },
   lamp: { to: 27, act: 'jump', side: 'r', key: 'Space', ic: 'tapR', t: '등 밑에서 뛰면 불이 켜져요', tt: '등 밑에서\n톡! 점프' },
   crouch: { to: 30, act: 'crouch', side: 'l', key: '↓', ic: 'tapL', t: '꾹 눌러 웅크리기', hold: 1, tt: '꾹! 웅크리기' },
   dive: { to: 58, act: 'crouch', side: 'l', key: '↓', ic: 'tapL', t: '공중에서 웅크리면 빨리 내려가요', hold: 1, tt: '공중에서 꾹!\n빨리 내려가기' },
